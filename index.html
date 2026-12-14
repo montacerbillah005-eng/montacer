@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ويب منتصر للمورال المنكسر — Examen Hépato-Gastro-Entérologie</title>
+<style>
+  :root {
+    --primary: #0f766e;
+    --primary-hover: #115e59;
+    --primary-light: #f0fdfa;
+    --bg: #f8fafc;
+    --card: #ffffff;
+    --text: #0f172a;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --success: #15803d;
+    --success-bg: #dcfce7;
+    --danger: #b91c1c;
+    --danger-bg: #fee2e2;
+    --warn: #b45309;
+    --warn-bg: #fef3c7;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.55;
+    padding-bottom: 90px;
+  }
+  header {
+    background: linear-gradient(135deg, #0f766e 0%, #134e4a 100%);
+    color: #fff;
+    padding: 24px 16px;
+    text-align: center;
+    box-shadow: 0 4px 12px rgba(15, 118, 110, 0.15);
+  }
+  header h1 { font-size: 1.45rem; font-weight: 700; margin-bottom: 6px; }
+  header p { font-size: 0.9rem; opacity: 0.9; }
+  .toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 16px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    justify-content: center;
+  }
+  .badge {
+    background: var(--primary-light);
+    color: var(--primary);
+    border: 1px solid #99f6e4;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+  .live-score-badge {
+    background: #fef3c7;
+    color: #92400e;
+    border: 1px solid #fde68a;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 0.85rem;
+    font-weight: 700;
+  }
+  .btn {
+    border: none;
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-primary:hover { background: var(--primary-hover); }
+  .btn-outline { background: #fff; color: var(--text); border: 1px solid var(--border); }
+  .btn-outline:hover { background: #f1f5f9; }
+  .btn-outline.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .container {
+    max-width: 820px;
+    margin: 20px auto;
+    padding: 0 14px;
+  }
+  .score-banner {
+    display: none;
+    background: var(--card);
+    border: 2px solid var(--primary);
+    border-radius: 14px;
+    padding: 20px;
+    margin-bottom: 20px;
+    text-align: center;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.06);
+  }
+  .score-banner.show { display: block; }
+  .score-big { font-size: 2.2rem; font-weight: 800; color: var(--primary); }
+  .score-sub { color: var(--muted); font-size: 0.95rem; margin-top: 4px; }
+  .q-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px;
+    margin-bottom: 16px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+  }
+  .q-card.correct-card { border-left: 5px solid var(--success); }
+  .q-card.partial-card { border-left: 5px solid var(--warn); }
+  .q-card.wrong-card { border-left: 5px solid var(--danger); }
+  .q-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+  .q-tag {
+    display: inline-block;
+    font-size: 0.75rem;
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: #f1f5f9;
+    color: var(--muted);
+    font-weight: 600;
+  }
+  .q-status {
+    font-size: 0.8rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 6px;
+  }
+  .q-status.ok { background: var(--success-bg); color: var(--success); }
+  .q-status.part { background: var(--warn-bg); color: var(--warn); }
+  .q-status.ko { background: var(--danger-bg); color: var(--danger); }
+  .q-title {
+    font-weight: 700;
+    font-size: 1rem;
+    margin-bottom: 12px;
+    color: #0f172a;
+  }
+  .options { display: flex; flex-direction: column; gap: 8px; }
+  .opt {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 12px;
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: 0.12s;
+    user-select: none;
+  }
+  .opt:hover { background: #f8fafc; border-color: #cbd5e1; }
+  .opt.selected { background: var(--primary-light); border-color: var(--primary); }
+  .opt.is-correct { background: var(--success-bg) !important; border-color: var(--success) !important; color: #14532d; font-weight: 600; }
+  .opt.is-wrong { background: var(--danger-bg) !important; border-color: var(--danger) !important; color: #7f1d1d; }
+  .opt.is-missed { border: 2px dashed var(--success) !important; background: #f0fdf4 !important; }
+  .opt input { margin-top: 4px; accent-color: var(--primary); transform: scale(1.15); cursor: pointer; }
+  .q-actions {
+    margin-top: 12px;
+    display: flex;
+    justify-content: flex-end;
+  }
+  .btn-check-q {
+    background: #f1f5f9;
+    color: var(--primary);
+    border: 1px solid #cbd5e1;
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn-check-q:hover { background: #e2e8f0; }
+  .explanation {
+    display: none;
+    margin-top: 12px;
+    padding: 10px 12px;
+    background: #f8fafc;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    font-size: 0.88rem;
+    color: #334155;
+  }
+  .explanation.show { display: block; }
+  .bottom-bar {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: #fff;
+    border-top: 1px solid var(--border);
+    padding: 12px 16px;
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    z-index: 60;
+    box-shadow: 0 -4px 12px rgba(0,0,0,0.05);
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>ويب منتصر للمورال المنكسر</h1>
+  <p>Examen Hépato-Gastro-Entérologie — Faculté de Médecine, Batna 2 (50 Questions — Notation Partielle Améliorée)</p>
+</header>
+
+<div class="toolbar">
+  <span class="badge" id="progressBadge">Répondu : 0 / 50</span>
+  <span class="live-score-badge" id="liveScoreBadge">Note actuelle : 0.00 / 50 (0.00 / 20)</span>
+  <button class="btn btn-outline active" id="filterAll" onclick="setFilter('all')">Toutes (50)</button>
+  <button class="btn btn-outline" id="filterWrong" onclick="setFilter('wrong')" style="display:none;">Incomplètes / Fausses</button>
+  <select id="gradingMode" class="btn btn-outline" onchange="changeGradingMode()" title="Mode de correction">
+    <option value="improved" selected>Mode : Partiel amélioré</option>
+    <option value="simple">Mode : Partiel simple</option>
+    <option value="strict">Mode : Tout ou rien</option>
+  </select>
+  <button class="btn btn-outline" onclick="resetExam()">Réinitialiser</button>
+</div>
+
+<div class="container">
+  <div class="score-banner" id="scoreBanner">
+    <div class="score-big" id="scoreText">0.00 / 50</div>
+    <div class="score-sub" id="scoreDetails"></div>
+  </div>
+  <div id="quizContainer"></div>
+</div>
+
+<div class="bottom-bar">
+  <button class="btn btn-primary" onclick="gradeExam()">Corriger tout l'examen • تصحيح الكل</button>
+</div>
+
+<script>
+const questions = [
+  { id: "1", num: "1)", type: "QCM", text: "À propos de la cholécystite aiguë lithiasique :", opts: ["A. Elle résulte le plus souvent d'une obstruction persistante du canal cystique", "B. Le signe de Murphy échographique a une bonne valeur diagnostique", "C. Une paroi vésiculaire > 4 mm est évocatrice", "D. L'absence de calcul élimine le diagnostic", "E. Une antibiothérapie probabiliste est souvent nécessaire"], ans: ["A","B","C","E"], exp: "Obstruction prolongée du canal cystique, épaississement pariétal > 4 mm et signe de Murphy échographique. Les formes alithiasiques existent (D fausse)." },
+  { id: "2", num: "2)", type: "QCM", text: "Concernant les calculs pigmentaires noirs :", opts: ["A. Ils sont riches en cholestérol", "B. Ils sont favorisés par l'hémolyse chronique", "C. Ils sont plus fréquents dans la cirrhose", "D. Ils se forment principalement dans la vésicule biliaire", "E. Ils sont radiotransparents dans tous les cas"], ans: ["B","C","D"], exp: "Formés de bilirubinate de calcium dans la vésicule biliaire lors d'hémolyse chronique ou de cirrhose ; souvent radio-opaques." },
+  { id: "3", num: "3)", type: "QCM", text: "Concernant les facteurs de risque du cancer colorectal :", opts: ["A. Les antécédents familiaux augmentent le risque", "B. Les MICI coliques sont un facteur favorisant", "C. Le tabagisme n'a aucun rôle", "D. L'alimentation riche en viande rouge favorise le risque", "E. L'activité physique est protectrice"], ans: ["A","B","D","E"], exp: "ATCD familiaux, MICI (RCH/Crohn colique), viande rouge/charcuterie et tabac augmentent le risque ; l'activité physique est protectrice." },
+  { id: "4", num: "4)", type: "QCS (Réponse fausse)", text: "Concernant la polypose adénomateuse familiale, toutes les propositions sont justes sauf une laquelle ?", opts: ["A. Est une maladie héréditaire autosomique dominante", "B. Est à l'origine de 40% des cancers colo-rectaux", "C. Est liée à une mutation du gène APC porté par le chromosome 5 5q24", "D. En l'absence de colectomie préventive la cancérisation est constante"], ans: ["B"], exp: "La PAF représente moins de 1 % des cancers colorectaux (et non 40 %)." },
+  { id: "5", num: "5)", type: "QCM", text: "Concernant les signes révélateurs du cancer du côlon droit :", opts: ["A. Rectorragies abondantes fréquentes", "B. Anémie ferriprive possible", "C. Altération de l'état général possible", "D. Syndrome occlusif fréquent d'emblée", "E. Masse abdominale parfois palpable"], ans: ["B","C","E"], exp: "Le côlon droit est large (occlusion tardive) : anémie ferriprive par saignement occulte, AEG et masse de la FID." },
+  { id: "6", num: "6)", type: "QCM", text: "Concernant le cancer du côlon gauche :", opts: ["A. Les troubles du transit sont fréquents", "B. Le syndrome occlusif est plus fréquent que dans le côlon droit", "C. Les rectorragies peuvent être présentes", "D. L'anémie est toujours absente", "E. Les selles peuvent devenir étroites"], ans: ["A","B","C","E"], exp: "Lumière plus étroite et selles moulées : troubles du transit, selles rubanées, rectorragies et occlusion fréquente." },
+  { id: "7", num: "7)", type: "QCM", text: "À propos du traitement des cancers coliques :", opts: ["A. La chirurgie est le traitement principal des formes localisées", "B. Le curage ganglionnaire est important", "C. Une chimiothérapie adjuvante peut être indiquée", "D. La radiothérapie est systématique pour le côlon", "E. Les thérapies ciblées existent dans les formes métastatiques"], ans: ["A","B","C","E"], exp: "Colectomie carcinologique + curage ganglionnaire ; chimiothérapie adjuvante selon le stade ; pas de radiothérapie systématique pour le côlon." },
+  { id: "8", num: "8)", type: "QCS", text: "Le syndrome de Koenig se caractérise par :", opts: ["A. Des douleurs abdominales déclenchées par la prise d'aliments gras.", "B. Des rectorragies récidivantes.", "C. Des diarrhées chroniques.", "D. Des crises sub-occlusives spontanément résolutives"], ans: ["D"], exp: "Douleurs abdominales postprandiales fixes cédant brutalement avec débâcle diarrhéique et bruits hydro-aériques (sténose incomplète du grêle)." },
+  { id: "9", num: "9)", type: "QCS", text: "Une infirmière de 34 ans présente une diarrhée aqueuse dont les caractéristiques varient d'un recueil à l'autre. Le bilan est normal, y compris une iléo-coloscopie avec biopsies étagées et les dosages hormonaux. Quelle hypothèse faut-il évoquer en priorité ?", opts: ["A. Une colite microscopique.", "B. Un VIPome.", "C. Un syndrome de l'intestin irritable.", "D. Une pathomimie."], ans: ["D"], exp: "Contexte de profession paramédicale, bilan exhaustif normal et variabilité anormale des selles (prise cachée de laxatifs ou dilution)." },
+  { id: "10", num: "10)", type: "QCS", text: "Un homme de 48 ans a des selles impérieuses, matinales et postprandiales, contenant des aliments non digérés. Le test au rouge carmin est à 5 heures, la TSH est normale et l'examen trouve un nodule thyroïdien. Quel examen est le plus pertinent ?", opts: ["A. Le dosage du VIP (peptide vasoactif intestinal) plasmatique.", "B. Les 5-HIAA urinaires (acide 5-hydroxyindolacétique).", "C. La gastrinémie.", "D. La calcitonine."], ans: ["D"], exp: "Diarrhée motrice (rouge carmin accéléré < 8h) + nodule thyroïdien évoque un cancer médullaire de la thyroïde (dosage de la calcitonine)." },
+  { id: "11", num: "11)", type: "QCS", text: "Une patiente présente une stéatorrhée à 18 g par 24 heures, une élastase fécale effondrée, une sérologie cœliaque négative et des biopsies duodénales normales. Quel est le diagnostic le plus probable ?", opts: ["A. Une maladie cœliaque séronégative.", "B. Une colite microscopique.", "C. Une insuffisance pancréatique exocrine.", "D. Une intolérance au lactose."], ans: ["C"], exp: "Stéatorrhée > 7g/24h associée à une élastase fécale effondrée signe une insuffisance pancréatique exocrine." },
+  { id: "12", num: "12)", type: "QCS", text: "Parmi les éléments suivants, lequel n'est PAS un signe d'alarme imposant une endoscopie rapide ?", opts: ["A. Un âge supérieur à 50 ans au début des symptômes.", "B. Des selles impérieuses, matinales et postprandiales.", "C. Des selles nocturnes.", "D. Un antécédent familial de maladie inflammatoire chronique de l'intestin."], ans: ["B"], exp: "Les selles impérieuses matinales et postprandiales sont typiques d'une diarrhée motrice fonctionnelle (SII) et ne réveillent pas la nuit." },
+  { id: "13", num: "13)", type: "QCS", text: "Après une résection iléale terminale étendue, quelle association est la plus attendue ?", opts: ["A. Une carence en fer et une diarrhée osmotique.", "B. Une carence isolée en folates.", "C. Une hypercalcémie et une diarrhée motrice.", "D. Une carence en vitamine B12 et une malabsorption des acides biliaires."], ans: ["D"], exp: "L'iléon terminal est le site exclusif d'absorption de la vitamine B12 et du cycle entéro-hépatique des acides biliaires." },
+  { id: "14", num: "14)", type: "QCS", text: "Une femme de 32 ans a une anémie ferriprive inexpliquée. Les IgA anti-transglutaminase sont négatives et les IgA totales sont effondrées. Quelle est la conduite à tenir ?", opts: ["A. Doser les IgG anti-transglutaminase ou les IgG anti-peptides déamidés de la gliadine.", "B. Conclure à l'absence de maladie cœliaque.", "C. Doser les IgA anti-endomysium.", "D. Faire un typage HLA-DQ2/DQ8, dont la positivité confirme le diagnostic."], ans: ["A"], exp: "En cas de déficit sélectif en IgA, il faut doser les anticorps d'isotype IgG (anti-tTG IgG ou anti-DGP IgG)." },
+  { id: "15", num: "15)", type: "QCS", text: "Un patient suspect de maladie cœliaque suit un régime sans gluten depuis 3 mois de sa propre initiative ; sa sérologie est négative. Quelle attitude est la plus adaptée ?", opts: ["A. Écarter le diagnostic au vu de la sérologie négative.", "B. Réintroduire le gluten avant de refaire la sérologie et les biopsies.", "C. Faire les biopsies duodénales sans modifier le régime.", "D. Maintenir le régime et considérer l'amélioration clinique comme une preuve diagnostique."], ans: ["B"], exp: "Le régime sans gluten négative les anticorps et cicatrise les villosités ; il faut réintroduire le gluten avant les examens diagnostiques." },
+  { id: "16", num: "16)", type: "QCS", text: "Chez l'adulte, quelle est la présentation la plus fréquente de la maladie cœliaque ?", opts: ["A. La forme classique avec diarrhée chronique et stéatorrhée.", "B. La forme silencieuse.", "C. La sprue réfractaire.", "D. La forme atypique, par exemple une anémie ferriprive isolée ou une ostéoporose précoce."], ans: ["D"], exp: "Chez l'adulte, les formes pauci-symptomatiques ou extra-digestives (anémie ferriprive, ostéoporose) prédominent." },
+  { id: "17", num: "17)", type: "QCS", text: "Une patiente cœliaque suit un régime sans gluten depuis 9 mois. Elle reste symptomatique et ses IgA anti-transglutaminase restent positives. Quelle est la première étape ?", opts: ["A. Retenir une sprue réfractaire.", "B. Débuter une corticothérapie.", "C. Rechercher une consommation de gluten caché par une enquête diététique.", "D. Faire un scanner à la recherche d'un lymphome."], ans: ["C"], exp: "La cause n°1 d'échec ou de persistance des anticorps sous régime sans gluten est l'ingestion involontaire de gluten caché." },
+  { id: "18", num: "18)", type: "QCS", text: "Concernant le suivi de la maladie cœliaque, quelle proposition est exacte ?", opts: ["A. La sérologie se contrôle à 6 et 12 mois, puis tous les ans.", "B. Une biopsie duodénale de contrôle est recommandée à 3 mois.", "C. Un bilan de malabsorption.", "D. Le régime peut être arrêté dès que la sérologie se négative."], ans: ["A"], exp: "Surveillance sérologique à 6 mois, 12 mois puis annuelle pour vérifier l'observance ; le régime est à vie." },
+  { id: "19", num: "19)", type: "QCM", text: "Concernant la diarrhée osmotique, quelles propositions sont exactes ?", opts: ["A. Elle disparaît au jeûne.", "B. Le trou osmotique fécal est supérieur à 100 mOsm/kg.", "C. L'intolérance au lactose en est une cause.", "D. Elle s'accompagne habituellement d'une hypokaliémie sévère."], ans: ["A","B","C"], exp: "Cède à l'arrêt de l'ingestion (jeûne), trou osmotique > 100 mOsm/kg, causée par les sucres non absorbés (lactose)." },
+  { id: "20", num: "20)", type: "QCM", text: "Quelles causes donnent une diarrhée de mécanisme sécrétoire ?", opts: ["A. La colite microscopique.", "B. Le VIPome.", "C. Le déficit en sucrase-isomaltase.", "D. La malabsorption des acides biliaires."], ans: ["A","B","D"], exp: "Colite microscopique, VIPome et malabsorption des acides biliaires sont sécrétoires ; le déficit en sucrase-isomaltase est osmotique." },
+  { id: "21", num: "21)", type: "QCM", text: "Quelles lésions histologiques appartiennent à la maladie cœliaque ?", opts: ["A. Une lymphocytose intra-épithéliale.", "B. Des granulomes épithélioïdes.", "C. Une bande collagène sous-épithéliale.", "D. Une hyperplasie des cryptes."], ans: ["A","D"], exp: "Triade de Marsh : lymphocytose intra-épithéliale (> 25-30/100 entérocytes), hyperplasie des cryptes et atrophie villositaire." },
+  { id: "22", num: "22)", type: "QCM", text: "Quelles présentations relèvent de la forme atypique de la maladie cœliaque chez l'adulte ?", opts: ["A. Une anémie ferriprive isolée.", "B. Une ostéoporose précoce.", "C. Des fausses couches répétées.", "D. Des flushs cutanés."], ans: ["A","B","C"], exp: "Anémie ferriprive, ostéopénie/ostéoporose précoce et troubles de la fertilité (fausses couches répétées) sont des manifestations atypiques." },
+  { id: "23", num: "23)", type: "QCM", text: "Devant une atrophie villositaire avec sérologie cœliaque négative, quels diagnostics faut-il évoquer ?", opts: ["A. Une maladie de Whipple.", "B. Une rectocolite hémorragique.", "C. Un lymphome intestinal.", "D. Une giardiase."], ans: ["A","C","D"], exp: "Diagnostics différentiels classiques d'atrophie villositaire séronégative : giardiase, maladie de Whipple, lymphome, déficit immunitaire, médicaments (olmésartan)." },
+  { id: "24", num: "24)", type: "QCM", text: "Concernant le régime sans gluten, quelles propositions sont exactes ?", opts: ["A. Il exclut le blé, l'orge et le seigle.", "B. L'avoine est à éviter.", "C. Le maïs et le riz sont à exclure.", "D. Un accompagnement par un(e) diététicien(ne) est recommandé."], ans: ["A","B","D"], exp: "Exclusion de SABO (Seigle, Avoine non certifiée, Blé, Orge). Le riz et le maïs sont autorisés." },
+  { id: "25", num: "25)", type: "QCS", text: "En cas de tuberculose digestive et péritonéale la contamination se fait surtout (cocher la réponse juste) :", opts: ["A. Voie lymphatique", "B. Voie endogène", "C. Voie hématologique", "D. Par Contiguïté"], ans: ["C"], exp: "La voie hématogène (à partir d'un foyer pulmonaire primaire ou secondaire) est la principale voie d'atteinte péritonéale et digestive." },
+  { id: "26", num: "26)", type: "QCM (Réponses fausses)", text: "En cas de tuberculose digestive (cocher les réponses fausses) :", opts: ["A. La forme hypertrophique est la plus fréquente", "B. L'atteinte iléo caecale est plus fréquente", "C. Peut intéresser la région ano périnéale", "D. La biopsie se fait par coelioscopie"], ans: ["A","D"], exp: "La forme ulcéro-hypertrophique (ou ulcéreuse) est la plus fréquente, et le diagnostic de tuberculose digestive se fait par biopsies endoscopiques (la cœlioscopie est pour la forme péritonéale)." },
+  { id: "27", num: "27)", type: "QCM", text: "Pour la tuberculose péritonéale (cocher la ou les réponses justes) :", opts: ["A. Le diagnostic est basé sur l'isolement du bacille du Koch dans le liquide d'ascite", "B. L'ascite est exsudative hypercellulaire a cellules neutrophiles", "C. La forme ascitique est la plus fréquente", "D. Le diagnostic différentiel se fait avec la carcinose péritonéale"], ans: ["C","D"], exp: "Forme ascitique prédominante (> 90 %), diagnostic différentiel majeur avec la carcinose péritonéale. L'ascite est lymphocytaire et le BK est rarement isolé directement dans le liquide." },
+  { id: "28", num: "28)", type: "QCM", text: "Le traitement de la tuberculose digestive et péritonéale (cocher la ou les réponses justes) :", opts: ["A. Est médical", "B. La chirurgie est exceptionnelle", "C. Peut-être induit sans preuve histologique", "D. Basé sur des antibiotiques avec ou sans corticoïdes"], ans: ["A","B","C","D"], exp: "Traitement antituberculeux médical (parfois d'épreuve devant un faisceau d'arguments solides), chirurgie réservée aux complications (occlusion/perforation)." },
+  { id: "29", num: "29)", type: "QCS", text: "Quel est le type histologique le plus fréquent du cancer de l'estomac ?", opts: ["A. Le lymphome malin non hodgkinien", "B. La tumeur stromale gastro-intestinale (GIST)", "C. L'adénocarcinome", "D. La tumeur neuroendocrine"], ans: ["C"], exp: "L'adénocarcinome représente environ 90 % des tumeurs malignes de l'estomac." },
+  { id: "30", num: "30)", type: "QCS", text: "Quelle est la localisation anatomique la plus fréquente du cancer gastrique ?", opts: ["A. La petite courbure verticale", "B. L'antre", "C. Le fundus", "D. Le cardia"], ans: ["B"], exp: "La région antro-pylorique (l'antre) est la localisation la plus fréquente (environ 50-60 %)." },
+  { id: "31", num: "31)", type: "QCS", text: "Concernant la linite plastique, laquelle de ces affirmations est vraie ?", opts: ["A. Elle correspond histologiquement à un adénocarcinome à cellules indépendantes", "B. Le diagnostic endoscopique est facile grâce aux ulcérations", "C. Son pronostic est généralement bon à 5 ans", "D. Elle se caractérise par une excellente réponse à la chimiothérapie"], ans: ["A"], exp: "Adénocarcinome à cellules indépendantes en bague à chaton, paroi rigide peu ulcérée (biopsies profondes nécessaires), mauvais pronostic." },
+  { id: "32", num: "32)", type: "QCS", text: "Le syndrome de Krukenberg correspond à une métastase localisée au niveau :", opts: ["A. Du cerveau", "B. Des surrénales", "C. Des ovaires", "D. De la rate"], ans: ["C"], exp: "Métastase ovarienne (souvent bilatérale) d'un adénocarcinome digestif, principalement gastrique." },
+  { id: "33", num: "33)", type: "QCS", text: "Concernant le syndrome hépatorénal :", opts: ["A. Il s'agit d'une insuffisance rénale chronique", "B. Il est favorisé par la vasoconstriction rénale.", "C. Une protéinurie importante est caractéristique.", "D. Son traitement repose sur des ponctions d'ascite répétées"], ans: ["B"], exp: "Insuffisance rénale fonctionnelle aiguë par vasoconstriction artérielle rénale intense secondaire à la vasodilatation splanchnique." },
+  { id: "34", num: "34)", type: "QCM", text: "Concernant le score de Child-Pugh :", opts: ["A. Il comprend le degré des varices œsophagiennes", "B. Il intègre la bilirubinémie, l'albuminémie et le TP/INR.", "C. Il prend en compte l'ascite et l'encéphalopathie hépatique.", "D. Un score de 12 correspond à un stade Child A."], ans: ["B","C"], exp: "5 paramètres : Bilirubine, Albumine, TP/INR, Ascite, Encéphalopathie. Un score de 12 correspond au stade Child C (10 à 15)." },
+  { id: "35", num: "35)", type: "QCS", text: "L'intérêt du fibroscan dans la cirrhose :", opts: ["A. Permet de poser un diagnostic non invasif de cirrhose hépatique.", "B. Permet toujours de rechercher l'étiologie", "C. Permet de détecter le carcinome hépatocellulaire", "D. Permet de diagnostiquer avec certitude une hypertension portale cliniquement significative."], ans: ["A"], exp: "L'élastométrie impulsionnelle (FibroScan) évalue de façon non invasive la fibrose et la cirrhose hépatique." },
+  { id: "36", num: "36)", type: "QCM", text: "À propos de la gynécomastie chez un patient cirrhotique :", opts: ["A. Elle fait évoquer un carcinome hépatocellulaire", "B. Signe une insuffisance hépatocellulaire", "C. Témoigne d'une ascite réfractaire", "D. Elle est liée aux troubles hormonaux"], ans: ["B","D"], exp: "Signe d'insuffisance hépatocellulaire par défaut de catabolisme hépatique des œstrogènes (hyperœstrogénie relative)." },
+  { id: "37", num: "37)", type: "QCS (Sauf une)", text: "Le contrôle de l'éradication de l'Helicobacter pylori se fait par toutes ces méthodes sauf une ; laquelle ?", opts: ["A. Test respiratoire", "B. Recherche d'Ag d'Helicobacter pylori dans les selles", "C. Sérologie H. pylori", "D. Test PCR"], ans: ["C"], exp: "La sérologie reste positive des mois/années après éradication et ne permet pas de contrôler la guérison." },
+  { id: "38", num: "38)", type: "QCS (Réponse fausse)", text: "La perforation d'un ulcère du bulbe duodénal : réponse fausse", opts: ["A. Est un accident évolutif de la maladie ulcéreuse", "B. Est favorisée par les médicaments gastrotoxiques", "C. Peut-être bouchée ou en péritoine libre", "D. Le pneumopéritoine est indispensable à son diagnostic"], ans: ["D"], exp: "Le pneumopéritoine peut être absent dans environ 20 à 30 % des cas (ulcère bouché, examen précoce) ; son absence n'élimine pas le diagnostic." },
+  { id: "39", num: "39)", type: "QCS (Réponse fausse)", text: "Hélicobacter pylori (HP) : Réponse fausse", opts: ["A. Est une bactérie de type bacille Gram négatif spiralée à croissance lente", "B. L'Algérie est classée parmi les pays à forte prévalence", "C. Est associé à un risque élevé de carcinome gastrique ou de lymphome digestif", "E. Le traitement actuel repose sur une double antibiothérapie"], ans: ["E"], exp: "Le traitement actuel repose sur une quadrithérapie (bismuthée ou concomitante) et non une simple double antibiothérapie." },
+  { id: "40", num: "40)", type: "QCS (Réponse fausse)", text: "L'ulcère du bulbe duodénal est : réponse fausse", opts: ["A. Est fortement lié à l'infection à Helicobacter pylori", "B. L'hémorragie digestive est la complication la plus fréquente", "C. La résistance à un traitement médical bien conduit doit faire évoquer un syndrome de Zollinger Ellison", "D. Est caractérisé par une perte de substance limitée à la muqueuse"], ans: ["D"], exp: "L'ulcère creuse au-delà de la musculaire muqueuse (atteint la sous-muqueuse voire la musculeuse), contrairement à l'érosion limitée à la muqueuse." },
+  { id: "41", num: "41)", type: "QCM", text: "Selon la classification internationale d'Atlanta révisée, la pancréatite aiguë bénigne est caractérisée par :", opts: ["A. La présence d'une défaillance d'organe transitoire.", "B. L'absence de complications locales.", "C. L'absence de défaillance d'organe.", "D. La présence de complications locales (nécrose, pseudokyste)."], ans: ["B","C"], exp: "Pancréatite aiguë bénigne (légère) = absence de défaillance d'organe ET absence de complications locales ou systémiques." },
+  { id: "42", num: "42)", type: "QCM", text: "Dans la pancréatite aiguë, le syndrome de réponse inflammatoire systémique (SIRS) :", opts: ["A. Est un score clinico-biologique.", "B. Est un score clinico-biologique et radiologique.", "C. Constitue un outil d'évaluation de la gravité de la pancréatite aiguë.", "D. Est défini par l'association d'au moins trois critères."], ans: ["A","C"], exp: "Score clinico-biologique (T°, FC, FR/PaCO2, Leucocytes), défini par >= 2 critères, prédictif de gravité." },
+  { id: "43", num: "43)", type: "QCS", text: "Dans la péritonite aiguë, la forme toxique est caractérisée par :", opts: ["A. Des signes locaux prédominants, sans signes généraux, avec un pronostic sombre.", "B. Des signes locaux prédominants et peu de signes généraux, avec un bon pronostic.", "C. Des signes généraux prédominants et peu de signes locaux, avec un pronostic sombre.", "D. Des signes locaux prédominants, associés à des signes généraux, avec un bon pronostic."], ans: ["C"], exp: "Tableau de choc septique/toxique sévère au premier plan contrastant avec un examen abdominal pauvre, de pronostic très sombre." },
+  { id: "44", num: "44)", type: "QCS", text: "Dans la péritonite aiguë, les caractéristiques physiques de la contracture abdominale, ou « ventre de bois », sont :", opts: ["A. Douloureuse, généralisée, permanente, tonique et invincible.", "B. Douloureuse, localisée, permanente, tonique et invincible.", "C. Douloureuse, généralisée, paroxystique, tonique et invincible.", "D. Aucune des réponses n'est juste."], ans: ["A"], exp: "Définition classique de la contracture péritonéale : douloureuse, généralisée, permanente, tonique et invincible." },
+  { id: "45", num: "45)", type: "QCS", text: "En cas de traumatisme rénal :", opts: ["A. Hématurie est toujours présente", "B. Uroscanner est l'examen de référence", "C. Traitement chirurgical est toujours indiqué", "D. Embolisation n'est jamais indiquée"], ans: ["B"], exp: "L'uroscanner (scanner injecté avec temps tardif excrétoire) est le gold standard ; le traitement est le plus souvent conservateur." },
+  { id: "46", num: "46)", type: "QCM", text: "Le principe de « Damage control resuscitation » consiste à :", opts: ["A. Minimiser le temps chirurgical", "B. Privilégier la réparation anatomique", "C. Maintenir les fonctions vitales", "D. Surveiller après Golden Hour"], ans: ["A","C"], exp: "Chirurgie écourtée (hémostase et contrôle de la contamination sans réparation anatomique complexe d'emblée) pour maintenir les fonctions vitales et corriger la triade létale." },
+  { id: "47", num: "47)", type: "QCS", text: "En cas de traumatisme du diaphragme :", opts: ["A. Cause une hernie intrathoracique des organes abdominaux", "B. Touche plus la coupole droite que gauche", "C. Ne présente aucune conséquence physiopathologique", "D. Ne s'accompagne jamais de lésions viscérales"], ans: ["A"], exp: "La dépression thoracique aspire les viscères abdominaux (hernie diaphragmatique traumatique). Touche surtout la coupole gauche." },
+  { id: "48", num: "48)", type: "QCM", text: "Parmi les diagnostics qui peuvent prêter à confusion avec un syndrome péritonéal, on citera :", opts: ["A. Une sténose serrée du pylore d'origine ulcéreuse.", "B. Une névrose hystérique.", "C. Un traumatisme du rachis", "D. Une contusion de la paroi antérieure de l'abdomen."], ans: ["C","D"], exp: "Les traumatismes du rachis (hématome rétropéritonéal) et contusions pariétales peuvent simuler une contracture ou défense abdominale." },
+  { id: "49", num: "49)", type: "QCM", text: "Parmi les affirmations suivantes sur les péritonites par perforation d'ulcère gastrique, citez celles qui sont exactes :", opts: ["A. Elles ont un début insidieux épigastrique.", "B. Elles ont un début brutal épigastrique.", "C. L'absence de pneumopéritoine permet d'infirmer le diagnostic", "D. La fièvre est absente au début."], ans: ["B","D"], exp: "Douleur épigastrique brutale en « coup de poignard », patient apyrétique dans les premières heures (péritonite chimique initialement)." },
+  { id: "50", num: "50)", type: "QCM", text: "Dans l'appendicite aiguë, en position iliaque droite, de l'adolescent :", opts: ["A. La douleur peut être épigastrique au début.", "B. La flexion antalgique de la cuisse droite est pathognomonique.", "C. Un toucher rectal non douloureux doit faire rejeter le diagnostic.", "D. Il n'y a pas de parallélisme anatomo-clinique."], ans: ["A","D"], exp: "Douleur initialement épigastrique/péri-ombilicale migrant en FID, et absence classique de parallélisme anatomo-clinique." }
+];
+
+let userAnswers = JSON.parse(localStorage.getItem('batna2_hge_answers_50') || '{}');
+let checkedQuestions = JSON.parse(localStorage.getItem('batna2_hge_checked_50') || '{}');
+let isGraded = false;
+let currentFilter = 'all';
+
+let gradingMode = localStorage.getItem('batna2_hge_grading_mode') || 'improved';
+
+// Calcul de la note selon le mode choisi :
+// - Partiel amélioré : chaque bonne réponse rapporte (1 / nb_bonnes) et chaque mauvaise réponse retranche (1 / nb_mauvaises), minimum 0.
+// - Partiel simple : 0 dès qu'une mauvaise réponse est cochée, sinon (nb_bonnes_cochées / nb_bonnes).
+// - Tout ou rien : 1 uniquement si la combinaison est 100% exacte, sinon 0.
+function getQuestionScore(q, selected) {
+  if (!selected || selected.length === 0) return 0;
+
+  let good = 0;
+  let bad = 0;
+  for (let i = 0; i < selected.length; i++) {
+    if (q.ans.includes(selected[i])) good++;
+    else bad++;
+  }
+
+  if (gradingMode === 'strict') {
+    return (bad === 0 && good === q.ans.length) ? 1 : 0;
+  }
+
+  if (gradingMode === 'simple') {
+    if (bad > 0) return 0;
+    return good / q.ans.length;
+  }
+
+  if (q.ans.length === 1) {
+    return (bad === 0 && good === 1) ? 1 : 0;
+  }
+  const wrongTotal = q.opts.length - q.ans.length;
+  const gain = good / q.ans.length;
+  const penalty = wrongTotal > 0 ? (bad / wrongTotal) : bad;
+  return Math.max(0, gain - penalty);
+}
+
+function renderQuiz() {
+  const container = document.getElementById('quizContainer');
+  container.innerHTML = '';
+
+  questions.forEach(q => {
+    const selected = userAnswers[q.id] || [];
+    const qScore = getQuestionScore(q, selected);
+    const showResult = isGraded || !!checkedQuestions[q.id];
+
+    if (currentFilter === 'wrong' && isGraded && qScore === 1) return;
+
+    const card = document.createElement('div');
+    card.className = 'q-card';
+    if (showResult) {
+      if (qScore === 1) card.classList.add('correct-card');
+      else if (qScore > 0) card.classList.add('partial-card');
+      else card.classList.add('wrong-card');
+    }
+
+    let optsHtml = '';
+    q.opts.forEach(optText => {
+      const letter = optText.charAt(0);
+      const checked = selected.includes(letter);
+      let optClass = 'opt';
+      if (checked && !showResult) optClass += ' selected';
+      if (showResult) {
+        const inAns = q.ans.includes(letter);
+        if (checked && inAns) optClass += ' is-correct';
+        else if (checked && !inAns) optClass += ' is-wrong';
+        else if (!checked && inAns) optClass += ' is-missed';
+      }
+
+      optsHtml += `
+        <label class="${optClass}">
+          <input type="checkbox" ${checked ? 'checked' : ''} ${showResult ? 'disabled' : ''} onchange="toggleOpt('${q.id}', '${letter}')">
+          <span>${optText}</span>
+        </label>
+      `;
+    });
+
+    let statusHtml = '';
+    if (showResult) {
+      if (qScore === 1) {
+        statusHtml = `<span class="q-status ok">✓ Juste (+1.00)</span>`;
+      } else if (qScore > 0) {
+        statusHtml = `<span class="q-status part">◐ Partiel (+${qScore.toFixed(2)})</span>`;
+      } else {
+        statusHtml = `<span class="q-status ko">✗ Faux (0)</span>`;
+      }
+    }
+
+    const checkBtnHtml = !showResult
+      ? `<div class="q-actions"><button class="btn-check-q" onclick="checkSingle('${q.id}')">Vérifier cette question</button></div>`
+      : '';
+
+    card.innerHTML = `
+      <div class="q-header">
+        <span class="q-tag">${q.type}</span>
+        ${statusHtml}
+      </div>
+      <div class="q-title">${q.num} ${q.text}</div>
+      <div class="options">${optsHtml}</div>
+      ${checkBtnHtml}
+      <div class="explanation ${showResult ? 'show' : ''}">
+        <strong>Réponse(s) exacte(s) : ${q.ans.join(', ')}</strong><br>
+        ${q.exp}
+      </div>
+    `;
+    container.appendChild(card);
+  });
+
+  updateStats();
+}
+
+function toggleOpt(qId, letter) {
+  if (isGraded || checkedQuestions[qId]) return;
+  if (!userAnswers[qId]) userAnswers[qId] = [];
+  const idx = userAnswers[qId].indexOf(letter);
+  if (idx > -1) userAnswers[qId].splice(idx, 1);
+  else userAnswers[qId].push(letter);
+  userAnswers[qId].sort();
+  if (userAnswers[qId].length === 0) delete userAnswers[qId];
+  localStorage.setItem('batna2_hge_answers_50', JSON.stringify(userAnswers));
+  document.getElementById('gradingMode').value = gradingMode;
+renderQuiz();
+}
+
+function checkSingle(qId) {
+  checkedQuestions[qId] = true;
+  localStorage.setItem('batna2_hge_checked_50', JSON.stringify(checkedQuestions));
+  document.getElementById('gradingMode').value = gradingMode;
+renderQuiz();
+}
+
+function computeTotalScore() {
+  let total = 0;
+  questions.forEach(q => {
+    total += getQuestionScore(q, userAnswers[q.id] || []);
+  });
+  return total;
+}
+
+function updateStats() {
+  const answeredCount = Object.keys(userAnswers).length;
+  const totalScore = computeTotalScore();
+  const note20 = ((totalScore / questions.length) * 20).toFixed(2);
+  document.getElementById('progressBadge').textContent = `Répondu : ${answeredCount} / ${questions.length}`;
+  document.getElementById('liveScoreBadge').textContent = `Note actuelle : ${totalScore.toFixed(2)} / ${questions.length} (${note20} / 20)`;
+}
+
+function getModeLabel() {
+  if (gradingMode === 'improved') return 'Notation partielle améliorée appliquée (pénalité proportionnelle par erreur, sans zéro éliminatoire sur les QCM).';
+  if (gradingMode === 'simple') return 'Notation partielle simple appliquée (0 en cas d’erreur sur la question).';
+  return 'Notation tout ou rien appliquée (1 pt uniquement si 100% juste).';
+}
+
+function gradeExam() {
+  isGraded = true;
+  const totalScore = computeTotalScore();
+  const pct = ((totalScore / questions.length) * 100).toFixed(1);
+  const note20 = ((totalScore / questions.length) * 20).toFixed(2);
+  document.getElementById('scoreText').textContent = `${totalScore.toFixed(2)} / ${questions.length} (${note20} / 20)`;
+  document.getElementById('scoreDetails').textContent = `Taux de réussite : ${pct}% — ${getModeLabel()}`;
+  document.getElementById('scoreBanner').classList.add('show');
+  document.getElementById('filterWrong').style.display = 'inline-block';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  document.getElementById('gradingMode').value = gradingMode;
+renderQuiz();
+}
+
+function changeGradingMode() {
+  gradingMode = document.getElementById('gradingMode').value;
+  localStorage.setItem('batna2_hge_grading_mode', gradingMode);
+  if (isGraded) {
+    const totalScore = computeTotalScore();
+    const pct = ((totalScore / questions.length) * 100).toFixed(1);
+    const note20 = ((totalScore / questions.length) * 20).toFixed(2);
+    document.getElementById('scoreText').textContent = `${totalScore.toFixed(2)} / ${questions.length} (${note20} / 20)`;
+    document.getElementById('scoreDetails').textContent = `Taux de réussite : ${pct}% — ${getModeLabel()}`;
+  }
+  document.getElementById('gradingMode').value = gradingMode;
+renderQuiz();
+}
+
+function setFilter(mode) {
+  currentFilter = mode;
+  document.getElementById('filterAll').classList.toggle('active', mode === 'all');
+  document.getElementById('filterWrong').classList.toggle('active', mode === 'wrong');
+  document.getElementById('gradingMode').value = gradingMode;
+renderQuiz();
+}
+
+function resetExam() {
+  userAnswers = {};
+  checkedQuestions = {};
+  isGraded = false;
+  currentFilter = 'all';
+  localStorage.removeItem('batna2_hge_answers_50');
+  localStorage.removeItem('batna2_hge_checked_50');
+  document.getElementById('scoreBanner').classList.remove('show');
+  document.getElementById('filterWrong').style.display = 'none';
+  document.getElementById('filterAll').classList.add('active');
+  document.getElementById('gradingMode').value = gradingMode;
+renderQuiz();
+}
+
+document.getElementById('gradingMode').value = gradingMode;
+renderQuiz();
+</script>
+</body>
+</html>
