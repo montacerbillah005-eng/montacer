@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Moon Q — Plateforme Médicale QCM & Résumés</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Navigation Bar -->
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a href="#dashboard" class="brand" onclick="navigateTo('dashboard'); return false;">
+          <span class="brand-moon" aria-hidden="true">🌙</span>
+          <span class="brand-text">
+            <strong>Moon Q</strong>
+            <small>Medical Study Hub</small>
+          </span>
+        </a>
+
+        <nav class="nav-tabs" aria-label="Navigation principale">
+          <button class="nav-tab active" data-view="dashboard" onclick="navigateTo('dashboard')">Accueil</button>
+          <button class="nav-tab" data-view="lessons" onclick="navigateTo('lessons')">Résumés &amp; Cours</button>
+          <button class="nav-tab" data-view="qcm" onclick="navigateTo('qcm')">Banque QCM</button>
+          <button class="nav-tab" data-view="review" onclick="navigateTo('review')">Révision Erreurs</button>
+        </nav>
+
+        <div class="topbar-actions">
+          <button class="icon-btn" id="themeToggleBtn" onclick="toggleTheme()" title="Changer le thème">🌓</button>
+          <button class="btn-ghost" onclick="openQuickHelp()">Guide</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <!-- VIEW 1: DASHBOARD / ACCUEIL -->
+      <section id="view-dashboard" class="view active">
+        <div class="hero-card">
+          <div class="hero-badge">🌙 Moon Q • Espace Révision Médecine</div>
+          <h1>Révise tes cours et entraîne-toi sur les QCM au même endroit</h1>
+          <p>
+            Accède rapidement aux <strong>résumés de cours</strong> prêts à être complétés, aux <strong>banques de QCM</strong> avec correction partielle améliorée, et à l'espace de <strong>révision des questions à retravailler</strong>.
+          </p>
+          <div class="hero-actions">
+            <button class="btn-primary" onclick="navigateTo('lessons')">📚 Accéder aux Résumés</button>
+            <button class="btn-secondary" onclick="navigateTo('qcm')">📝 Lancer une Session QCM</button>
+            <button class="btn-outline" onclick="navigateTo('review')">🎯 Questions à Revoir (<span id="dashReviewCount">0</span>)</button>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card">
+            <span class="stat-label">Résumés disponibles</span>
+            <strong class="stat-value" id="statLessonsCount">0</strong>
+            <span class="stat-hint">Fiches &amp; points clés</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Banques QCM / Annales</span>
+            <strong class="stat-value" id="statExamsCount">0</strong>
+            <span class="stat-hint">Séries &amp; examens</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Questions à revoir</span>
+            <strong class="stat-value" id="statReviewCount">0</strong>
+            <span class="stat-hint">Erreurs &amp; scores partiels</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Mode de notation actif</span>
+            <strong class="stat-value stat-small">Partiel amélioré</strong>
+            <span class="stat-hint">Pénalité équilibrée sans 0 brutal</span>
+          </div>
+        </div>
+
+        <div class="section-split">
+          <div class="panel-card">
+            <div class="panel-header">
+              <h2>Derniers Résumés de Cours</h2>
+              <button class="link-btn" onclick="navigateTo('lessons')">Tout voir →</button>
+            </div>
+            <div id="dashLessonsList" class="mini-list"></div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-header">
+              <h2>QCM &amp; Sujets Précédents</h2>
+              <button class="link-btn" onclick="navigateTo('qcm')">Tout voir →</button>
+            </div>
+            <div id="dashExamsList" class="mini-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: LESSONS / RÉSUMÉS -->
+      <section id="view-lessons" class="view">
+        <div class="view-header">
+          <div>
+            <h1>Résumés de Cours</h1>
+            <p>Sélectionne un module ou un résumé pour lire les points essentiels, les pièges d'examen et ajouter tes notes.</p>
+          </div>
+          <div class="filter-pills" id="lessonModuleFilters"></div>
+        </div>
+
+        <div class="lessons-layout">
+          <aside class="lessons-sidebar" id="lessonsCatalog"></aside>
+          <article class="lesson-reader-card" id="lessonReader"></article>
+        </div>
+      </section>
+
+      <!-- VIEW 3: QCM & PAST EXAMS -->
+      <section id="view-qcm" class="view">
+        <div class="view-header">
+          <div>
+            <h1>Banque QCM &amp; Annales</h1>
+            <p>Choisis une série ou un examen précédent, ajuste le mode de correction et corrige question par question ou en fin de série.</p>
+          </div>
+        </div>
+
+        <!-- Exam / Series Selector Bar -->
+        <div class="exam-selector-bar">
+          <div class="exam-picker-group">
+            <label for="examSelect">Série / Examen :</label>
+            <select id="examSelect" class="select-control" onchange="selectExam(this.value)"></select>
+          </div>
+
+          <div class="exam-picker-group">
+            <label for="gradingModeSelect">Correction :</label>
+            <select id="gradingModeSelect" class="select-control" onchange="changeGradingMode(this.value)">
+              <option value="improved" selected>Partiel amélioré</option>
+              <option value="simple">Partiel simple</option>
+              <option value="strict">Tout ou rien</option>
+            </select>
+          </div>
+
+          <div class="exam-picker-group">
+            <label for="qFilterSelect">Affichage :</label>
+            <select id="qFilterSelect" class="select-control" onchange="setQuestionFilter(this.value)">
+              <option value="all">Toutes les questions</option>
+              <option value="unanswered">Non répondues</option>
+              <option value="wrong">Incomplètes / Fausses</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Live Exam Summary Strip -->
+        <div class="exam-metrics-bar">
+          <div class="metric-pill" id="qcmProgressPill">Répondu : 0 / 0</div>
+          <div class="metric-pill accent" id="qcmLiveScorePill">Score : 0.00 / 0 (0.00 / 20)</div>
+          <div class="metric-actions">
+            <button class="btn-outline-sm" onclick="resetCurrentExam()">Réinitialiser la série</button>
+            <button class="btn-primary-sm" onclick="gradeCurrentExam()">Corriger la série</button>
+          </div>
+        </div>
+
+        <div class="final-score-card" id="finalScoreCard" style="display:none;">
+          <div class="final-score-number" id="finalScoreValue">0.00 / 20</div>
+          <div class="final-score-desc" id="finalScoreDesc"></div>
+        </div>
+
+        <div id="questionsList" class="questions-list"></div>
+      </section>
+
+      <!-- VIEW 4: REVIEW MISTAKES / RÉVISION ERREURS -->
+      <section id="view-review" class="view">
+        <div class="view-header">
+          <div>
+            <h1>Espace Révision des Erreurs</h1>
+            <p>Retrouve ici les questions où tu as perdu des points (faux ou score partiel) pour consolider tes acquis avant l'examen.</p>
+          </div>
+          <button class="btn-outline-sm" onclick="clearSavedMistakes()">Vider la liste de révision</button>
+        </div>
+        <div id="reviewList" class="questions-list"></div>
+      </section>
+    </main>
+
+    <!-- Quick Help Modal -->
+    <div class="modal-backdrop" id="helpModal" onclick="closeQuickHelp(event)">
+      <div class="modal-card" onclick="event.stopPropagation()">
+        <div class="modal-header">
+          <h3>Comment ajouter tes résumés et tes QCM dans Moon Q ?</h3>
+          <button class="icon-btn" onclick="closeQuickHelp()">✕</button>
+        </div>
+        <div class="modal-body">
+          <p>Le projet est divisé en fichiers clairs pour faciliter l'ajout de contenu sur GitHub :</p>
+          <ul>
+            <li><strong>js/data/lessons.js :</strong> ajoute ou modifie tes résumés de cours (titre, module, points clés, pièges d'examen, résumé détaillé).</li>
+            <li><strong>js/data/exams.js :</strong> ajoute de nouveaux QCM ou examens précédents dans <code>window.MOON_Q_DATA.exams</code>.</li>
+            <li><strong>css/style.css &amp; js/app.js :</strong> gèrent l'interface, le thème clair/sombre, la navigation et le calcul des notes.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Load Data Files First, Then Application Logic -->
+  <script src="js/data/lessons.js"></script>
+  <script src="js/data/exams.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
