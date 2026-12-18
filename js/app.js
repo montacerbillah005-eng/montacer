@@ -1,233 +1,181 @@
-const DATA = window.MOON_Q_DATA || { lessons: [], exams: [] };
+const STORAGE_KEY = "moon_q_state_v2";
 
-const FOURTH_YEAR_MODULES = [
-  "Cardio",
-  "Pneumo",
-  "Infectieux",
-  "Neuro",
-  "Hémato",
-  "Gastro"
-];
-
-const STORAGE_KEYS = {
-  theme: "moonq_theme",
-  answers: "moonq_answers_v1",
-  checked: "moonq_checked_v1",
-  mode: "moonq_grading_mode",
-  notes: "moonq_lesson_notes_v1"
-};
-
-let state = {
-  view: "dashboard",
-  lessonModule: "Cardio",
-  selectedLessonId: (DATA.lessons[0] && DATA.lessons[0].id) || null,
-  selectedExamId: (DATA.exams[0] && DATA.exams[0].id) || null,
-  gradingMode: localStorage.getItem(STORAGE_KEYS.mode) || "improved",
-  qFilter: "all",
+const state = {
+  selectedModule: "Cardio",
+  selectedLessonId: null,
+  selectedExamId: null,
+  searchQuery: "",
+  gradingMode: "improved",
+  questionFilter: "all",
+  answers: {},
   gradedExams: {},
-  answers: JSON.parse(localStorage.getItem(STORAGE_KEYS.answers) || "{}"),
-  checked: JSON.parse(localStorage.getItem(STORAGE_KEYS.checked) || "{}"),
-  notes: JSON.parse(localStorage.getItem(STORAGE_KEYS.notes) || "{}")
+  mistakes: {},
+  timerSeconds: 0,
+  timerInterval: null
 };
 
-function initTheme() {
-  const saved = localStorage.getItem(STORAGE_KEYS.theme) || "light";
-  document.documentElement.setAttribute("data-theme", saved);
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return;
+    const saved = JSON.parse(raw);
+    Object.assign(state, {
+      selectedModule: saved.selectedModule || "Cardio",
+      gradingMode: saved.gradingMode || "improved",
+      answers: saved.answers || {},
+      gradedExams: saved.gradedExams || {},
+      mistakes: saved.mistakes || {}
+    });
+  } catch (_) {}
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      selectedModule: state.selectedModule,
+      gradingMode: state.gradingMode,
+      answers: state.answers,
+      gradedExams: state.gradedExams,
+      mistakes: state.mistakes
+    }));
+  } catch (_) {}
+}
+
+function getData() {
+  const data = window.MOON_Q_DATA || {};
+  return {
+    lessons: Array.isArray(data.lessons) ? data.lessons : [],
+    exams: Array.isArray(data.exams) ? data.exams : []
+  };
+}
+
+function navigateTo(viewName) {
+  document.querySelectorAll(".nav-tab").forEach((tab) => {
+    tab.classList.toggle("active", tab.dataset.view === viewName);
+  });
+
+  ["dashboard", "lessons", "review"].forEach((id) => {
+    const el = document.getElementById(`view-${id}`);
+    if (el) el.classList.toggle("active", id === viewName);
+  });
+
+  if (viewName === "dashboard") renderDashboard();
+  if (viewName === "lessons") {
+    renderModuleChips();
+    renderLessonsView();
+  }
+  if (viewName === "review") renderReviewView();
 }
 
 function toggleTheme() {
   const current = document.documentElement.getAttribute("data-theme");
   const next = current === "dark" ? "light" : "dark";
   document.documentElement.setAttribute("data-theme", next);
-  localStorage.setItem(STORAGE_KEYS.theme, next);
+  localStorage.setItem("moon_q_theme", next);
 }
 
-function navigateTo(viewName) {
-  state.view = viewName;
-  document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
-  const target = document.getElementById(`view-${viewName}`);
-  if (target) target.classList.add("active");
-
-  document.querySelectorAll(".nav-tab").forEach(btn => {
-    btn.classList.toggle("active", btn.getAttribute("data-view") === viewName);
-  });
-
-  if (viewName === "dashboard") renderDashboard();
-  if (viewName === "lessons") renderLessonsView();
-  if (viewName === "qcm") renderQcmView();
-  if (viewName === "review") renderReviewView();
+function openQuickHelp() {
+  document.getElementById("helpModal")?.classList.add("open");
 }
 
-function getQuestionScore(q, selected) {
-  if (!selected || selected.length === 0) return 0;
-  let good = 0;
-  let bad = 0;
-  for (let i = 0; i < selected.length; i++) {
-    if (q.ans.includes(selected[i])) good++;
-    else bad++;
+function closeQuickHelp(event) {
+  if (!event || event.target.id === "helpModal") {
+    document.getElementById("helpModal")?.classList.remove("open");
   }
-
-  if (state.gradingMode === "strict") {
-    return (bad === 0 && good === q.ans.length) ? 1 : 0;
-  }
-
-  if (state.gradingMode === "simple") {
-    if (bad > 0) return 0;
-    return good / q.ans.length;
-  }
-
-  if (q.ans.length === 1) {
-    return (bad === 0 && good === 1) ? 1 : 0;
-  }
-  const wrongTotal = q.opts.length - q.ans.length;
-  const gain = good / q.ans.length;
-  const penalty = wrongTotal > 0 ? (bad / wrongTotal) : bad;
-  return Math.max(0, gain - penalty);
 }
 
-function getCurrentExam() {
-  return DATA.exams.find(e => e.id === state.selectedExamId) || DATA.exams[0] || { id: "", title: "", questions: [] };
-}
+function renderModuleChips() {
+  const { lessons, exams } = getData();
+  const modules = ["Cardio", "Pneumo", "Infectieux", "Neuro", "Hémato", "Gastro"];
+  const bar = document.getElementById("fourthYearModulesBar");
+  if (!bar) return;
 
-function getExamAnswers(examId) {
-  return state.answers[examId] || {};
-}
-
-function getExamChecked(examId) {
-  return state.checked[examId] || {};
-}
-
-function getMistakeItems() {
-  const items = [];
-  DATA.exams.forEach(exam => {
-    const exAns = getExamAnswers(exam.id);
-    (exam.questions || []).forEach(q => {
-      const sel = exAns[q.id] || [];
-      if (sel.length > 0) {
-        const score = getQuestionScore(q, sel);
-        if (score < 1) {
-          items.push({ exam, q, selected: sel, score });
-        }
-      }
-    });
-  });
-  return items;
+  bar.innerHTML = modules.map((mod) => {
+    const qCount = exams
+      .filter((e) => e.module === mod)
+      .reduce((acc, e) => acc + (e.questions?.length || 0), 0);
+    const lCount = lessons.filter((l) => l.module === mod).length;
+    const active = state.selectedModule === mod ? "active" : "";
+    return `
+      <button type="button" class="module-chip ${active}" data-module="${mod}" onclick="openModule('${mod}')">
+        ${mod} <small style="opacity:.8">(${lCount}c · ${qCount}Q)</small>
+      </button>
+    `;
+  }).join("");
 }
 
 function renderDashboard() {
-  const totalQuestions = DATA.exams.reduce((sum, ex) => sum + (ex.questions ? ex.questions.length : 0), 0);
-  const mistakes = getMistakeItems();
+  const { lessons, exams } = getData();
+  const totalQuestions = exams.reduce((sum, e) => sum + (e.questions?.length || 0), 0);
+  const mistakesCount = Object.keys(state.mistakes).length;
 
-  document.getElementById("statLessonsCount").textContent = DATA.lessons.length;
-  document.getElementById("statExamsCount").textContent = `${DATA.exams.length} (${totalQuestions} Q)`;
-  document.getElementById("statReviewCount").textContent = mistakes.length;
-  document.getElementById("dashReviewCount").textContent = mistakes.length;
+  document.getElementById("statLessonsCount").textContent = lessons.length;
+  document.getElementById("statExamsCount").textContent = totalQuestions;
+  document.getElementById("statReviewCount").textContent = mistakesCount;
+  document.getElementById("dashReviewCount").textContent = mistakesCount;
 
+  const modules = ["Cardio", "Pneumo", "Infectieux", "Neuro", "Hémato", "Gastro"];
   const dashLessons = document.getElementById("dashLessonsList");
-  dashLessons.innerHTML = FOURTH_YEAR_MODULES.map(mod => {
-    const count = DATA.lessons.filter(l => l.module === mod).length;
-    return `
-      <div class="mini-item" onclick="openModule('${mod}', 'lessons')">
-        <div>
-          <strong>${mod}</strong>
-          <span>4ème année • ${count} résumé(s)</span>
-        </div>
-        <span class="pill-tag">Cours</span>
-      </div>
-    `;
-  }).join("");
-
   const dashExams = document.getElementById("dashExamsList");
-  dashExams.innerHTML = FOURTH_YEAR_MODULES.map(mod => {
-    const exam = DATA.exams.find(e => e.module === mod);
-    const qCount = exam && exam.questions ? exam.questions.length : 0;
-    return `
-      <div class="mini-item" onclick="openModule('${mod}', 'qcm')">
-        <div>
-          <strong>${mod} — QCM</strong>
-          <span>4ème année • ${qCount} question(s)</span>
-        </div>
-        <span class="pill-tag">QCM</span>
-      </div>
-    `;
-  }).join("");
-}
 
-function filterLessonsByModule(moduleName) {
-  state.lessonModule = moduleName;
-  const match = DATA.lessons.find(l => l.module === moduleName);
-  if (match) state.selectedLessonId = match.id;
-  renderLessonsView();
-}
+  if (dashLessons) {
+    dashLessons.innerHTML = modules.map((mod) => {
+      const count = lessons.filter((l) => l.module === mod).length;
+      return `<div class="mini-item" onclick="openModule('${mod}', 'lessons')"><strong>${mod}</strong><span class="mini-badge">${count} cours</span></div>`;
+    }).join("");
+  }
 
-function openLesson(lessonId) {
-  const found = DATA.lessons.find(l => l.id === lessonId);
-  if (found) state.lessonModule = found.module;
-  state.selectedLessonId = lessonId;
-  navigateTo("lessons");
-  if (typeof switchModuleSection === "function") switchModuleSection("lessons");
+  if (dashExams) {
+    dashExams.innerHTML = modules.map((mod) => {
+      const qCount = exams.filter((e) => e.module === mod).reduce((s, e) => s + (e.questions?.length || 0), 0);
+      return `<div class="mini-item" onclick="openModule('${mod}', 'qcm')"><strong>${mod}</strong><span class="mini-badge">${qCount} QCM</span></div>`;
+    }).join("");
+  }
 }
 
 function renderLessonsView() {
-  const modules = ["Tous", ...new Set([...FOURTH_YEAR_MODULES, ...DATA.lessons.map(l => l.module)])];
-  const filtersEl = document.getElementById("lessonModuleFilters");
-  if (filtersEl) {
-    filtersEl.innerHTML = modules.map(m => `
-      <button class="pill-btn ${state.lessonModule === m ? "active" : ""}" onclick="setLessonModule('${m.replace(/'/g, "\\'")}')">${m}</button>
-    `).join("");
-  }
-
-  document.querySelectorAll("#fourthYearModulesBar .module-chip").forEach(btn => {
-    btn.classList.toggle("active", btn.dataset.module === state.lessonModule);
+  const { lessons } = getData();
+  const query = state.searchQuery.trim().toLowerCase();
+  const filtered = lessons.filter((l) => {
+    const matchMod = l.module === state.selectedModule;
+    const matchSearch = !query || l.title.toLowerCase().includes(query);
+    return matchMod && matchSearch;
   });
 
-  const filtered = state.lessonModule === "Tous"
-    ? DATA.lessons
-    : DATA.lessons.filter(l => l.module === state.lessonModule);
+  const catalog = document.getElementById("lessonsCatalog");
+  if (!catalog) return;
 
-  if (!filtered.some(l => l.id === state.selectedLessonId)) {
-    state.selectedLessonId = filtered[0] ? filtered[0].id : null;
-  }
-
-  const catalogEl = document.getElementById("lessonsCatalog");
-  catalogEl.innerHTML = filtered.map(l => `
-    <button class="lesson-nav-item ${l.id === state.selectedLessonId ? "active" : ""}" onclick="selectLesson('${l.id}')">
-      <strong>${l.title}</strong>
-      <small>${l.module}</small>
-    </button>
-  `).join("") || `<div class="empty-state">Aucun résumé ajouté dans ${state.lessonModule} pour le moment.</div>`;
-
-  const activeLesson = filtered.find(l => l.id === state.selectedLessonId);
-  const readerEl = document.getElementById("lessonReader");
-  if (!activeLesson) {
-    readerEl.innerHTML = `<div class="empty-state">Sélectionne un résumé ou ajoute tes fiches dans <code>js/data/lessons.js</code>.</div>`;
+  if (!filtered.length) {
+    catalog.innerHTML = `<div class="empty-state">Aucun cours correspondant.</div>`;
+    document.getElementById("lessonReader").innerHTML = "";
     return;
   }
 
-  const savedNote = state.notes[activeLesson.id] || "";
-  readerEl.innerHTML = `
-    <div class="lesson-meta">
-      <span class="pill-tag">${activeLesson.module}</span>
-      <span class="q-badge">${activeLesson.readTime || activeLesson.subtitle || "Fiche"}</span>
-    </div>
-    <h2>${activeLesson.title}</h2>
-    <div class="key-points-box">
-      <h3>Points Clés &amp; Repères</h3>
-      <ul>
-        ${(activeLesson.keyPoints || []).map(pt => `<li>${pt}</li>`).join("")}
-      </ul>
-    </div>
-    <div class="lesson-body-text">${activeLesson.summary || activeLesson.content || ""}</div>
-    <div class="personal-note-box">
-      <label for="lessonNoteInput">Notes personnelles (enregistrées automatiquement sur cet appareil)</label>
-      <textarea id="lessonNoteInput" class="note-textarea" placeholder="Ajoute tes remarques, astuces ou questions sur ce cours..." oninput="saveLessonNote('${activeLesson.id}', this.value)">${savedNote}</textarea>
-    </div>
-  `;
-}
+  if (!filtered.some((l) => l.id === state.selectedLessonId)) {
+    state.selectedLessonId = filtered[0].id;
+  }
 
-function setLessonModule(mod) {
-  state.lessonModule = mod;
-  renderLessonsView();
+  catalog.innerHTML = filtered.map((l) => `
+    <button type="button" class="lesson-item-btn ${l.id === state.selectedLessonId ? "active" : ""}"
+      onclick="selectLesson('${l.id}')">
+      ${l.title}
+    </button>
+  `).join("");
+
+  const activeLesson = filtered.find((l) => l.id === state.selectedLessonId) || filtered[0];
+  const reader = document.getElementById("lessonReader");
+  reader.setAttribute("dir", "ltr");
+  reader.innerHTML = `
+    <div class="question-meta">
+      <span>${activeLesson.module}</span>
+      <span>${activeLesson.readTime || "Fiche"}</span>
+    </div>
+    <h2 style="margin:0 0 10px;">${activeLesson.title}</h2>
+    <div class="key-points">
+      ${(activeLesson.keyPoints || []).map((kp) => `<div>• ${kp}</div>`).join("")}
+    </div>
+    <div>${activeLesson.summary || ""}</div>
+  `;
 }
 
 function selectLesson(id) {
@@ -235,226 +183,241 @@ function selectLesson(id) {
   renderLessonsView();
 }
 
-function saveLessonNote(id, value) {
-  state.notes[id] = value;
-  localStorage.setItem(STORAGE_KEYS.notes, JSON.stringify(state.notes));
+function setSearchQuery(val) {
+  state.searchQuery = val || "";
+  if (window.CURRENT_MODULE_SECTION === "qcm") {
+    renderQcmView();
+  } else {
+    renderLessonsView();
+  }
 }
 
-function openExam(examId) {
-  const found = DATA.exams.find(e => e.id === examId);
-  state.selectedExamId = examId;
-  if (found && found.module) {
-    state.lessonModule = found.module;
-    if (typeof openModule === "function") {
-      openModule(found.module, "qcm");
-      return;
-    }
-  }
-  navigateTo("qcm");
+function getCurrentExam() {
+  const { exams } = getData();
+  const moduleExams = exams.filter((e) => e.module === state.selectedModule);
+  if (!moduleExams.length) return null;
+  return moduleExams.find((e) => e.id === state.selectedExamId) || moduleExams[0];
 }
 
 function selectExam(examId) {
   state.selectedExamId = examId;
+  document.getElementById("finalScoreCard").style.display = "none";
   renderQcmView();
 }
 
 function changeGradingMode(mode) {
   state.gradingMode = mode;
-  localStorage.setItem(STORAGE_KEYS.mode, mode);
+  saveState();
   renderQcmView();
 }
 
-function setQuestionFilter(val) {
-  state.qFilter = val;
+function setQuestionFilter(filter) {
+  state.questionFilter = filter;
   renderQcmView();
 }
 
-function renderQcmView() {
-  const selectEl = document.getElementById("examSelect");
-  selectEl.innerHTML = DATA.exams.map(ex => `
-    <option value="${ex.id}" ${ex.id === state.selectedExamId ? "selected" : ""}>${ex.title}</option>
-  `).join("");
+function scoreQuestion(q, selectedOpts) {
+  const correct = new Set(q.ans || []);
+  const chosen = new Set(selectedOpts || []);
+  if (!chosen.size) return 0;
 
-  document.getElementById("gradingModeSelect").value = state.gradingMode;
-  document.getElementById("qFilterSelect").value = state.qFilter;
+  let hits = 0;
+  let wrongs = 0;
+  chosen.forEach((opt) => (correct.has(opt) ? hits++ : wrongs++));
 
-  const exam = getCurrentExam();
-  const qs = exam.questions || [];
-  const exAns = getExamAnswers(exam.id);
-  const exChk = getExamChecked(exam.id);
-  const isExamGraded = !!state.gradedExams[exam.id];
-
-  let totalScore = 0;
-  let answeredCount = 0;
-  qs.forEach(q => {
-    const sel = exAns[q.id] || [];
-    if (sel.length > 0) answeredCount++;
-    totalScore += getQuestionScore(q, sel);
-  });
-
-  const note20 = qs.length > 0 ? ((totalScore / qs.length) * 20).toFixed(2) : "0.00";
-  document.getElementById("qcmProgressPill").textContent = `Répondu : ${answeredCount} / ${qs.length}`;
-  document.getElementById("qcmLiveScorePill").textContent = `Score : ${totalScore.toFixed(2)} / ${qs.length} (${note20} / 20)`;
-
-  const finalCard = document.getElementById("finalScoreCard");
-  if (isExamGraded && qs.length > 0) {
-    const pct = ((totalScore / qs.length) * 100).toFixed(1);
-    finalCard.style.display = "block";
-    document.getElementById("finalScoreValue").textContent = `${totalScore.toFixed(2)} / ${qs.length} (${note20} / 20)`;
-    document.getElementById("finalScoreDesc").textContent = `Réussite : ${pct}% — Mode : ${state.gradingMode}`;
-  } else {
-    finalCard.style.display = "none";
+  if (state.gradingMode === "strict") {
+    return wrongs === 0 && hits === correct.size ? 1 : 0;
   }
-
-  const listEl = document.getElementById("questionsList");
-  if (!qs.length) {
-    listEl.innerHTML = `<div class="empty-state">Cette série ne contient pas encore de questions. Ajoute tes QCM dans <code>js/data/exams.js</code>.</div>`;
-    return;
+  if (state.gradingMode === "simple") {
+    return Math.max(0, (hits - wrongs) / Math.max(1, correct.size));
   }
-
-  const visibleQs = qs.filter(q => {
-    const sel = exAns[q.id] || [];
-    const sc = getQuestionScore(q, sel);
-    if (state.qFilter === "unanswered") return sel.length === 0;
-    if (state.qFilter === "wrong") return sel.length > 0 && sc < 1;
-    return true;
-  });
-
-  listEl.innerHTML = visibleQs.map(q => {
-    const sel = exAns[q.id] || [];
-    const showRes = isExamGraded || !!exChk[q.id];
-    const sc = getQuestionScore(q, sel);
-
-    let cardStateClass = "";
-    let badgeHtml = "";
-    if (showRes) {
-      if (sc === 1) {
-        cardStateClass = "is-ok";
-        badgeHtml = `<span class="q-score-tag ok">✓ Juste (+1.00)</span>`;
-      } else if (sc > 0) {
-        cardStateClass = "is-part";
-        badgeHtml = `<span class="q-score-tag part">◐ Partiel (+${sc.toFixed(2)})</span>`;
-      } else {
-        cardStateClass = "is-ko";
-        badgeHtml = `<span class="q-score-tag ko">✗ Faux (0.00)</span>`;
-      }
-    }
-
-    const optsHtml = (q.opts || []).map(optStr => {
-      const letter = optStr.trim().charAt(0);
-      const isChecked = sel.includes(letter);
-      let cls = "opt-row";
-      if (isChecked && !showRes) cls += " selected";
-      if (showRes) {
-        const rightOpt = q.ans.includes(letter);
-        if (isChecked && rightOpt) cls += " ans-ok";
-        else if (isChecked && !rightOpt) cls += " ans-ko";
-        else if (!isChecked && rightOpt) cls += " ans-miss";
-      }
-      return `
-        <label class="${cls}">
-          <input type="checkbox" ${isChecked ? "checked" : ""} ${showRes ? "disabled" : ""} onchange="toggleQcmOption('${exam.id}', '${q.id}', '${letter}')">
-          <span>${optStr}</span>
-        </label>
-      `;
-    }).join("");
-
-    return `
-      <div class="q-card ${cardStateClass}">
-        <div class="q-top">
-          <span class="q-badge">${q.type || "QCM"}</span>
-          ${badgeHtml}
-        </div>
-        <div class="q-prompt">${q.num || ""} ${q.text}</div>
-        <div class="opts-list">${optsHtml}</div>
-        ${!showRes ? `<div class="q-footer"><button class="btn-outline-sm" onclick="checkSingleQcm('${exam.id}', '${q.id}')">Corriger la question</button></div>` : ""}
-        ${showRes ? `<div class="q-exp"><strong>Réponse(s) : ${(q.ans || []).join(", ")}</strong><br>${q.exp || ""}</div>` : ""}
-      </div>
-    `;
-  }).join("");
+  const raw = (hits - wrongs * 0.5) / Math.max(1, correct.size);
+  return Math.max(0, Math.min(1, raw));
 }
 
 function toggleQcmOption(examId, qId, letter) {
-  if (!state.answers[examId]) state.answers[examId] = {};
-  const arr = state.answers[examId][qId] ? [...state.answers[examId][qId]] : [];
-  const idx = arr.indexOf(letter);
-  if (idx > -1) arr.splice(idx, 1);
-  else arr.push(letter);
-  arr.sort();
-  if (arr.length === 0) delete state.answers[examId][qId];
-  else state.answers[examId][qId] = arr;
-  localStorage.setItem(STORAGE_KEYS.answers, JSON.stringify(state.answers));
+  const key = `${examId}::${qId}`;
+  const current = new Set(state.answers[key] || []);
+  if (current.has(letter)) current.delete(letter);
+  else current.add(letter);
+  state.answers[key] = Array.from(current);
+  saveState();
   renderQcmView();
-}
-
-function checkSingleQcm(examId, qId) {
-  if (!state.checked[examId]) state.checked[examId] = {};
-  state.checked[examId][qId] = true;
-  localStorage.setItem(STORAGE_KEYS.checked, JSON.stringify(state.checked));
-  renderQcmView();
-}
-
-function gradeCurrentExam() {
-  const exam = getCurrentExam();
-  if (!exam.id) return;
-  state.gradedExams[exam.id] = true;
-  renderQcmView();
-  window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 function resetCurrentExam() {
   const exam = getCurrentExam();
-  if (!exam.id) return;
-  delete state.answers[exam.id];
-  delete state.checked[exam.id];
+  if (!exam) return;
+  (exam.questions || []).forEach((q) => {
+    delete state.answers[`${exam.id}::${q.id}`];
+    delete state.mistakes[`${exam.id}::${q.id}`];
+  });
   delete state.gradedExams[exam.id];
-  localStorage.setItem(STORAGE_KEYS.answers, JSON.stringify(state.answers));
-  localStorage.setItem(STORAGE_KEYS.checked, JSON.stringify(state.checked));
+  document.getElementById("finalScoreCard").style.display = "none";
+  saveState();
   renderQcmView();
+  renderDashboard();
 }
 
-function renderReviewView() {
-  const mistakes = getMistakeItems();
-  const container = document.getElementById("reviewList");
-  if (!mistakes.length) {
-    container.innerHTML = `<div class="empty-state">Aucune erreur ou score partiel enregistré pour le moment. Les questions où tu perds des points apparaîtront ici automatiquement.</div>`;
+function gradeCurrentExam() {
+  const exam = getCurrentExam();
+  if (!exam || !(exam.questions || []).length) return;
+
+  let total = 0;
+  exam.questions.forEach((q) => {
+    const key = `${exam.id}::${q.id}`;
+    const chosen = state.answers[key] || [];
+    const pts = scoreQuestion(q, chosen);
+    total += pts;
+    if (pts < 1) {
+      state.mistakes[key] = { examId: exam.id, module: exam.module, examTitle: exam.title, question: q, chosen, pts };
+    } else {
+      delete state.mistakes[key];
+    }
+  });
+
+  state.gradedExams[exam.id] = true;
+  saveState();
+  renderQcmView();
+  renderDashboard();
+
+  const on20 = (total / exam.questions.length) * 20;
+  const card = document.getElementById("finalScoreCard");
+  card.style.display = "flex";
+  document.getElementById("finalScoreValue").textContent = `${on20.toFixed(2)} / 20`;
+  document.getElementById("finalScoreDesc").textContent =
+    `Score brut : ${total.toFixed(2)} / ${exam.questions.length} • Mode : ${state.gradingMode}`;
+}
+
+function renderQcmView() {
+  const listEl = document.getElementById("questionsList");
+  const selectEl = document.getElementById("examSelect");
+  if (!listEl) return;
+
+  const { exams } = getData();
+  const moduleExams = exams.filter((e) => e.module === state.selectedModule);
+
+  if (selectEl && moduleExams.length) {
+    selectEl.innerHTML = moduleExams.map((ex) => {
+      const c = ex.questions?.length || 0;
+      return `<option value="${ex.id}">${ex.title} (${c} Q)</option>`;
+    }).join("");
+    const activeExam = getCurrentExam();
+    state.selectedExamId = activeExam.id;
+    selectEl.value = activeExam.id;
+  }
+
+  const exam = getCurrentExam();
+  const qs = exam?.questions || [];
+  const query = state.searchQuery.trim().toLowerCase();
+  const isGraded = Boolean(exam && state.gradedExams[exam.id]);
+
+  let answeredCount = 0;
+  let liveScore = 0;
+  qs.forEach((q) => {
+    const chosen = state.answers[`${exam.id}::${q.id}`] || [];
+    if (chosen.length) answeredCount++;
+    liveScore += scoreQuestion(q, chosen);
+  });
+
+  document.getElementById("qcmProgressPill").textContent = `Répondu : ${answeredCount} / ${qs.length}`;
+  const on20 = qs.length ? (liveScore / qs.length) * 20 : 0;
+  document.getElementById("qcmLiveScorePill").textContent =
+    `Score : ${liveScore.toFixed(2)} / ${qs.length} (${on20.toFixed(2)} / 20)`;
+
+  if (!qs.length) {
+    listEl.innerHTML = `<div class="empty-state">Série en cours de préparation.</div>`;
     return;
   }
 
-  container.innerHTML = mistakes.map(({ exam, q, selected, score }) => `
-    <div class="q-card ${score > 0 ? "is-part" : "is-ko"}">
-      <div class="q-top">
-        <span class="q-badge">${exam.title}</span>
-        <span class="q-score-tag ${score > 0 ? "part" : "ko"}">Score : ${score.toFixed(2)} / 1.00</span>
+  const filteredQs = qs.filter((q) => {
+    const chosen = state.answers[`${exam.id}::${q.id}`] || [];
+    const matchText = !query || q.text.toLowerCase().includes(query);
+    if (!matchText) return false;
+    if (state.questionFilter === "unanswered") return chosen.length === 0;
+    if (state.questionFilter === "wrong") return scoreQuestion(q, chosen) < 1;
+    return true;
+  });
+
+  if (!filteredQs.length) {
+    listEl.innerHTML = `<div class="empty-state">Aucune question ne correspond au filtre actif.</div>`;
+    return;
+  }
+
+  listEl.innerHTML = filteredQs.map((q) => {
+    const chosen = state.answers[`${exam.id}::${q.id}`] || [];
+    const correctSet = new Set(q.ans || []);
+    const imgHtml = q.image
+      ? `<img class="question-img" src="${q.image}" alt="Illustration" onclick="window.open('${q.image}', '_blank')" />`
+      : "";
+
+    const optsHtml = (q.opts || []).map((opt) => {
+      const letter = opt.trim().charAt(0).toUpperCase();
+      const isSelected = chosen.includes(letter);
+      let cls = "option-btn";
+      if (isGraded) {
+        if (correctSet.has(letter)) cls += " correct";
+        else if (isSelected) cls += " wrong";
+      } else if (isSelected) {
+        cls += " selected";
+      }
+      return `<button type="button" class="${cls}" onclick="toggleQcmOption('${exam.id}', '${q.id}', '${letter}')">${opt}</button>`;
+    }).join("");
+
+    const expHtml = (isGraded && q.exp)
+      ? `<div class="explanation-box"><strong>Explication :</strong> ${q.exp}</div>`
+      : "";
+
+    return `
+      <article class="question-card" dir="ltr">
+        <div class="question-meta">
+          <span>${q.num || "Q"} • ${q.type || "QCM"}</span>
+          <span>${isGraded ? `Score : ${scoreQuestion(q, chosen).toFixed(2)} / 1` : ""}</span>
+        </div>
+        <p class="question-text">${q.text}</p>
+        ${imgHtml}
+        <div class="options-grid">${optsHtml}</div>
+        ${expHtml}
+      </article>
+    `;
+  }).join("");
+}
+
+function renderReviewView() {
+  const container = document.getElementById("reviewList");
+  const items = Object.values(state.mistakes);
+  if (!items.length) {
+    container.innerHTML = `<div class="empty-state">Aucune erreur enregistrée pour le moment.</div>`;
+    return;
+  }
+
+  container.innerHTML = items.map(({ module, examTitle, question, chosen, pts }) => `
+    <article class="question-card" dir="ltr">
+      <div class="question-meta">
+        <span>${module} — ${examTitle}</span>
+        <span>Score : ${Number(pts || 0).toFixed(2)} / 1</span>
       </div>
-      <div class="q-prompt">${q.num || ""} ${q.text}</div>
-      <div class="q-exp">
-        <strong>Tes choix :</strong> ${selected.join(", ")} • <strong>Réponse(s) :</strong> ${(q.ans || []).join(", ")}<br>
-        ${q.exp || ""}
+      <p class="question-text">${question.text}</p>
+      <div style="font-size:.9rem; color:var(--muted);">
+        Tes réponses : <strong>${(chosen || []).join(", ") || "Aucune"}</strong> •
+        Attendues : <strong>${(question.ans || []).join(", ")}</strong>
       </div>
-    </div>
+      ${question.exp ? `<div class="explanation-box"><strong>Explication :</strong> ${question.exp}</div>` : ""}
+    </article>
   `).join("");
 }
 
 function clearSavedMistakes() {
-  state.answers = {};
-  state.checked = {};
-  state.gradedExams = {};
-  localStorage.setItem(STORAGE_KEYS.answers, "{}");
-  localStorage.setItem(STORAGE_KEYS.checked, "{}");
+  state.mistakes = {};
+  saveState();
   renderReviewView();
   renderDashboard();
 }
 
-function openQuickHelp() {
-  document.getElementById("helpModal").classList.add("open");
-}
-
-function closeQuickHelp(e) {
-  if (!e || e.target.id === "helpModal") {
-    document.getElementById("helpModal").classList.remove("open");
-  }
-}
-
-initTheme();
-renderDashboard();
+document.addEventListener("DOMContentLoaded", () => {
+  const savedTheme = localStorage.getItem("moon_q_theme");
+  if (savedTheme) document.documentElement.setAttribute("data-theme", savedTheme);
+  loadState();
+  renderDashboard();
+  renderModuleChips();
+});
