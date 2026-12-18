@@ -125,6 +125,9 @@
       gap: 10px;
       margin: 10px 0 18px;
     }
+    #lessonModuleFilters {
+      display: none !important;
+    }
   </style>
 </head>
 <body>
@@ -378,18 +381,13 @@
 
     function openModule(moduleName, section = window.CURRENT_MODULE_SECTION) {
       window.CURRENT_MODULE = moduleName;
-      if (typeof navigateTo === "function") {
-        navigateTo("lessons");
-      }
+      if (typeof navigateTo === "function") navigateTo("lessons");
 
       document.querySelectorAll("#fourthYearModulesBar .module-chip").forEach((btn) => {
         btn.classList.toggle("active", btn.dataset.module === moduleName);
       });
 
-      if (typeof filterLessonsByModule === "function") {
-        filterLessonsByModule(moduleName);
-      }
-
+      if (typeof filterLessonsByModule === "function") filterLessonsByModule(moduleName);
       switchModuleSection(section);
     }
 
@@ -402,10 +400,39 @@
       const titleEl = document.getElementById("moduleQcmTitle");
 
       if (section === "qcm") {
-        if (lessonsBox) lessonsBox.style.display = "none";
+        if (lessonsBox) lessonsBox.style.setProperty("display", "none", "important");
         if (qcmBox) {
-          qcmBox.style.display = "block";
           qcmBox.classList.add("active");
+          qcmBox.style.setProperty("display", "block", "important");
         }
         btnQcm?.classList.replace("btn-outline-sm", "btn-primary-sm");
-        btnLessons?.classList.replace("btn-primary-sm", "btn-outline-sm
+        btnLessons?.classList.replace("btn-primary-sm", "btn-outline-sm");
+        if (titleEl) titleEl.textContent = `Banque QCM — ${window.CURRENT_MODULE}`;
+
+        const exams = (window.MOON_Q_DATA && window.MOON_Q_DATA.exams) || [];
+        const moduleExams = exams.filter((e) => e.module === window.CURRENT_MODULE);
+        const select = document.getElementById("examSelect");
+
+        if (select && moduleExams.length) {
+          const targetId = moduleExams[0].id;
+          if (typeof state !== "undefined") state.selectedExamId = targetId;
+          if (typeof renderQcmView === "function") renderQcmView();
+          select.innerHTML = moduleExams.map((ex) => `<option value="${ex.id}">${ex.title}</option>`).join("");
+          select.value = targetId;
+        } else if (typeof renderQcmView === "function") {
+          renderQcmView();
+        }
+      } else {
+        if (qcmBox) {
+          qcmBox.classList.remove("active");
+          qcmBox.style.setProperty("display", "none", "important");
+        }
+        if (lessonsBox) lessonsBox.style.removeProperty("display");
+        btnLessons?.classList.replace("btn-outline-sm", "btn-primary-sm");
+        btnQcm?.classList.replace("btn-primary-sm", "btn-outline-sm");
+        if (typeof renderLessonsView === "function") renderLessonsView();
+      }
+    }
+  </script>
+</body>
+</html>
