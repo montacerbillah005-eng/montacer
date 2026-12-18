@@ -1,5 +1,20 @@
 const STORAGE_KEY = "moon_q_state_v2";
 
+const GRADING_META = {
+  improved: {
+    label: "Partiel amélioré",
+    hint: "Pénalité équilibrée sans 0 brutal"
+  },
+  simple: {
+    label: "Partiel simple",
+    hint: "Points positifs moins erreurs, plancher à 0"
+  },
+  strict: {
+    label: "Tout ou rien",
+    hint: "1 pt uniquement si toutes les cases sont exactes"
+  }
+};
+
 const state = {
   selectedModule: "Cardio",
   selectedLessonId: null,
@@ -21,7 +36,7 @@ function loadState() {
     const saved = JSON.parse(raw);
     Object.assign(state, {
       selectedModule: saved.selectedModule || "Cardio",
-      gradingMode: saved.gradingMode || "improved",
+      gradingMode: GRADING_META[saved.gradingMode] ? saved.gradingMode : "improved",
       answers: saved.answers || {},
       gradedExams: saved.gradedExams || {},
       mistakes: saved.mistakes || {}
@@ -104,6 +119,19 @@ function renderModuleChips() {
   }).join("");
 }
 
+function syncGradingUI() {
+  const mode = GRADING_META[state.gradingMode] ? state.gradingMode : "improved";
+  state.gradingMode = mode;
+
+  const qcmSelect = document.getElementById("gradingModeSelect");
+  const dashSelect = document.getElementById("dashboardGradingSelect");
+  const dashHint = document.getElementById("dashGradingHint");
+
+  if (qcmSelect) qcmSelect.value = mode;
+  if (dashSelect) dashSelect.value = mode;
+  if (dashHint) dashHint.textContent = GRADING_META[mode].hint;
+}
+
 function renderDashboard() {
   const { lessons, exams } = getData();
   const totalQuestions = exams.reduce((sum, e) => sum + (e.questions?.length || 0), 0);
@@ -113,6 +141,8 @@ function renderDashboard() {
   document.getElementById("statExamsCount").textContent = totalQuestions;
   document.getElementById("statReviewCount").textContent = mistakesCount;
   document.getElementById("dashReviewCount").textContent = mistakesCount;
+
+  syncGradingUI();
 
   const modules = ["Cardio", "Pneumo", "Infectieux", "Neuro", "Hémato", "Gastro"];
   const dashLessons = document.getElementById("dashLessonsList");
@@ -206,9 +236,14 @@ function selectExam(examId) {
 }
 
 function changeGradingMode(mode) {
+  if (!GRADING_META[mode]) return;
   state.gradingMode = mode;
   saveState();
-  renderQcmView();
+  syncGradingUI();
+
+  if (window.CURRENT_MODULE_SECTION === "qcm") {
+    renderQcmView();
+  }
 }
 
 function setQuestionFilter(filter) {
@@ -286,13 +321,15 @@ function gradeCurrentExam() {
   card.style.display = "flex";
   document.getElementById("finalScoreValue").textContent = `${on20.toFixed(2)} / 20`;
   document.getElementById("finalScoreDesc").textContent =
-    `Score brut : ${total.toFixed(2)} / ${exam.questions.length} • Mode : ${state.gradingMode}`;
+    `Score brut : ${total.toFixed(2)} / ${exam.questions.length} • Mode : ${GRADING_META[state.gradingMode].label}`;
 }
 
 function renderQcmView() {
   const listEl = document.getElementById("questionsList");
   const selectEl = document.getElementById("examSelect");
   if (!listEl) return;
+
+  syncGradingUI();
 
   const { exams } = getData();
   const moduleExams = exams.filter((e) => e.module === state.selectedModule);
@@ -340,84 +377,4 @@ function renderQcmView() {
   });
 
   if (!filteredQs.length) {
-    listEl.innerHTML = `<div class="empty-state">Aucune question ne correspond au filtre actif.</div>`;
-    return;
-  }
-
-  listEl.innerHTML = filteredQs.map((q) => {
-    const chosen = state.answers[`${exam.id}::${q.id}`] || [];
-    const correctSet = new Set(q.ans || []);
-    const imgHtml = q.image
-      ? `<img class="question-img" src="${q.image}" alt="Illustration" onclick="window.open('${q.image}', '_blank')" />`
-      : "";
-
-    const optsHtml = (q.opts || []).map((opt) => {
-      const letter = opt.trim().charAt(0).toUpperCase();
-      const isSelected = chosen.includes(letter);
-      let cls = "option-btn";
-      if (isGraded) {
-        if (correctSet.has(letter)) cls += " correct";
-        else if (isSelected) cls += " wrong";
-      } else if (isSelected) {
-        cls += " selected";
-      }
-      return `<button type="button" class="${cls}" onclick="toggleQcmOption('${exam.id}', '${q.id}', '${letter}')">${opt}</button>`;
-    }).join("");
-
-    const expHtml = (isGraded && q.exp)
-      ? `<div class="explanation-box"><strong>Explication :</strong> ${q.exp}</div>`
-      : "";
-
-    return `
-      <article class="question-card" dir="ltr">
-        <div class="question-meta">
-          <span>${q.num || "Q"} • ${q.type || "QCM"}</span>
-          <span>${isGraded ? `Score : ${scoreQuestion(q, chosen).toFixed(2)} / 1` : ""}</span>
-        </div>
-        <p class="question-text">${q.text}</p>
-        ${imgHtml}
-        <div class="options-grid">${optsHtml}</div>
-        ${expHtml}
-      </article>
-    `;
-  }).join("");
-}
-
-function renderReviewView() {
-  const container = document.getElementById("reviewList");
-  const items = Object.values(state.mistakes);
-  if (!items.length) {
-    container.innerHTML = `<div class="empty-state">Aucune erreur enregistrée pour le moment.</div>`;
-    return;
-  }
-
-  container.innerHTML = items.map(({ module, examTitle, question, chosen, pts }) => `
-    <article class="question-card" dir="ltr">
-      <div class="question-meta">
-        <span>${module} — ${examTitle}</span>
-        <span>Score : ${Number(pts || 0).toFixed(2)} / 1</span>
-      </div>
-      <p class="question-text">${question.text}</p>
-      <div style="font-size:.9rem; color:var(--muted);">
-        Tes réponses : <strong>${(chosen || []).join(", ") || "Aucune"}</strong> •
-        Attendues : <strong>${(question.ans || []).join(", ")}</strong>
-      </div>
-      ${question.exp ? `<div class="explanation-box"><strong>Explication :</strong> ${question.exp}</div>` : ""}
-    </article>
-  `).join("");
-}
-
-function clearSavedMistakes() {
-  state.mistakes = {};
-  saveState();
-  renderReviewView();
-  renderDashboard();
-}
-
-document.addEventListener("DOMContentLoaded", () => {
-  const savedTheme = localStorage.getItem("moon_q_theme");
-  if (savedTheme) document.documentElement.setAttribute("data-theme", savedTheme);
-  loadState();
-  renderDashboard();
-  renderModuleChips();
-});
+    listEl.innerHTML
