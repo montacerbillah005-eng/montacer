@@ -8,9 +8,141 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css" />
+  <style>
+    .auth-gate {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: #0f172a;
+      color: #f8fafc;
+      font-family: 'Cairo', 'Inter', sans-serif;
+    }
+    .auth-gate.hidden {
+      display: none !important;
+    }
+    .auth-card {
+      width: 100%;
+      max-width: 400px;
+      background: #1e293b;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
+    }
+    .auth-card h2 {
+      margin: 0 0 6px;
+      font-size: 1.4rem;
+    }
+    .auth-card p {
+      margin: 0 0 18px;
+      color: #cbd5e1;
+      font-size: 0.92rem;
+    }
+    .auth-field {
+      margin-bottom: 12px;
+    }
+    .auth-field label {
+      display: block;
+      margin-bottom: 5px;
+      font-size: 0.85rem;
+      color: #e2e8f0;
+    }
+    .auth-field input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: #fff;
+      font-size: 0.95rem;
+    }
+    .auth-btn {
+      width: 100%;
+      padding: 11px;
+      border: none;
+      border-radius: 10px;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 0.95rem;
+      margin-top: 6px;
+    }
+    .auth-btn-primary {
+      background: #2563eb;
+      color: #fff;
+    }
+    .auth-btn-google {
+      background: #fff;
+      color: #0f172a;
+    }
+    .auth-btn-switch {
+      background: transparent;
+      color: #93c5fd;
+      border: 1px solid rgba(147, 197, 253, 0.35);
+    }
+    .auth-error {
+      display: none;
+      margin-bottom: 12px;
+      padding: 10px;
+      border-radius: 10px;
+      background: rgba(239, 68, 68, 0.18);
+      border: 1px solid rgba(239, 68, 68, 0.5);
+      color: #fecaca;
+      font-size: 0.86rem;
+    }
+    .user-badge {
+      font-size: 0.82rem;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(37, 99, 235, 0.15);
+      color: #2563eb;
+      font-weight: 600;
+    }
+  </style>
 </head>
 <body>
-  <div class="app-shell">
+  <!-- بوابة تسجيل الدخول الإجبارية -->
+  <div id="authGate" class="auth-gate">
+    <div class="auth-card">
+      <div style="font-size: 1.6rem; margin-bottom: 6px;">🌙 Moon Q</div>
+      <h2 id="authTitle">Connexion à Moon Q</h2>
+      <p>سجّل دخولك للوصول إلى الملخصات وبنك الأسئلة QCM.</p>
+
+      <div id="authError" class="auth-error"></div>
+
+      <form id="authForm">
+        <div id="authNameGroup" class="auth-field" style="display: none;">
+          <label for="authName">الاسم الكامل</label>
+          <input id="authName" type="text" placeholder="مثال: منتصر" />
+        </div>
+
+        <div class="auth-field">
+          <label for="authEmail">البريد الإلكتروني</label>
+          <input id="authEmail" type="email" required placeholder="name@example.com" />
+        </div>
+
+        <div class="auth-field">
+          <label for="authPassword">كلمة المرور</label>
+          <input id="authPassword" type="password" required minlength="6" placeholder="6 أحرف على الأقل" />
+        </div>
+
+        <button id="authSubmitBtn" type="submit" class="auth-btn auth-btn-primary">Se connecter</button>
+      </form>
+
+      <button type="button" class="auth-btn auth-btn-google" onclick="loginWithGoogle()">
+        الدخول عبر Google
+      </button>
+
+      <button id="authSwitchBtn" type="button" class="auth-btn auth-btn-switch" onclick="toggleAuthMode()">
+        Créer un compte
+      </button>
+    </div>
+  </div>
+
+  <!-- محتوى المنصة (مخفي حتى يتم تسجيل الدخول) -->
+  <div id="appShell" class="app-shell" style="display: none;">
     <!-- Top Navigation Bar -->
     <header class="topbar">
       <div class="topbar-inner">
@@ -30,6 +162,8 @@
         </nav>
 
         <div class="topbar-actions">
+          <span id="currentUserBadge" class="user-badge">👤 ...</span>
+          <button class="btn-ghost" onclick="logoutUser()">خروج</button>
           <button class="icon-btn" id="themeToggleBtn" onclick="toggleTheme()" title="Changer le thème">🌓</button>
           <button class="btn-ghost" onclick="openQuickHelp()">Guide</button>
         </div>
@@ -199,5 +333,6 @@
   <script src="js/data/lessons.js"></script>
   <script src="js/data/exams.js"></script>
   <script src="js/app.js"></script>
+  <script type="module" src="js/auth.js"></script>
 </body>
 </html>
