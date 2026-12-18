@@ -107,6 +107,9 @@
           <h2 id="moduleQcmTitle">Banque QCM</h2>
           <div class="qcm-controls">
             <select id="examSelect" onchange="selectExam(this.value)"></select>
+            <select id="yearFilterSelect" onchange="setYearFilter(this.value)">
+              <option value="all">Toutes années</option>
+            </select>
             <select id="gradingModeSelect" onchange="changeGradingMode(this.value)">
               <option value="improved">Partiel amélioré</option>
               <option value="simple">Partiel simple</option>
