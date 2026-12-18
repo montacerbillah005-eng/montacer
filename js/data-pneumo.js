@@ -1,5 +1,6 @@
 /* ==========================================================================
    Moon Q — Pneumologie Dataset (Asthme, Abcès pulmonaire, BPCO)
+   File: js/data-pneumo.js
    ========================================================================== */
 
 window.MOON_Q_DATA = window.MOON_Q_DATA || { lessons: [], exams: [] };
@@ -10,10 +11,31 @@ window.MOON_Q_DATA.exams = Array.isArray(window.MOON_Q_DATA.exams)
   ? window.MOON_Q_DATA.exams
   : [];
 
+const PNEUMO_LESSONS_BATCH = [
+  {
+    id: "pneumo-lesson-asthme",
+    module: "Pneumo",
+    title: "Asthme bronchique — Repères essentiels",
+    summary: "Inflammation chronique, HRB, GINA, prise en charge de la crise et traitement de fond.",
+    content: "<p>Maladie respiratoire hétérogène caractérisée par une inflammation chronique, une HRB et une obstruction variable. Confirmation par spirométrie avec test de réversibilité.</p>"
+  },
+  {
+    id: "pneumo-lesson-abces",
+    module: "Pneumo",
+    title: "Abcès pulmonaire — Repères essentiels",
+    summary: "Vomique, niveau hydroaérique horizontal, germes anaérobies/S. aureus/Klebsiella.",
+    content: "<p>Suppuration collectée excavée. À la radiographie : niveau hydroaérique horizontal. Rechercher foyers bucco-dentaires, troubles de conscience et obstacles bronchiques.</p>"
+  },
+  {
+    id: "pneumo-lesson-bpco",
+    module: "Pneumo",
+    title: "BPCO — Repères essentiels",
+    summary: "VEMS/CVF < 0,70 post-BD, GOLD 1-4, classification A-B-E, comorbidités.",
+    content: "<p>Trouble ventilatoire obstructif persistant (VEMS/CVF &lt; 0,70 après bronchodilatateur). Évaluation clinique GOLD A-B-E et spirométrique GOLD 1-4.</p>"
+  }
+];
+
 const PNEUMO_EXAMS_BATCH = [
-  /* ------------------------------------------------------------------------
-     1. ASTHME BRONCHIQUE
-     ------------------------------------------------------------------------ */
   {
     id: "pneumo-asthme-2027",
     title: "Pneumologie — Asthme bronchique (2027)",
@@ -339,10 +361,6 @@ const PNEUMO_EXAMS_BATCH = [
       }
     ]
   },
-
-  /* ------------------------------------------------------------------------
-     2. ABCÈS PULMONAIRE
-     ------------------------------------------------------------------------ */
   {
     id: "pneumo-abces-2027",
     title: "Pneumologie — Abcès pulmonaire (2027)",
@@ -552,10 +570,6 @@ const PNEUMO_EXAMS_BATCH = [
       }
     ]
   },
-
-  /* ------------------------------------------------------------------------
-     3. BPCO
-     ------------------------------------------------------------------------ */
   {
     id: "pneumo-bpco-2027",
     title: "Pneumologie — BPCO (2027)",
@@ -752,17 +766,29 @@ const PNEUMO_EXAMS_BATCH = [
   }
 ];
 
-const existingIds = new Set(window.MOON_Q_DATA.exams.map((ex) => ex && ex.id));
+const existingLessonIds = new Set(window.MOON_Q_DATA.lessons.map((l) => l && l.id));
+for (const lesson of PNEUMO_LESSONS_BATCH) {
+  if (!existingLessonIds.has(lesson.id)) {
+    window.MOON_Q_DATA.lessons.push(lesson);
+    existingLessonIds.add(lesson.id);
+  }
+}
+
+const existingExamIds = new Set(window.MOON_Q_DATA.exams.map((ex) => ex && ex.id));
 for (const exam of PNEUMO_EXAMS_BATCH) {
-  if (!existingIds.has(exam.id)) {
+  if (!existingExamIds.has(exam.id)) {
     window.MOON_Q_DATA.exams.push(exam);
-    existingIds.add(exam.id);
+    existingExamIds.add(exam.id);
   }
 }
 
 if (typeof window.renderDashboard === "function") {
   window.renderDashboard();
 }
-if (window.state && window.state.currentView === "lessons" && window.state.section === "qcm") {
-  if (typeof window.renderQcmView === "function") window.renderQcmView();
+if (window.state && window.state.currentView === "lessons") {
+  if (window.state.section === "qcm" && typeof window.renderQcmView === "function") {
+    window.renderQcmView();
+  } else if (typeof window.renderLessonsView === "function") {
+    window.renderLessonsView();
+  }
 }
