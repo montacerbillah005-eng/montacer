@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Moon Q — Plateforme Médicale QCM & Résumés</title>
+  <title>Moon Q — Plateforme Médicale QCM &amp; Résumés</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -219,7 +219,7 @@
             <span class="stat-hint">Fiches &amp; points clés</span>
           </div>
           <div class="stat-card">
-            <span class="stat-label">Banques QCM / Annales</span>
+            <span class="stat-label">Questions QCM / Annales</span>
             <strong class="stat-value" id="statExamsCount">0</strong>
             <span class="stat-hint">Séries &amp; examens</span>
           </div>
@@ -265,19 +265,16 @@
         </div>
 
         <!-- شريط اختيار الموديلات الستة -->
-        <div class="module-picker-bar" id="fourthYearModulesBar">
-          <button type="button" class="module-chip active" data-module="Cardio" onclick="openModule('Cardio')">Cardio</button>
-          <button type="button" class="module-chip" data-module="Pneumo" onclick="openModule('Pneumo')">Pneumo</button>
-          <button type="button" class="module-chip" data-module="Infectieux" onclick="openModule('Infectieux')">Infectieux</button>
-          <button type="button" class="module-chip" data-module="Neuro" onclick="openModule('Neuro')">Neuro</button>
-          <button type="button" class="module-chip" data-module="Hémato" onclick="openModule('Hémato')">Hémato</button>
-          <button type="button" class="module-chip" data-module="Gastro" onclick="openModule('Gastro')">Gastro</button>
-        </div>
+        <div class="module-picker-bar" id="fourthYearModulesBar"></div>
 
         <!-- التبديل داخل الموديل المختار -->
         <div class="module-tabs-bar">
           <button type="button" class="btn-primary-sm" id="btnModuleLessons" onclick="switchModuleSection('lessons')">📚 Résumés</button>
           <button type="button" class="btn-outline-sm" id="btnModuleQcm" onclick="switchModuleSection('qcm')">📝 Banque QCM</button>
+        </div>
+
+        <div class="toolbar-row">
+          <input type="search" class="search-input" placeholder="Rechercher un cours ou un mot-clé..." oninput="setSearchQuery(this.value)" />
         </div>
 
         <div class="lessons-layout" id="moduleLessonsContainer">
@@ -333,6 +330,10 @@
             <div class="final-score-desc" id="finalScoreDesc"></div>
           </div>
 
+          <div class="toolbar-row">
+            <input type="search" class="search-input" placeholder="Filtrer les questions par mot-clé..." oninput="setSearchQuery(this.value)" />
+          </div>
+
           <div id="questionsList" class="questions-list"></div>
         </section>
       </section>
@@ -354,15 +355,15 @@
     <div class="modal-backdrop" id="helpModal" onclick="closeQuickHelp(event)">
       <div class="modal-card" onclick="event.stopPropagation()">
         <div class="modal-header">
-          <h3>Comment ajouter tes résumés et tes QCM dans Moon Q ?</h3>
+          <h3>Guide — Moon Q</h3>
           <button class="icon-btn" onclick="closeQuickHelp()">✕</button>
         </div>
         <div class="modal-body">
-          <p>Le projet est divisé en fichiers clairs pour faciliter l'ajout de contenu sur GitHub :</p>
+          <p>Plateforme de révision dédiée aux modules de 4ème année médecine :</p>
           <ul>
-            <li><strong>js/data/lessons.js :</strong> ajoute ou modifie tes résumés de cours.</li>
-            <li><strong>js/data/exams.js :</strong> ajoute de nouveaux QCM ou examens précédents.</li>
-            <li><strong>css/style.css &amp; js/app.js :</strong> gèrent l'interface والتنقل.</li>
+            <li><strong>Résumés :</strong> fiches synthétiques et points clés par module.</li>
+            <li><strong>Banque QCM :</strong> séries d'entraînement avec correction détaillée.</li>
+            <li><strong>Révision Erreurs :</strong> sauvegarde automatique des questions à retravailler.</li>
           </ul>
         </div>
       </div>
@@ -376,18 +377,12 @@
   <script type="module" src="js/auth.js"></script>
 
   <script>
-    window.CURRENT_MODULE = "Cardio";
     window.CURRENT_MODULE_SECTION = "lessons";
 
     function openModule(moduleName, section = window.CURRENT_MODULE_SECTION) {
-      window.CURRENT_MODULE = moduleName;
+      if (typeof state !== "undefined") state.selectedModule = moduleName;
       if (typeof navigateTo === "function") navigateTo("lessons");
-
-      document.querySelectorAll("#fourthYearModulesBar .module-chip").forEach((btn) => {
-        btn.classList.toggle("active", btn.dataset.module === moduleName);
-      });
-
-      if (typeof filterLessonsByModule === "function") filterLessonsByModule(moduleName);
+      if (typeof renderModuleChips === "function") renderModuleChips();
       switchModuleSection(section);
     }
 
@@ -398,6 +393,7 @@
       const btnLessons = document.getElementById("btnModuleLessons");
       const btnQcm = document.getElementById("btnModuleQcm");
       const titleEl = document.getElementById("moduleQcmTitle");
+      const modName = (typeof state !== "undefined" && state.selectedModule) || "Cardio";
 
       if (section === "qcm") {
         if (lessonsBox) lessonsBox.style.setProperty("display", "none", "important");
@@ -407,21 +403,8 @@
         }
         btnQcm?.classList.replace("btn-outline-sm", "btn-primary-sm");
         btnLessons?.classList.replace("btn-primary-sm", "btn-outline-sm");
-        if (titleEl) titleEl.textContent = `Banque QCM — ${window.CURRENT_MODULE}`;
-
-        const exams = (window.MOON_Q_DATA && window.MOON_Q_DATA.exams) || [];
-        const moduleExams = exams.filter((e) => e.module === window.CURRENT_MODULE);
-        const select = document.getElementById("examSelect");
-
-        if (select && moduleExams.length) {
-          const targetId = moduleExams[0].id;
-          if (typeof state !== "undefined") state.selectedExamId = targetId;
-          if (typeof renderQcmView === "function") renderQcmView();
-          select.innerHTML = moduleExams.map((ex) => `<option value="${ex.id}">${ex.title}</option>`).join("");
-          select.value = targetId;
-        } else if (typeof renderQcmView === "function") {
-          renderQcmView();
-        }
+        if (titleEl) titleEl.textContent = `Banque QCM — ${modName}`;
+        if (typeof renderQcmView === "function") renderQcmView();
       } else {
         if (qcmBox) {
           qcmBox.classList.remove("active");
