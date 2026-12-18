@@ -141,8 +141,8 @@ function extractRecordsByKind(root, kind) {
     }
 
     for (const [key, child] of Object.entries(val)) {
-      if (kind === "lessons" && /exam|qcm|quiz|mistake|mindmap/i.test(key)) continue;
-      if (kind === "exams" && /lesson|course|resume|résumé|cours|mindmap/i.test(key)) continue;
+      if (kind === "lessons" && /exam|qcm|quiz|mistake|mindmap|cat/i.test(key)) continue;
+      if (kind === "exams" && /lesson|course|resume|résumé|cours|mindmap|cat/i.test(key)) continue;
 
       const nextMod =
         MODULES_4TH_YEAR.find((m) => m.toLowerCase() === key.toLowerCase()) ||
@@ -255,6 +255,13 @@ function getMindMapsData() {
   return [];
 }
 
+function getCatData() {
+  const moonCat = window.MOON_Q_DATA?.cat;
+  if (Array.isArray(moonCat) && moonCat.length) return moonCat;
+  if (Array.isArray(window.CAT_DATA) && window.CAT_DATA.length) return window.CAT_DATA;
+  return [];
+}
+
 function loadSavedState() {
   const fallback = {
     currentView: "dashboard",
@@ -263,6 +270,9 @@ function loadSavedState() {
     selectedLessonId: null,
     selectedExamId: null,
     selectedMindMapId: null,
+    selectedCatId: null,
+    catChecklistMode: false,
+    catChecks: {},
     mindMapZoom: 1,
     gradingMode: "improved",
     questionFilter: "all",
@@ -282,6 +292,8 @@ function loadSavedState() {
       selectedModule: normalizeModuleName(parsed.selectedModule || fallback.selectedModule),
       yearFilter: parsed.yearFilter || "all",
       mindMapZoom: Number.isFinite(Number(parsed.mindMapZoom)) ? Number(parsed.mindMapZoom) : 1,
+      catChecklistMode: Boolean(parsed.catChecklistMode),
+      catChecks: parsed.catChecks && typeof parsed.catChecks === "object" ? parsed.catChecks : {},
       answers: parsed.answers && typeof parsed.answers === "object" ? parsed.answers : {},
       mistakes: parsed.mistakes && typeof parsed.mistakes === "object" ? parsed.mistakes : {}
     };
@@ -670,10 +682,18 @@ function navigateTo(viewName) {
 function openModule(moduleName, section = "lessons") {
   const normalized = normalizeModuleName(moduleName);
   state.selectedModule = MODULES_4TH_YEAR.includes(normalized) ? normalized : "Cardio";
-  state.section = section === "qcm" ? "qcm" : section === "mindmaps" ? "mindmaps" : "lessons";
+  state.section =
+    section === "qcm"
+      ? "qcm"
+      : section === "mindmaps"
+        ? "mindmaps"
+        : section === "cat"
+          ? "cat"
+          : "lessons";
   state.selectedLessonId = null;
   state.selectedExamId = null;
   state.selectedMindMapId = null;
+  state.selectedCatId = null;
   state.yearFilter = "all";
   const scoreCard = document.getElementById("finalScoreCard");
   if (scoreCard) scoreCard.style.display = "none";
@@ -684,7 +704,13 @@ function openModule(moduleName, section = "lessons") {
 
 function switchModuleSection(section) {
   const nextSection =
-    section === "qcm" ? "qcm" : section === "mindmaps" ? "mindmaps" : "lessons";
+    section === "qcm"
+      ? "qcm"
+      : section === "mindmaps"
+        ? "mindmaps"
+        : section === "cat"
+          ? "cat"
+          : "lessons";
   state.section = nextSection;
   window.CURRENT_MODULE_SECTION = nextSection;
   saveState();
@@ -692,11 +718,14 @@ function switchModuleSection(section) {
   const lessonsBox = document.getElementById("moduleLessonsContainer");
   const qcmBox = document.getElementById("view-qcm");
   const mindMapsBox = document.getElementById("view-mindmaps");
+  const catBox = document.getElementById("view-cat");
   const btnLessons = document.getElementById("btnModuleLessons");
   const btnQcm = document.getElementById("btnModuleQcm");
   const btnMindMaps = document.getElementById("btnModuleMindMaps");
+  const btnCat = document.getElementById("btnModuleCat");
   const titleEl = document.getElementById("moduleQcmTitle");
   const mapTitleEl = document.getElementById("moduleMindMapTitle");
+  const catTitleEl = document.getElementById("moduleCatTitle");
   const modName = state.selectedModule || "Cardio";
 
   const setBtnActive = (btn, active) => {
@@ -708,10 +737,12 @@ function switchModuleSection(section) {
   setBtnActive(btnLessons, nextSection === "lessons");
   setBtnActive(btnQcm, nextSection === "qcm");
   setBtnActive(btnMindMaps, nextSection === "mindmaps");
+  setBtnActive(btnCat, nextSection === "cat");
 
   if (nextSection === "qcm") {
     if (lessonsBox) lessonsBox.style.setProperty("display", "none", "important");
     if (mindMapsBox) mindMapsBox.style.setProperty("display", "none", "important");
+    if (catBox) catBox.style.setProperty("display", "none", "important");
     if (qcmBox) {
       qcmBox.classList.add("active");
       qcmBox.style.setProperty("display", "block", "important");
@@ -724,12 +755,29 @@ function switchModuleSection(section) {
       qcmBox.classList.remove("active");
       qcmBox.style.setProperty("display", "none", "important");
     }
+    if (catBox) catBox.style.setProperty("display", "none", "important");
     if (mindMapsBox) {
       mindMapsBox.classList.add("active");
       mindMapsBox.style.setProperty("display", "block", "important");
     }
     if (mapTitleEl) mapTitleEl.textContent = `Mind Maps — ${modName}`;
     renderMindMapsView();
+  } else if (nextSection === "cat") {
+    if (lessonsBox) lessonsBox.style.setProperty("display", "none", "important");
+    if (qcmBox) {
+      qcmBox.classList.remove("active");
+      qcmBox.style.setProperty("display", "none", "important");
+    }
+    if (mindMapsBox) {
+      mindMapsBox.classList.remove("active");
+      mindMapsBox.style.setProperty("display", "none", "important");
+    }
+    if (catBox) {
+      catBox.classList.add("active");
+      catBox.style.setProperty("display", "block", "important");
+    }
+    if (catTitleEl) catTitleEl.textContent = `Conduite à tenir (ECOS) — ${modName}`;
+    renderCatView();
   } else {
     if (qcmBox) {
       qcmBox.classList.remove("active");
@@ -738,6 +786,10 @@ function switchModuleSection(section) {
     if (mindMapsBox) {
       mindMapsBox.classList.remove("active");
       mindMapsBox.style.setProperty("display", "none", "important");
+    }
+    if (catBox) {
+      catBox.classList.remove("active");
+      catBox.style.setProperty("display", "none", "important");
     }
     if (lessonsBox) lessonsBox.style.removeProperty("display");
     renderLessonsView();
@@ -764,6 +816,7 @@ function setSearchQuery(value) {
   if (state.currentView === "lessons") {
     if (state.section === "qcm") renderQcmView();
     else if (state.section === "mindmaps") renderMindMapsView();
+    else if (state.section === "cat") renderCatView();
     else renderLessonsView();
   } else if (state.currentView === "review") {
     renderReviewView();
@@ -1056,6 +1109,125 @@ function renderMindMapsView() {
     <div class="mindmap-stage" style="transform: scale(${zoom}); transform-origin: top left;">
       ${buildMindMapSvg(current)}
     </div>
+  `;
+}
+
+/* --------------------------------------------------------------------------
+   CAT (ECOS) View (Strict Module Isolation)
+   -------------------------------------------------------------------------- */
+function getModuleCatItems() {
+  const mod = normalizeModuleName(state.selectedModule || "Cardio");
+  const items = getCatData().filter(
+    (c) => normalizeModuleName(c?.module ?? c?.category ?? c?.moduleName) === mod
+  );
+  const q = state.searchQuery || "";
+  if (!q) return items;
+  return items.filter((c) => {
+    const stepsText = (c.steps || [])
+      .map((s) => `${s.label || ""} ${(s.points || []).join(" ")}`)
+      .join(" ");
+    return `${c.title || ""} ${c.redFlags || ""} ${stepsText}`.toLowerCase().includes(q);
+  });
+}
+
+function selectCatItem(catId) {
+  state.selectedCatId = catId;
+  saveState();
+  renderCatView();
+}
+
+function toggleCatChecklistMode() {
+  state.catChecklistMode = !state.catChecklistMode;
+  saveState();
+  renderCatView();
+}
+
+function toggleCatCheck(catId, stepKey) {
+  state.catChecks = state.catChecks || {};
+  const key = `${catId}::${stepKey}`;
+  state.catChecks[key] = !state.catChecks[key];
+  saveState();
+  renderCatView();
+}
+
+function renderCatView() {
+  const selectEl = document.getElementById("catSelect");
+  const contentEl = document.getElementById("catContent");
+  if (!contentEl) return;
+
+  const modName = normalizeModuleName(state.selectedModule || "Cardio");
+  const items = getModuleCatItems();
+
+  if (!items.length) {
+    if (selectEl) selectEl.innerHTML = `<option value="">Aucune fiche CAT</option>`;
+    contentEl.innerHTML = `
+      <div class="empty-state">
+        <h3>Aucune fiche CAT (ECOS) pour ${escapeAttr(modName)}</h3>
+        <p>Ajoutez des fiches dans <code>window.MOON_Q_DATA.cat</code> pour ce module.</p>
+      </div>
+    `;
+    return;
+  }
+
+  const current =
+    items.find((c) => String(c.id) === String(state.selectedCatId)) || items[0];
+  state.selectedCatId = current.id;
+
+  if (selectEl) {
+    selectEl.innerHTML = items
+      .map(
+        (c) =>
+          `<option value="${escapeAttr(c.id)}" ${c.id === current.id ? "selected" : ""}>${escapeAttr(c.title || c.id)}</option>`
+      )
+      .join("");
+  }
+
+  const checklistMode = Boolean(state.catChecklistMode);
+  const checks = state.catChecks || {};
+  const steps = Array.isArray(current.steps) ? current.steps : [];
+
+  const stepsHtml = steps
+    .map((step, sIdx) => {
+      const pts = Array.isArray(step.points) ? step.points : [];
+      const listHtml = pts
+        .map((pt, pIdx) => {
+          const checkKey = `${current.id}::${sIdx}-${pIdx}`;
+          const checked = checks[checkKey] ? "checked" : "";
+          if (checklistMode) {
+            return `
+              <li class="cat-check-item">
+                <label>
+                  <input type="checkbox" ${checked} onchange="toggleCatCheck('${escapeJsArg(current.id)}', '${sIdx}-${pIdx}')" />
+                  <span>${escapeAttr(pt)}</span>
+                </label>
+              </li>
+            `;
+          }
+          return `<li>${escapeAttr(pt)}</li>`;
+        })
+        .join("");
+
+      return `
+        <article class="cat-card">
+          <h3>${escapeAttr(step.label || `Étape ${sIdx + 1}`)}</h3>
+          <ul>${listHtml}</ul>
+        </article>
+      `;
+    })
+    .join("");
+
+  const redFlagsHtml = current.redFlags
+    ? `<div class="cat-redflags"><strong>Drapeaux rouges / Urgence :</strong> ${escapeAttr(current.redFlags)}</div>`
+    : "";
+
+  contentEl.innerHTML = `
+    <div class="cat-header">
+      <span class="badge">${escapeAttr(modName)}</span>
+      <h3>${escapeAttr(current.title || "")}</h3>
+      ${current.context ? `<p class="cat-context">${escapeAttr(current.context)}</p>` : ""}
+    </div>
+    ${redFlagsHtml}
+    <div class="cat-grid">${stepsHtml}</div>
   `;
 }
 
@@ -1389,6 +1561,7 @@ function clearSavedMistakes() {
 window.getLessonsData = getLessonsData;
 window.getExamsData = getExamsData;
 window.getMindMapsData = getMindMapsData;
+window.getCatData = getCatData;
 window.navigateTo = navigateTo;
 window.openModule = openModule;
 window.switchModuleSection = switchModuleSection;
@@ -1400,6 +1573,10 @@ window.renderMindMapsView = renderMindMapsView;
 window.selectMindMap = selectMindMap;
 window.zoomMindMap = zoomMindMap;
 window.resetMindMapZoom = resetMindMapZoom;
+window.renderCatView = renderCatView;
+window.selectCatItem = selectCatItem;
+window.toggleCatChecklistMode = toggleCatChecklistMode;
+window.toggleCatCheck = toggleCatCheck;
 window.renderReviewView = renderReviewView;
 window.renderSimulationView = renderSimulationView;
 window.startSimulation = startSimulation;
@@ -1448,6 +1625,7 @@ window.addEventListener("load", () => {
   if (state.currentView === "lessons") {
     if (state.section === "qcm") renderQcmView();
     else if (state.section === "mindmaps") renderMindMapsView();
+    else if (state.section === "cat") renderCatView();
     else renderLessonsView();
   } else if (state.currentView === "simulation") {
     renderSimulationView();
