@@ -1,20 +1,178 @@
-// Fichier dédié aux banques QCM et examens précédents
 window.MOON_Q_DATA = window.MOON_Q_DATA || {};
 
-window.MOON_Q_DATA.exams = [
-  {
-    id: "hge-batna2-50",
-    title: "HGE — Examen Batna 2 (50 QCM / QCS)",
-    subtitle: "Série précédente • Hépato-Gastro-Entérologie",
-    questions: [
-      { id: "1", num: "1)", type: "QCM", text: "À propos de la cholécystite aiguë lithiasique :", opts: ["A. Elle résulte le plus souvent d'une obstruction persistante du canal cystique", "B. Le signe de Murphy échographique a une bonne valeur diagnostique", "C. Une paroi vésiculaire > 4 mm est évocatrice", "D. L'absence de calcul élimine le diagnostic", "E. Une antibiothérapie probabiliste est souvent nécessaire"], ans: ["A","B","C","E"], exp: "Obstruction prolongée du canal cystique, épaississement pariétal > 4 mm et signe de Murphy échographique. Les formes alithiasiques existent (D fausse)." },
-      { id: "2", num: "2)", type: "QCM", text: "Concernant les calculs pigmentaires noirs :", opts: ["A. Ils sont riches en cholestérol", "B. Ils sont favorisés par l'hémolyse chronique", "C. Ils sont plus fréquents dans la cirrhose", "D. Ils se forment principalement dans la vésicule biliaire", "E. Ils sont radiotransparents dans tous les cas"], ans: ["B","C","D"], exp: "Formés de bilirubinate de calcium dans la vésicule biliaire lors d'hémolyse chronique ou de cirrhose ; souvent radio-opaques." }
-    ]
-  },
-  {
-    id: "nouvelle-serie-qcm",
-    title: "Nouvelle Série QCM (À Ajouter)",
-    subtitle: "Ajoute ici tes prochaines questions ou anciens sujets",
-    questions: []
-  }
-];
+const MODULES_QCM_COURSES = {
+  Cardio: [
+    "ECG",
+    "Thérapeutique de SRAA",
+    "Thérapeutique Anti-ischémique",
+    "Thérapeutique Anti-thrombotique",
+    "Trouble de la conduction",
+    "Trouble de l'excitabilité supra-ventriculaire",
+    "Trouble de l'excitabilité ventriculaire",
+    "HTAP",
+    "Evaluation RCV",
+    "SCC",
+    "SCA ST-",
+    "SCA ST +",
+    "Valvulopathies Mitrale",
+    "Insuffisance Cardiaque: Diagnostic et Traitement",
+    "Cardiopathie et grossesse",
+    "Syndrome Péricardique",
+    "Pathologie de l'aorte",
+    "Valvulopathie aortique",
+    "Cardiopathie congénitale",
+    "Endocardite infectieuse",
+    "MTEV",
+    "Surveillance des porteurs des prothèses Valvulaires",
+    "AOMI et ischémie aigue de membre",
+    "HTA; Diagnostic et traitement et urgence hypertensive"
+  ],
+  Infectieux: [
+    "Bactériémie à BGN",
+    "Choc septique",
+    "Le choléra",
+    "Méningite et Méningoencéphalite",
+    "DEVANT UNE MORSURE D'ANIMAL+ RAGE",
+    "Infections à staph",
+    "Fièvre typhoïde",
+    "dermo-hypodermites",
+    "MNI",
+    "VIH",
+    "infections strept et post-strepto",
+    "FBM/tétanos",
+    "Paludisme",
+    "Brucellose",
+    "Infections nosocomiale",
+    "diarrhée aiguë et TIAC",
+    "Toxoplasmose",
+    "Diphtérie",
+    "Rubéole",
+    "Zona",
+    "Leptospirose",
+    "Amoebose"
+  ],
+  "Hémato": [
+    "Hémogramme normale et pathologique",
+    "anémie hémolytique",
+    "anémie carentielles",
+    "physiologie de l'hémostase",
+    "Cytopénie, Aplasie médullaire",
+    "purpura thrombopénique immunologique",
+    "hémophilie et autres coagulopathie congénitale",
+    "coagulopathie acquis",
+    "Épidémiologie, charge liée aux cancers, cancérogenèse et facteurs de risque",
+    "Groupe sanguin et transfusion",
+    "prévention et dépistage du cancer",
+    "Les échelles d’évaluation et classification en Cancérologie",
+    "leucémie aiguë",
+    "Myélome et maladie de Waldenstrom",
+    "Leucémie chronique",
+    "Principes diagnostiques et bilan pré-thérapeutiques en oncologie",
+    "Lymphome",
+    "Principes thérapeutique et parcours de soins oncologie",
+    "Thérapeutique cellulaire"
+  ],
+  Gastro: [
+    "lithiase biliaire et ses complications",
+    "cancer de pancréas",
+    "La maladie ulcéreuse gastroduodénale",
+    "les gastrites",
+    "les hépatite virales",
+    "syndrome occlusif",
+    "Tumeurs de colon et rectum, l'anus",
+    "Cirrhose",
+    "pancréatite aiguë",
+    "colopathie fonctionnelles",
+    "l'hernie de la paroi abdominale",
+    "pathologie anal non tumorale",
+    "Diarrhées chroniques et maladie coeliaque",
+    "RCUH",
+    "Maladie de Crohn",
+    "cancer de l'œsophage",
+    "cancer des voies biliaires extra hepatiques",
+    "ischémie intestinale",
+    "œsophagite caustiques et peptique",
+    "l'appendicite aiguë",
+    "traumatisme abdominale",
+    "polypes et polyposes",
+    "péritonite",
+    "cancer de l'estomac",
+    "Tumeurs bénignes du foie",
+    "dyspepsie fonctionnelle",
+    "tuberculose intestinale",
+    "HTP",
+    "RGO + hernie hiatale",
+    "hernie diaphragmatique",
+    "kystes hydatique du foie",
+    "cancer primitif et secondaires de foie",
+    "foie et médicaments"
+  ],
+  Pneumo: [
+    "PIT / Tuberculoses Extra-Pulmonaires",
+    "Abcès du poumon",
+    "Tuberculose Pulmonaire",
+    "IRA / Pneumonies",
+    "Infections respiratoires aiguës émergentes et prévalentes : Grippes et Covid-19",
+    "Diagnostic des Pleurésies",
+    "DDB",
+    "BPCO",
+    "Pollution / Tabac et tabagisme",
+    "Kyste hydatique",
+    "Cancer bronchique primitif",
+    "Pneumopathies infiltratives et sarcoïdose",
+    "Pneumothorax",
+    "Embolie Pulmonaire + HTP",
+    "Tumeurs du médiastin",
+    "Sémiologie radiologique pulmonaire : le syndrome parenchymateux",
+    "Le syndrome pleural",
+    "Les gestes pleuraux",
+    "BPCO : broncho-pneumopathie chronique obstructive",
+    "Infection pleurale",
+    "Asthme de l'adulte",
+    "Emphysème pulmonaire"
+  ],
+  Neuro: [
+    "Céphalées et migraines",
+    "Ataxies",
+    "Infections et parasitoses du SNC",
+    "Accidents vasculaires cérébraux",
+    "Hypertension intracrânienne",
+    "Traumatisme crânio-encéphalique",
+    "Sclérose latérale amyotrophique",
+    "Épilepsies",
+    "Compressions médullaires lentes",
+    "Hydrocéphalies",
+    "Hémorragies sous-arachnoïdiennes",
+    "Encéphalites",
+    "Sclérose en plaques",
+    "Tumeurs cérébrales",
+    "Malformations occipito-vertébrales",
+    "Craniosténose",
+    "Myasthénie",
+    "Maladie de Parkinson",
+    "Démences",
+    "Dystrophies musculaires progressives",
+    "Myopathies inflammatoires",
+    "PRNA : Guillain-Barré",
+    "Les comas non traumatiques",
+    "Le scanner cérébral (TDM)",
+    "Troubles de la coordination et de l'équilibre"
+  ]
+};
+
+const allExams = [];
+Object.entries(MODULES_QCM_COURSES).forEach(([moduleName, courses]) => {
+  courses.forEach((title, idx) => {
+    const num = idx + 1;
+    const slug = moduleName.toLowerCase().replace(/[^a-z0-9]/g, "");
+    allExams.push({
+      id: `${slug}-qcm-c${num}`,
+      module: moduleName,
+      title: `${moduleName} — C${num}: ${title}`,
+      subtitle: "QCM & Annales",
+      questions: []
+    });
+  });
+});
+
+window.MOON_Q_DATA.exams = allExams;
