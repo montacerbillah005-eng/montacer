@@ -244,6 +244,7 @@ function loadSavedState() {
     selectedExamId: null,
     gradingMode: "improved",
     questionFilter: "all",
+    yearFilter: "all",
     searchQuery: "",
     answers: {},
     mistakes: {}
@@ -257,6 +258,7 @@ function loadSavedState() {
       ...fallback,
       ...parsed,
       selectedModule: normalizeModuleName(parsed.selectedModule || fallback.selectedModule),
+      yearFilter: parsed.yearFilter || "all",
       answers: parsed.answers && typeof parsed.answers === "object" ? parsed.answers : {},
       mistakes: parsed.mistakes && typeof parsed.mistakes === "object" ? parsed.mistakes : {}
     };
@@ -592,9 +594,11 @@ function renderSimulationView(autoSubmitted = false) {
             })
             .join("");
 
+          const yearBadge = q.year ? `<span class="badge q-year-badge">${escapeAttr(q.year)}</span>` : "";
+
           return `
             <article class="question-card">
-              <div class="question-header"><strong>Q${idx + 1}.</strong> ${escapeAttr(q.text || "")}</div>
+              <div class="question-header"><strong>Q${idx + 1}.</strong> ${yearBadge} ${escapeAttr(q.text || "")}</div>
               <div class="options-list">${optsHtml}</div>
             </article>
           `;
@@ -646,6 +650,7 @@ function openModule(moduleName, section = "lessons") {
   state.section = section === "qcm" ? "qcm" : "lessons";
   state.selectedLessonId = null;
   state.selectedExamId = null;
+  state.yearFilter = "all";
   const scoreCard = document.getElementById("finalScoreCard");
   if (scoreCard) scoreCard.style.display = "none";
   saveState();
@@ -700,7 +705,7 @@ function renderModuleChips() {
 }
 
 /* --------------------------------------------------------------------------
-   Search & Grading Controls
+   Search, Year Filter & Grading Controls
    -------------------------------------------------------------------------- */
 function setSearchQuery(value) {
   state.searchQuery = (value || "").trim().toLowerCase();
@@ -711,6 +716,12 @@ function setSearchQuery(value) {
   } else if (state.currentView === "review") {
     renderReviewView();
   }
+}
+
+function setYearFilter(yearValue) {
+  state.yearFilter = yearValue || "all";
+  saveState();
+  renderQcmView();
 }
 
 function changeGradingMode(mode) {
@@ -865,7 +876,7 @@ function selectLesson(lessonId) {
 }
 
 /* --------------------------------------------------------------------------
-   QCM Scoring & View (Strict Module Isolation)
+   QCM Scoring & View (Grouped by Lesson, Year per Question)
    -------------------------------------------------------------------------- */
 function scoreQuestion(question, chosenIds) {
   const correct = Array.isArray(question?.correct) ? question.correct : [];
@@ -902,6 +913,7 @@ function getModuleExams() {
 
 function selectExam(examId) {
   state.selectedExamId = examId;
+  state.yearFilter = "all";
   const card = document.getElementById("finalScoreCard");
   if (card) card.style.display = "none";
   saveState();
@@ -981,6 +993,7 @@ function gradeCurrentExam() {
 
 function renderQcmView() {
   const selectEl = document.getElementById("examSelect");
+  const yearSelectEl = document.getElementById("yearFilterSelect");
   const listEl = document.getElementById("questionsList");
   const progressPill = document.getElementById("qcmProgressPill");
   const scorePill = document.getElementById("qcmLiveScorePill");
@@ -991,6 +1004,7 @@ function renderQcmView() {
 
   if (!exams.length) {
     if (selectEl) selectEl.innerHTML = `<option value="">Aucune série</option>`;
+    if (yearSelectEl) yearSelectEl.innerHTML = `<option value="all">Toutes années</option>`;
     if (progressPill) progressPill.textContent = "Répondu : 0 / 0";
     if (scorePill) scorePill.textContent = "Score : 0.00 / 0 (0.00 / 20)";
     listEl.innerHTML = `
@@ -1015,6 +1029,27 @@ function renderQcmView() {
   }
 
   const qs = Array.isArray(exam.questions) ? exam.questions : [];
+  const availableYears = Array.from(
+    new Set(qs.map((q) => q?.year ?? exam?.year).filter((y) => y !== undefined && y !== null && y !== ""))
+  ).sort((a, b) => Number(b) - Number(a));
+
+  if (
+    state.yearFilter !== "all" &&
+    !availableYears.some((y) => String(y) === String(state.yearFilter))
+  ) {
+    state.yearFilter = "all";
+  }
+
+  if (yearSelectEl) {
+    yearSelectEl.innerHTML = [
+      `<option value="all" ${state.yearFilter === "all" ? "selected" : ""}>Toutes années</option>`,
+      ...availableYears.map(
+        (y) =>
+          `<option value="${escapeAttr(y)}" ${String(state.yearFilter) === String(y) ? "selected" : ""}>${escapeAttr(y)}</option>`
+      )
+    ].join("");
+  }
+
   let answeredCount = 0;
   let liveScore = 0;
 
@@ -1038,8 +1073,11 @@ function renderQcmView() {
   const query = state.searchQuery || "";
   const filteredQs = qs.filter((q) => {
     const chosen = state.answers[`${exam.id}::${q.id}`] || [];
+    const qYear = q?.year ?? exam?.year ?? "";
     const matchText = !query || (q.text || "").toLowerCase().includes(query);
-    if (!matchText) return false;
+    const matchYear =
+      state.yearFilter === "all" || String(qYear) === String(state.yearFilter);
+    if (!matchText || !matchYear) return false;
     if (state.questionFilter === "unanswered") return chosen.length === 0;
     if (state.questionFilter === "wrong") return scoreQuestion(q, chosen) < 1;
     return true;
@@ -1066,9 +1104,12 @@ function renderQcmView() {
         })
         .join("");
 
+      const qYear = q?.year ?? exam?.year;
+      const yearBadge = qYear ? `<span class="badge q-year-badge">${escapeAttr(qYear)}</span>` : "";
+
       return `
         <article class="question-card">
-          <div class="question-header"><strong>Q${idx + 1}.</strong> ${escapeAttr(q.text || "")}</div>
+          <div class="question-header"><strong>Q${idx + 1}.</strong> ${yearBadge} ${escapeAttr(q.text || "")}</div>
           <div class="options-list">${optsHtml}</div>
           ${q.explanation ? `<div class="question-exp">${escapeAttr(q.explanation)}</div>` : ""}
         </article>
@@ -1102,10 +1143,13 @@ function renderReviewView() {
         })
         .join("");
 
+      const yearBadge = q.year ? `<span class="badge q-year-badge">${escapeAttr(q.year)}</span>` : "";
+
       return `
         <article class="question-card">
           <div class="question-header">
             <span class="badge">${escapeAttr(normalizeModuleName(item.module || "Module"))}</span>
+            ${yearBadge}
             <strong>R${idx + 1}.</strong> ${escapeAttr(q.text || "")}
           </div>
           <div class="options-list">${optsHtml}</div>
@@ -1152,6 +1196,7 @@ window.resetSimulationSession = resetSimulationSession;
 window.syncSimulationNav = syncSimulationNav;
 window.changeGradingMode = changeGradingMode;
 window.setSearchQuery = setSearchQuery;
+window.setYearFilter = setYearFilter;
 window.selectExam = selectExam;
 window.setQuestionFilter = setQuestionFilter;
 window.toggleOption = toggleOption;
