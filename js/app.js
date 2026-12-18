@@ -141,8 +141,8 @@ function extractRecordsByKind(root, kind) {
     }
 
     for (const [key, child] of Object.entries(val)) {
-      if (kind === "lessons" && /exam|qcm|quiz|mistake/i.test(key)) continue;
-      if (kind === "exams" && /lesson|course|resume|résumé|cours/i.test(key)) continue;
+      if (kind === "lessons" && /exam|qcm|quiz|mistake|mindmap/i.test(key)) continue;
+      if (kind === "exams" && /lesson|course|resume|résumé|cours|mindmap/i.test(key)) continue;
 
       const nextMod =
         MODULES_4TH_YEAR.find((m) => m.toLowerCase() === key.toLowerCase()) ||
@@ -246,6 +246,15 @@ function getExamsData() {
   return unique;
 }
 
+function getMindMapsData() {
+  const moonMaps = window.MOON_Q_DATA?.mindMaps;
+  if (Array.isArray(moonMaps) && moonMaps.length) return moonMaps;
+  if (Array.isArray(window.MIND_MAPS_DATA) && window.MIND_MAPS_DATA.length) {
+    return window.MIND_MAPS_DATA;
+  }
+  return [];
+}
+
 function loadSavedState() {
   const fallback = {
     currentView: "dashboard",
@@ -253,6 +262,8 @@ function loadSavedState() {
     section: "lessons",
     selectedLessonId: null,
     selectedExamId: null,
+    selectedMindMapId: null,
+    mindMapZoom: 1,
     gradingMode: "improved",
     questionFilter: "all",
     yearFilter: "all",
@@ -270,6 +281,7 @@ function loadSavedState() {
       ...parsed,
       selectedModule: normalizeModuleName(parsed.selectedModule || fallback.selectedModule),
       yearFilter: parsed.yearFilter || "all",
+      mindMapZoom: Number.isFinite(Number(parsed.mindMapZoom)) ? Number(parsed.mindMapZoom) : 1,
       answers: parsed.answers && typeof parsed.answers === "object" ? parsed.answers : {},
       mistakes: parsed.mistakes && typeof parsed.mistakes === "object" ? parsed.mistakes : {}
     };
@@ -658,9 +670,10 @@ function navigateTo(viewName) {
 function openModule(moduleName, section = "lessons") {
   const normalized = normalizeModuleName(moduleName);
   state.selectedModule = MODULES_4TH_YEAR.includes(normalized) ? normalized : "Cardio";
-  state.section = section === "qcm" ? "qcm" : "lessons";
+  state.section = section === "qcm" ? "qcm" : section === "mindmaps" ? "mindmaps" : "lessons";
   state.selectedLessonId = null;
   state.selectedExamId = null;
+  state.selectedMindMapId = null;
   state.yearFilter = "all";
   const scoreCard = document.getElementById("finalScoreCard");
   if (scoreCard) scoreCard.style.display = "none";
@@ -670,36 +683,63 @@ function openModule(moduleName, section = "lessons") {
 }
 
 function switchModuleSection(section) {
-  const nextSection = section === "qcm" ? "qcm" : "lessons";
+  const nextSection =
+    section === "qcm" ? "qcm" : section === "mindmaps" ? "mindmaps" : "lessons";
   state.section = nextSection;
   window.CURRENT_MODULE_SECTION = nextSection;
   saveState();
 
   const lessonsBox = document.getElementById("moduleLessonsContainer");
   const qcmBox = document.getElementById("view-qcm");
+  const mindMapsBox = document.getElementById("view-mindmaps");
   const btnLessons = document.getElementById("btnModuleLessons");
   const btnQcm = document.getElementById("btnModuleQcm");
+  const btnMindMaps = document.getElementById("btnModuleMindMaps");
   const titleEl = document.getElementById("moduleQcmTitle");
+  const mapTitleEl = document.getElementById("moduleMindMapTitle");
   const modName = state.selectedModule || "Cardio";
+
+  const setBtnActive = (btn, active) => {
+    if (!btn) return;
+    btn.classList.toggle("btn-primary-sm", active);
+    btn.classList.toggle("btn-outline-sm", !active);
+  };
+
+  setBtnActive(btnLessons, nextSection === "lessons");
+  setBtnActive(btnQcm, nextSection === "qcm");
+  setBtnActive(btnMindMaps, nextSection === "mindmaps");
 
   if (nextSection === "qcm") {
     if (lessonsBox) lessonsBox.style.setProperty("display", "none", "important");
+    if (mindMapsBox) mindMapsBox.style.setProperty("display", "none", "important");
     if (qcmBox) {
       qcmBox.classList.add("active");
       qcmBox.style.setProperty("display", "block", "important");
     }
-    btnQcm?.classList.replace("btn-outline-sm", "btn-primary-sm");
-    btnLessons?.classList.replace("btn-primary-sm", "btn-outline-sm");
     if (titleEl) titleEl.textContent = `Banque QCM — ${modName}`;
     renderQcmView();
+  } else if (nextSection === "mindmaps") {
+    if (lessonsBox) lessonsBox.style.setProperty("display", "none", "important");
+    if (qcmBox) {
+      qcmBox.classList.remove("active");
+      qcmBox.style.setProperty("display", "none", "important");
+    }
+    if (mindMapsBox) {
+      mindMapsBox.classList.add("active");
+      mindMapsBox.style.setProperty("display", "block", "important");
+    }
+    if (mapTitleEl) mapTitleEl.textContent = `Mind Maps — ${modName}`;
+    renderMindMapsView();
   } else {
     if (qcmBox) {
       qcmBox.classList.remove("active");
       qcmBox.style.setProperty("display", "none", "important");
     }
+    if (mindMapsBox) {
+      mindMapsBox.classList.remove("active");
+      mindMapsBox.style.setProperty("display", "none", "important");
+    }
     if (lessonsBox) lessonsBox.style.removeProperty("display");
-    btnLessons?.classList.replace("btn-outline-sm", "btn-primary-sm");
-    btnQcm?.classList.replace("btn-primary-sm", "btn-outline-sm");
     renderLessonsView();
   }
 }
@@ -723,6 +763,7 @@ function setSearchQuery(value) {
   saveState();
   if (state.currentView === "lessons") {
     if (state.section === "qcm") renderQcmView();
+    else if (state.section === "mindmaps") renderMindMapsView();
     else renderLessonsView();
   } else if (state.currentView === "review") {
     renderReviewView();
@@ -884,6 +925,138 @@ function selectLesson(lessonId) {
   state.selectedLessonId = lessonId;
   saveState();
   renderLessonsView();
+}
+
+/* --------------------------------------------------------------------------
+   Mind Maps View (Strict Module Isolation)
+   -------------------------------------------------------------------------- */
+function getModuleMindMaps() {
+  const mod = normalizeModuleName(state.selectedModule || "Cardio");
+  const maps = getMindMapsData().filter(
+    (m) => normalizeModuleName(m?.module ?? m?.category ?? m?.moduleName) === mod
+  );
+  const q = state.searchQuery || "";
+  if (!q) return maps;
+  return maps.filter((m) => {
+    const branchesText = (m.branches || [])
+      .map((b) => `${b.title || ""} ${(b.items || []).join(" ")}`)
+      .join(" ");
+    return `${m.title || ""} ${m.center || ""} ${branchesText}`.toLowerCase().includes(q);
+  });
+}
+
+function selectMindMap(mapId) {
+  state.selectedMindMapId = mapId;
+  saveState();
+  renderMindMapsView();
+}
+
+function zoomMindMap(delta) {
+  const next = Math.min(1.6, Math.max(0.65, (state.mindMapZoom || 1) + delta));
+  state.mindMapZoom = Number(next.toFixed(2));
+  saveState();
+  renderMindMapsView();
+}
+
+function resetMindMapZoom() {
+  state.mindMapZoom = 1;
+  saveState();
+  renderMindMapsView();
+}
+
+function buildMindMapSvg(map) {
+  const centerLabel = map.center || map.title || "Mind Map";
+  const branches = Array.isArray(map.branches) ? map.branches : [];
+  const width = 920;
+  const rowGap = 115;
+  const height = Math.max(360, branches.length * rowGap + 90);
+  const centerX = 165;
+  const centerY = height / 2;
+
+  const lines = [];
+  const nodes = [];
+
+  branches.forEach((branch, idx) => {
+    const by = 65 + idx * rowGap;
+    const bx = 430;
+    lines.push(
+      `<path d="M ${centerX + 95} ${centerY} C ${centerX + 185} ${centerY}, ${bx - 110} ${by}, ${bx - 15} ${by}" class="mm-connector" />`
+    );
+    nodes.push(`
+      <g transform="translate(${bx - 15}, ${by - 24})">
+        <rect width="190" height="48" rx="12" class="mm-branch-box" />
+        <text x="95" y="29" text-anchor="middle" class="mm-branch-text">${escapeAttr(branch.title || "")}</text>
+      </g>
+    `);
+
+    const items = Array.isArray(branch.items) ? branch.items : [];
+    items.forEach((item, j) => {
+      const iy = by - ((items.length - 1) * 24) / 2 + j * 24;
+      const ix = 675;
+      lines.push(
+        `<path d="M ${bx + 175} ${by} L ${ix - 10} ${iy}" class="mm-connector-sub" />`
+      );
+      nodes.push(`
+        <g transform="translate(${ix - 10}, ${iy - 10})">
+          <rect width="235" height="22" rx="8" class="mm-leaf-box" />
+          <text x="12" y="15" class="mm-leaf-text">${escapeAttr(item)}</text>
+        </g>
+      `);
+    });
+  });
+
+  return `
+    <svg viewBox="0 0 ${width} ${height}" class="mm-svg" role="img" aria-label="${escapeAttr(centerLabel)}">
+      ${lines.join("")}
+      <g transform="translate(${centerX - 95}, ${centerY - 34})">
+        <rect width="190" height="68" rx="16" class="mm-center-box" />
+        <text x="95" y="39" text-anchor="middle" class="mm-center-text">${escapeAttr(centerLabel)}</text>
+      </g>
+      ${nodes.join("")}
+    </svg>
+  `;
+}
+
+function renderMindMapsView() {
+  const selectEl = document.getElementById("mindMapSelect");
+  const canvasEl = document.getElementById("mindMapCanvas");
+  const zoomLabel = document.getElementById("mindMapZoomLabel");
+  if (!canvasEl) return;
+
+  const modName = normalizeModuleName(state.selectedModule || "Cardio");
+  const maps = getModuleMindMaps();
+  const zoom = state.mindMapZoom || 1;
+  if (zoomLabel) zoomLabel.textContent = `${Math.round(zoom * 100)}%`;
+
+  if (!maps.length) {
+    if (selectEl) selectEl.innerHTML = `<option value="">Aucune Mind Map</option>`;
+    canvasEl.innerHTML = `
+      <div class="empty-state">
+        <h3>Aucune Mind Map pour ${escapeAttr(modName)}</h3>
+        <p>Ce module n'a pas encore de carte mentale chargée.</p>
+      </div>
+    `;
+    return;
+  }
+
+  const current =
+    maps.find((m) => String(m.id) === String(state.selectedMindMapId)) || maps[0];
+  state.selectedMindMapId = current.id;
+
+  if (selectEl) {
+    selectEl.innerHTML = maps
+      .map(
+        (m) =>
+          `<option value="${escapeAttr(m.id)}" ${m.id === current.id ? "selected" : ""}>${escapeAttr(m.title || m.id)}</option>`
+      )
+      .join("");
+  }
+
+  canvasEl.innerHTML = `
+    <div class="mindmap-stage" style="transform: scale(${zoom}); transform-origin: top left;">
+      ${buildMindMapSvg(current)}
+    </div>
+  `;
 }
 
 /* --------------------------------------------------------------------------
@@ -1215,6 +1388,7 @@ function clearSavedMistakes() {
    -------------------------------------------------------------------------- */
 window.getLessonsData = getLessonsData;
 window.getExamsData = getExamsData;
+window.getMindMapsData = getMindMapsData;
 window.navigateTo = navigateTo;
 window.openModule = openModule;
 window.switchModuleSection = switchModuleSection;
@@ -1222,6 +1396,10 @@ window.renderModuleChips = renderModuleChips;
 window.renderDashboard = renderDashboard;
 window.renderLessonsView = renderLessonsView;
 window.renderQcmView = renderQcmView;
+window.renderMindMapsView = renderMindMapsView;
+window.selectMindMap = selectMindMap;
+window.zoomMindMap = zoomMindMap;
+window.resetMindMapZoom = resetMindMapZoom;
 window.renderReviewView = renderReviewView;
 window.renderSimulationView = renderSimulationView;
 window.startSimulation = startSimulation;
@@ -1269,6 +1447,7 @@ window.addEventListener("load", () => {
   renderDashboard();
   if (state.currentView === "lessons") {
     if (state.section === "qcm") renderQcmView();
+    else if (state.section === "mindmaps") renderMindMapsView();
     else renderLessonsView();
   } else if (state.currentView === "simulation") {
     renderSimulationView();
