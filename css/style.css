@@ -244,6 +244,11 @@ body {
   white-space: nowrap;
 }
 
+.q-year-badge {
+  margin: 0 0.35rem;
+  vertical-align: middle;
+}
+
 /* Main Container & Smooth View Transitions */
 .main-content {
   max-width: 1120px;
@@ -447,6 +452,8 @@ body {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
+  max-width: 100%;
+  min-width: 0;
 }
 
 select {
@@ -458,6 +465,8 @@ select {
   font-size: 0.85rem;
   outline: none;
   cursor: pointer;
+  max-width: 100%;
+  min-width: 0;
   transition: border-color 0.2s var(--ease);
 }
 
@@ -661,11 +670,3 @@ select:focus {
     transition-duration: 0.01ms !important;
   }
 }
-/* Fix long exam titles overflowing the card on mobile */
-.qcm-controls,
-.qcm-controls select,
-#examSelect {
-  max-width: 100%;
-  min-width: 0;
-}
-
