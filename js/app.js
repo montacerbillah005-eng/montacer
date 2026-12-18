@@ -27,7 +27,6 @@ const GRADING_META = {
 };
 
 const SIMULATION_CONFIG = {
-  // عدّل التواريخ حسب مواعيد امتحاناتك (يمكن ترك defaultExamDate كاحتياط)
   defaultExamDate: "2027-01-15T08:30:00",
   examDatesByModule: {
     Cardio: "2027-01-15T08:30:00",
@@ -354,11 +353,7 @@ function buildSimulationPool(moduleName, count = SIMULATION_CONFIG.questionCount
     .filter((e) => normalizeModuleName(e?.module ?? e?.category ?? e?.moduleName) === mod)
     .flatMap((e) => (Array.isArray(e.questions) ? e.questions : []));
 
-  const source = moduleQuestions.length
-    ? moduleQuestions
-    : exams.flatMap((e) => (Array.isArray(e.questions) ? e.questions : []));
-
-  const copy = [...source];
+  const copy = [...moduleQuestions];
   for (let i = copy.length - 1; i > 0; i -= 1) {
     const j = Math.floor(Math.random() * (i + 1));
     [copy[i], copy[j]] = [copy[j], copy[i]];
@@ -502,13 +497,24 @@ function renderSimulationView(autoSubmitted = false) {
     return;
   }
 
+  const availablePool = buildSimulationPool(mod, SIMULATION_CONFIG.questionCount);
+  if (!simSession && !availablePool.length) {
+    container.innerHTML = `
+      <div class="empty-state">
+        <h3>Aucune question disponible</h3>
+        <p>Les QCM de <strong>${escapeAttr(mod)}</strong> n'ont pas encore été ajoutés.</p>
+      </div>
+    `;
+    return;
+  }
+
   if (!simSession) {
     container.innerHTML = `
       <div class="sim-lobby">
         <span class="badge">J-${Math.max(daysLeft, 0)}</span>
         <h2>Simulation d'examen — ${escapeAttr(mod)}</h2>
         <p>
-          ${SIMULATION_CONFIG.questionCount} questions max • ${SIMULATION_CONFIG.durationMinutes} min •
+          ${availablePool.length} questions max • ${SIMULATION_CONFIG.durationMinutes} min •
           Correction uniquement à la fin • Barème : ${escapeAttr(GRADING_META[state.gradingMode]?.label || "")}
         </p>
         <div class="sim-actions">
@@ -606,10 +612,7 @@ function navigateTo(viewName) {
   const targetView = allowed.includes(viewName) ? viewName : "dashboard";
 
   if (targetView === "simulation") {
-    const { isUnlocked } = getExamCountdown(state.selectedModule);
-    if (!isUnlocked) {
-      syncSimulationNav();
-    }
+    syncSimulationNav();
   }
 
   state.currentView = targetView;
@@ -643,6 +646,8 @@ function openModule(moduleName, section = "lessons") {
   state.section = section === "qcm" ? "qcm" : "lessons";
   state.selectedLessonId = null;
   state.selectedExamId = null;
+  const scoreCard = document.getElementById("finalScoreCard");
+  if (scoreCard) scoreCard.style.display = "none";
   saveState();
   syncSimulationNav();
   navigateTo("lessons");
@@ -792,24 +797,20 @@ function renderDashboard() {
 }
 
 /* --------------------------------------------------------------------------
-   Lessons / Résumés View
+   Lessons / Résumés View (Strict Module Isolation)
    -------------------------------------------------------------------------- */
 function renderLessonsView() {
   const catalogEl = document.getElementById("lessonsCatalog");
   const readerEl = document.getElementById("lessonReader");
   if (!catalogEl || !readerEl) return;
 
-  const mod = state.selectedModule || "Cardio";
+  const mod = normalizeModuleName(state.selectedModule || "Cardio");
   const q = state.searchQuery || "";
   const allLessons = getLessonsData();
 
-  const moduleFiltered = allLessons.filter((l) => {
-    const rawMod = l?.module ?? l?.category ?? l?.moduleName ?? l?.moduleId;
-    if (!rawMod) return true;
-    return normalizeModuleName(rawMod) === mod;
-  });
-
-  const pool = moduleFiltered.length ? moduleFiltered : allLessons;
+  const pool = allLessons.filter(
+    (l) => normalizeModuleName(l?.module ?? l?.category ?? l?.moduleName ?? l?.moduleId) === mod
+  );
 
   const filtered = pool.filter((l, i) => {
     if (!q) return true;
@@ -820,7 +821,7 @@ function renderLessonsView() {
 
   if (!filtered.length) {
     catalogEl.innerHTML = `<div class="empty-state">Aucun résumé pour ${escapeAttr(mod)}.</div>`;
-    readerEl.innerHTML = `<div class="empty-state">Sélectionne un autre module ou réinitialise la recherche.</div>`;
+    readerEl.innerHTML = `<div class="empty-state">Ce module n'a pas encore de résumés chargés.</div>`;
     return;
   }
 
@@ -864,7 +865,7 @@ function selectLesson(lessonId) {
 }
 
 /* --------------------------------------------------------------------------
-   QCM Scoring & View
+   QCM Scoring & View (Strict Module Isolation)
    -------------------------------------------------------------------------- */
 function scoreQuestion(question, chosenIds) {
   const correct = Array.isArray(question?.correct) ? question.correct : [];
@@ -892,16 +893,17 @@ function scoreQuestion(question, chosenIds) {
 }
 
 function getModuleExams() {
-  const mod = state.selectedModule || "Cardio";
+  const mod = normalizeModuleName(state.selectedModule || "Cardio");
   const exams = getExamsData();
-  const matching = exams.filter(
+  return exams.filter(
     (e) => normalizeModuleName(e?.module ?? e?.category ?? e?.moduleName ?? e?.moduleId) === mod
   );
-  return matching.length ? matching : exams;
 }
 
 function selectExam(examId) {
   state.selectedExamId = examId;
+  const card = document.getElementById("finalScoreCard");
+  if (card) card.style.display = "none";
   saveState();
   renderQcmView();
 }
@@ -980,11 +982,23 @@ function gradeCurrentExam() {
 function renderQcmView() {
   const selectEl = document.getElementById("examSelect");
   const listEl = document.getElementById("questionsList");
+  const progressPill = document.getElementById("qcmProgressPill");
+  const scorePill = document.getElementById("qcmLiveScorePill");
   if (!listEl) return;
 
+  const modName = normalizeModuleName(state.selectedModule || "Cardio");
   const exams = getModuleExams();
+
   if (!exams.length) {
-    listEl.innerHTML = `<div class="empty-state">Aucune série QCM disponible pour ce module.</div>`;
+    if (selectEl) selectEl.innerHTML = `<option value="">Aucune série</option>`;
+    if (progressPill) progressPill.textContent = "Répondu : 0 / 0";
+    if (scorePill) scorePill.textContent = "Score : 0.00 / 0 (0.00 / 20)";
+    listEl.innerHTML = `
+      <div class="empty-state">
+        <h3>Aucune série QCM pour ${escapeAttr(modName)}</h3>
+        <p>Ce module n'a pas encore de questions chargées.</p>
+      </div>
+    `;
     return;
   }
 
@@ -1010,8 +1024,6 @@ function renderQcmView() {
     liveScore += scoreQuestion(q, chosen);
   });
 
-  const progressPill = document.getElementById("qcmProgressPill");
-  const scorePill = document.getElementById("qcmLiveScorePill");
   if (progressPill) progressPill.textContent = `Répondu : ${answeredCount} / ${qs.length}`;
   const on20 = qs.length ? (liveScore / qs.length) * 20 : 0;
   if (scorePill) {
