@@ -6,6 +6,7 @@ import {
   createUserWithEmailAndPassword,
   GoogleAuthProvider,
   signInWithPopup,
+  signInWithRedirect,
   updateProfile,
   signOut
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
@@ -37,6 +38,26 @@ function showError(message = "") {
   if (!authError) return;
   authError.textContent = message;
   authError.style.display = message ? "block" : "none";
+}
+
+function formatAuthError(err) {
+  const code = err?.code || "";
+  if (code === "auth/unauthorized-domain") {
+    return `النطاق غير مضاف في Firebase (${window.location.hostname}). أضفه في Authorized domains.`;
+  }
+  if (code === "auth/operation-not-allowed") {
+    return "طريقة الدخول هذه غير مفعّلة في Firebase Authentication.";
+  }
+  if (code === "auth/email-already-in-use") {
+    return "هذا البريد مسجّل مسبقاً، جرّب Se connecter.";
+  }
+  if (code === "auth/invalid-credential" || code === "auth/wrong-password" || code === "auth/user-not-found") {
+    return "البريد الإلكتروني أو كلمة المرور غير صحيحة.";
+  }
+  if (code === "auth/weak-password") {
+    return "كلمة المرور ضعيفة، يجب أن تكون 6 أحرف على الأقل.";
+  }
+  return `تعذر الدخول (${code || "unknown"}): ${err?.message || "تحقق من الإعدادات."}`;
 }
 
 window.toggleAuthMode = function () {
@@ -76,7 +97,8 @@ authForm?.addEventListener("submit", async (e) => {
     }
     authForm.reset();
   } catch (err) {
-    showError("تعذر الدخول: تأكد من البريد وكلمة المرور (6 أحرف على الأقل).");
+    console.error("Auth error:", err);
+    showError(formatAuthError(err));
   }
 });
 
@@ -85,7 +107,12 @@ window.loginWithGoogle = async function () {
   try {
     await signInWithPopup(auth, googleProvider);
   } catch (err) {
-    showError("تعذر الدخول عبر Google.");
+    console.error("Google auth error:", err);
+    if (err?.code === "auth/popup-blocked" || err?.code === "auth/operation-not-supported-in-this-environment") {
+      await signInWithRedirect(auth, googleProvider);
+      return;
+    }
+    showError(formatAuthError(err));
   }
 };
 
@@ -97,8 +124,8 @@ onAuthStateChanged(auth, (user) => {
   if (user) {
     window.CURRENT_USER = {
       uid: user.uid,
-      name: user.displayName || user.email.split("@")[0],
-      email: user.email
+      name: user.displayName || (user.email ? user.email.split("@")[0] : "Étudiant"),
+      email: user.email || ""
     };
     authGate?.classList.add("hidden");
     if (appShell) appShell.style.display = "block";
