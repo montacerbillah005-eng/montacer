@@ -84,7 +84,7 @@
       </div>
     </section>
 
-    <!-- Modules (Lessons + QCM) -->
+    <!-- Modules (Lessons + QCM + Mind Maps) -->
     <section id="view-lessons" class="view">
       <div id="fourthYearModulesBar" class="modules-bar"></div>
 
@@ -94,6 +94,9 @@
         </button>
         <button type="button" id="btnModuleQcm" class="btn-outline-sm" onclick="switchModuleSection('qcm')">
           QCM
+        </button>
+        <button type="button" id="btnModuleMindMaps" class="btn-outline-sm" onclick="switchModuleSection('mindmaps')">
+          Mind Maps
         </button>
       </div>
 
@@ -136,6 +139,20 @@
 
         <div id="questionsList" class="questions-list"></div>
       </section>
+
+      <section id="view-mindmaps" class="mindmap-section" style="display: none;">
+        <div class="mindmap-toolbar">
+          <h2 id="moduleMindMapTitle">Mind Maps</h2>
+          <div class="mindmap-controls">
+            <select id="mindMapSelect" onchange="selectMindMap(this.value)"></select>
+            <button type="button" class="btn-outline-sm" onclick="zoomMindMap(-0.15)">-</button>
+            <span id="mindMapZoomLabel" class="badge">100%</span>
+            <button type="button" class="btn-outline-sm" onclick="zoomMindMap(0.15)">+</button>
+            <button type="button" class="btn-outline-sm" onclick="resetMindMapZoom()">Reset</button>
+          </div>
+        </div>
+        <div id="mindMapCanvas" class="mindmap-canvas"></div>
+      </section>
     </section>
 
     <!-- Review -->
@@ -157,7 +174,7 @@
   <div id="helpModal" class="modal-backdrop" onclick="closeQuickHelp(event)">
     <div class="modal-card" onclick="event.stopPropagation()">
       <h3>Aide rapide — Moon Q</h3>
-      <p>Navigue entre les modules, corrige tes séries QCM, revois tes erreurs dans <strong>Review</strong> et utilise <strong>Simulation</strong> dans la fenêtre pré-examen.</p>
+      <p>Navigue entre les modules, corrige tes séries QCM, explore les <strong>Mind Maps</strong>, revois tes erreurs dans <strong>Review</strong> et utilise <strong>Simulation</strong> dans la fenêtre pré-examen.</p>
       <button type="button" class="btn-primary-sm" onclick="closeQuickHelp()">Fermer</button>
     </div>
   </div>
