@@ -415,3 +415,49 @@ body {
 }
 .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
 .modal-header h3 { margin: 0; }
+.nav-tab.locked {
+  opacity: 0.72;
+}
+
+.sim-lobby,
+.sim-locked-card,
+.sim-result {
+  padding: 1.5rem;
+  border-radius: 14px;
+  border: 1px solid var(--border, rgba(128, 128, 128, 0.25));
+  background: var(--card-bg, rgba(255, 255, 255, 0.03));
+}
+
+.sim-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.9rem 1rem;
+  margin-bottom: 1rem;
+  border-radius: 12px;
+  border: 1px solid var(--border, rgba(128, 128, 128, 0.25));
+  background: var(--bg, #111);
+}
+
+.sim-topbar-right,
+.sim-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.sim-timer.urgent {
+  background: #b91c1c;
+  color: #fff;
+}
+
+.sim-alert {
+  color: #dc2626;
+  font-weight: 600;
+}
