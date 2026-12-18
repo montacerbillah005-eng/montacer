@@ -1,42 +1,58 @@
-// Fichier dédié aux résumés de cours (à compléter ou enrichir au fur et à mesure)
 window.MOON_Q_DATA = window.MOON_Q_DATA || {};
 
 window.MOON_Q_DATA.lessons = [
   {
-    id: "hge-celiaque",
-    module: "Hépato-Gastro-Entérologie",
-    title: "Maladie Cœliaque — Résumé Rapide",
-    readTime: "4 min",
-    keyPoints: [
-      "Sérologie de première intention : IgA anti-transglutaminase (et IgA totales pour écarter un déficit en IgA).",
-      "Si régime sans gluten déjà commencé : risque de faux négatifs → réintroduire le gluten avant sérologie/biopsies.",
-      "Traitement : régime sans gluten strict à vie (blé, orge, seigle ; avoine selon tolérance/certification)."
-    ],
-    summary: "Ajoute ici le résumé détaillé du cours, les classifications histologiques (Marsh) ou les pièges d'examen que tu souhaites garder sous la main."
+    id: "cardio-intro",
+    module: "Cardio",
+    title: "Cardiologie — Résumés (À venir)",
+    subtitle: "السنة الرابعة طب",
+    keyPoints: ["سيتم إضافة ملخصات دروس الكارديو هنا قريباً."],
+    pitfalls: ["أضف أفخاخ الامتحان الشائعة لاحقاً."],
+    content: "<p>هذا مكان مخصص لملخصات دروس <strong>Cardio</strong>.</p>"
   },
   {
-    id: "hge-cirrhose",
-    module: "Hépato-Gastro-Entérologie",
-    title: "Cirrhose & Complications — Fiche Révision",
-    readTime: "5 min",
-    keyPoints: [
-      "Score de Child-Pugh : 5 critères (bilirubine, albumine, TP/INR, ascite, encéphalopathie).",
-      "FibroScan : évaluation non invasive de la fibrose hépatique.",
-      "Syndrome hépatorénal : vasoconstriction rénale fonctionnelle chez le cirrhotique avec ascite."
-    ],
-    summary: "Espace réservé pour compléter tes tableaux, seuils diagnostiques et conduites à tenir."
+    id: "pneumo-intro",
+    module: "Pneumo",
+    title: "Pneumologie — Résumés (À venir)",
+    subtitle: "السنة الرابعة طب",
+    keyPoints: ["سيتم إضافة ملخصات دروس البنومو هنا قريباً."],
+    pitfalls: ["أضف أفخاخ الامتحان الشائعة لاحقاً."],
+    content: "<p>هذا مكان مخصص لملخصات دروس <strong>Pneumo</strong>.</p>"
   },
   {
-    id: "template-module",
-    module: "Nouveau Module",
-    title: "Modèle de Résumé (À Remplir)",
-    readTime: "3 min",
-    keyPoints: [
-      "Point clé 1 : définition ou critère diagnostique principal.",
-      "Point clé 2 : examen de référence ou traitement initial.",
-      "Piège QCM : ce qu'il ne faut pas cocher."
-    ],
-    summary: "Duplique cet objet dans js/data/lessons.js pour ajouter autant de résumés que tu veux."
+    id: "infectieux-intro",
+    module: "Infectieux",
+    title: "Maladies Infectieuses — Résumés (À venir)",
+    subtitle: "السنة الرابعة طب",
+    keyPoints: ["سيتم إضافة ملخصات دروس الأنفكسيو هنا قريباً."],
+    pitfalls: ["أضف أفخاخ الامتحان الشائعة لاحقاً."],
+    content: "<p>هذا مكان مخصص لملخصات دروس <strong>Infectieux</strong>.</p>"
+  },
+  {
+    id: "neuro-intro",
+    module: "Neuro",
+    title: "Neurologie — Résumés (À venir)",
+    subtitle: "السنة الرابعة طب",
+    keyPoints: ["سيتم إضافة ملخصات دروس النيرو هنا قريباً."],
+    pitfalls: ["أضف أفخاخ الامتحان الشائعة لاحقاً."],
+    content: "<p>هذا مكان مخصص لملخصات دروس <strong>Neuro</strong>.</p>"
+  },
+  {
+    id: "hemato-intro",
+    module: "Hémato",
+    title: "Hématologie — Résumés (À venir)",
+    subtitle: "السنة الرابعة طب",
+    keyPoints: ["سيتم إضافة ملخصات دروس الهيماتو هنا قريباً."],
+    pitfalls: ["أضف أفخاخ الامتحان الشائعة لاحقاً."],
+    content: "<p>هذا مكان مخصص لملخصات دروس <strong>Hémato</strong>.</p>"
+  },
+  {
+    id: "gastro-intro",
+    module: "Gastro",
+    title: "Gastro-entérologie — Résumés (À venir)",
+    subtitle: "السنة الرابعة طب",
+    keyPoints: ["سيتم إضافة ملخصات دروس القاسترو هنا قريباً."],
+    pitfalls: ["أضف أفخاخ الامتحان الشائعة لاحقاً."],
+    content: "<p>هذا مكان مخصص لملخصات دروس <strong>Gastro</strong>.</p>"
   }
 ];
-
