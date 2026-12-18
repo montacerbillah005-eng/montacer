@@ -76,6 +76,17 @@ function normalizeModuleName(mod) {
   return String(mod).trim();
 }
 
+function cleanLessonExamTitle(rawTitle, fallback = "Sans titre") {
+  const s = String(rawTitle || fallback).trim();
+  const cleaned = s
+    .replace(/^(Pneumologie|Cardiologie|Infectieux|Neurologie|Hématologie|Gastro-entérologie)\s*[—–-]\s*/i, "")
+    .replace(/\s*\(\d{4}[^)]*\)\s*$/g, "")
+    .replace(/\s*[—–-]\s*Série\s*\d+.*$/i, "")
+    .replace(/\s*Série\s*\d+\s*$/i, "")
+    .trim();
+  return cleaned || s;
+}
+
 function getLessonTitle(lesson, index = 0) {
   if (!lesson || typeof lesson !== "object") return `Cours ${index + 1}`;
   return (
@@ -905,10 +916,34 @@ function scoreQuestion(question, chosenIds) {
 
 function getModuleExams() {
   const mod = normalizeModuleName(state.selectedModule || "Cardio");
-  const exams = getExamsData();
-  return exams.filter(
+  const exams = getExamsData().filter(
     (e) => normalizeModuleName(e?.module ?? e?.category ?? e?.moduleName ?? e?.moduleId) === mod
   );
+
+  const grouped = new Map();
+
+  for (const exam of exams) {
+    const baseTitle = cleanLessonExamTitle(exam?.title, exam?.id || "Sans titre");
+    const key = `${mod}::${baseTitle.toLowerCase()}`;
+    const fallbackYear = exam?.year;
+    const qs = (Array.isArray(exam?.questions) ? exam.questions : []).map((q) => ({
+      ...q,
+      year: q?.year ?? fallbackYear
+    }));
+
+    if (!grouped.has(key)) {
+      grouped.set(key, {
+        id: `grouped-${key}`,
+        title: baseTitle,
+        module: mod,
+        questions: qs
+      });
+    } else {
+      grouped.get(key).questions.push(...qs);
+    }
+  }
+
+  return Array.from(grouped.values());
 }
 
 function selectExam(examId) {
@@ -1021,10 +1056,10 @@ function renderQcmView() {
 
   if (selectEl) {
     selectEl.innerHTML = exams
-      .map(
-        (e) =>
-          `<option value="${escapeAttr(e.id)}" ${e.id === exam.id ? "selected" : ""}>${escapeAttr(e.title || e.id)}</option>`
-      )
+      .map((e) => {
+        const label = cleanLessonExamTitle(e.title, e.id);
+        return `<option value="${escapeAttr(e.id)}" ${e.id === exam.id ? "selected" : ""}>${escapeAttr(label)}</option>`;
+      })
       .join("");
   }
 
