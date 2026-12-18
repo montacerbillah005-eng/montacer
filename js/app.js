@@ -76,8 +76,46 @@ function isLessonObject(item) {
   );
 }
 
+function extractRecordsByKind(root, kind) {
+  const results = [];
+  const seen = new Set();
+
+  function walk(val, depth = 0, parentMod = null) {
+    if (!val || depth > 5 || typeof val !== "object" || seen.has(val)) return;
+    seen.add(val);
+
+    if (Array.isArray(val)) {
+      for (const item of val) {
+        if (!item || typeof item !== "object") continue;
+        if (kind === "exams" && Array.isArray(item.questions)) {
+          results.push(parentMod && !item.module ? { ...item, module: parentMod } : item);
+        } else if (kind === "lessons" && isLessonObject(item)) {
+          results.push(parentMod && !item.module ? { ...item, module: parentMod } : item);
+        }
+      }
+      return;
+    }
+
+    for (const [key, child] of Object.entries(val)) {
+      if (kind === "lessons" && /exam|qcm|quiz|mistake/i.test(key)) continue;
+      if (kind === "exams" && /lesson|course|resume|résumé|cours/i.test(key)) continue;
+
+      const nextMod =
+        MODULES_4TH_YEAR.find((m) => m.toLowerCase() === key.toLowerCase()) ||
+        (normalizeModuleName(key) !== key ? normalizeModuleName(key) : parentMod);
+
+      walk(child, depth + 1, nextMod);
+    }
+  }
+
+  walk(root, 0, null);
+  return results;
+}
+
 function getLessonsData() {
+  const moonData = window.MOON_Q_DATA;
   const direct = [
+    moonData?.lessons,
     window.LESSONS_DATA,
     window.LESSONS,
     window.lessonsData,
@@ -89,56 +127,44 @@ function getLessonsData() {
 
   for (const src of direct) {
     if (Array.isArray(src) && src.length) return src;
-  }
-
-  const collected = [];
-  const seen = new Set();
-
-  function walk(val, depth = 0) {
-    if (!val || depth > 3 || typeof val !== "object" || seen.has(val)) return;
-    seen.add(val);
-
-    if (Array.isArray(val)) {
-      for (const item of val) {
-        if (isLessonObject(item)) collected.push(item);
-      }
-      return;
-    }
-
-    for (const [key, child] of Object.entries(val)) {
-      if (depth === 0 || /lesson|course|resume|résumé|module|chapter|cours|data/i.test(key)) {
-        walk(child, depth + 1);
-      }
+    if (src && typeof src === "object") {
+      const nested = extractRecordsByKind(src, "lessons");
+      if (nested.length) return nested;
     }
   }
 
-  const candidateKeys = Object.keys(window).filter((k) =>
-    /lesson|course|resume|data|exam|qcm|mod|moonq|store|app|db|content/i.test(k)
-  );
-  for (const key of candidateKeys) {
-    walk(window[key], 1);
+  if (moonData) {
+    const fromMoonQ = extractRecordsByKind(moonData, "lessons");
+    if (fromMoonQ.length) return fromMoonQ;
   }
 
   const unique = [];
   const ids = new Set();
-  for (const item of collected) {
-    const sig =
-      item.id ??
-      item.slug ??
-      item.title ??
-      item.titre ??
-      item.name ??
-      JSON.stringify(item).slice(0, 80);
-    if (!ids.has(sig)) {
-      ids.add(sig);
-      unique.push(item);
+  const candidateKeys = Object.keys(window).filter((k) =>
+    /lesson|course|resume|data|exam|qcm|mod|moonq|store|app|db|content/i.test(k)
+  );
+  for (const key of candidateKeys) {
+    for (const item of extractRecordsByKind(window[key], "lessons")) {
+      const sig =
+        item.id ??
+        item.slug ??
+        item.title ??
+        item.titre ??
+        item.name ??
+        JSON.stringify(item).slice(0, 80);
+      if (!ids.has(sig)) {
+        ids.add(sig);
+        unique.push(item);
+      }
     }
   }
   return unique;
 }
 
 function getExamsData() {
+  const moonData = window.MOON_Q_DATA;
   const direct = [
+    moonData?.exams,
     window.EXAMS_DATA,
     window.EXAMS,
     window.examsData,
@@ -148,39 +174,32 @@ function getExamsData() {
 
   for (const src of direct) {
     if (Array.isArray(src) && src.length) return src;
-  }
-
-  const collected = [];
-  const seen = new Set();
-
-  function walk(val, depth = 0) {
-    if (!val || depth > 3 || typeof val !== "object" || seen.has(val)) return;
-    seen.add(val);
-
-    if (Array.isArray(val)) {
-      for (const item of val) {
-        if (item && typeof item === "object" && Array.isArray(item.questions)) {
-          collected.push(item);
-        }
-      }
-      return;
-    }
-
-    for (const [key, child] of Object.entries(val)) {
-      if (depth === 0 || /exam|qcm|quiz|serie|série|data/i.test(key)) {
-        walk(child, depth + 1);
-      }
+    if (src && typeof src === "object") {
+      const nested = extractRecordsByKind(src, "exams");
+      if (nested.length) return nested;
     }
   }
 
+  if (moonData) {
+    const fromMoonQ = extractRecordsByKind(moonData, "exams");
+    if (fromMoonQ.length) return fromMoonQ;
+  }
+
+  const unique = [];
+  const ids = new Set();
   const candidateKeys = Object.keys(window).filter((k) =>
     /exam|qcm|quiz|data|moonq|store|app|db/i.test(k)
   );
   for (const key of candidateKeys) {
-    walk(window[key], 1);
+    for (const item of extractRecordsByKind(window[key], "exams")) {
+      const sig = item.id ?? item.title ?? JSON.stringify(item).slice(0, 80);
+      if (!ids.has(sig)) {
+        ids.add(sig);
+        unique.push(item);
+      }
+    }
   }
-
-  return collected;
+  return unique;
 }
 
 function loadSavedState() {
@@ -377,7 +396,10 @@ function syncGradingControls() {
 function renderDashboard() {
   const lessons = getLessonsData();
   const exams = getExamsData();
-  const totalQuestions = exams.reduce((sum, ex) => sum + (Array.isArray(ex.questions) ? ex.questions.length : 0), 0);
+  const totalQuestions = exams.reduce(
+    (sum, ex) => sum + (Array.isArray(ex.questions) ? ex.questions.length : 0),
+    0
+  );
   const reviewCount = Object.keys(state.mistakes || {}).length;
 
   const setText = (id, val) => {
@@ -412,7 +434,10 @@ function renderDashboard() {
       const modExams = exams.filter(
         (e) => normalizeModuleName(e?.module ?? e?.category ?? e?.moduleName ?? e?.moduleId) === mod
       );
-      const qCount = modExams.reduce((s, e) => s + (Array.isArray(e.questions) ? e.questions.length : 0), 0);
+      const qCount = modExams.reduce(
+        (s, e) => s + (Array.isArray(e.questions) ? e.questions.length : 0),
+        0
+      );
       return `
         <button type="button" class="mini-item" onclick="openModule('${mod}', 'qcm')">
           <strong>${mod}</strong>
