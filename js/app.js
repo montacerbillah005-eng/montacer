@@ -26,10 +26,44 @@ const GRADING_META = {
   }
 };
 
+const SIMULATION_CONFIG = {
+  // عدّل التواريخ حسب مواعيد امتحاناتك (يمكن ترك defaultExamDate كاحتياط)
+  defaultExamDate: "2027-01-15T08:30:00",
+  examDatesByModule: {
+    Cardio: "2027-01-15T08:30:00",
+    Pneumo: "2027-01-18T08:30:00",
+    Infectieux: "2027-01-21T08:30:00",
+    Neuro: "2027-01-24T08:30:00",
+    "Hémato": "2027-01-27T08:30:00",
+    Gastro: "2027-01-30T08:30:00"
+  },
+  windowDays: 14,
+  durationMinutes: 60,
+  questionCount: 30
+};
+
 const STORAGE_KEYS = {
   state: "moonq_state_v1",
   theme: "moonq_theme_v1"
 };
+
+let simTimerInterval = null;
+let simSession = null;
+
+function escapeAttr(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+function escapeJsArg(value) {
+  return String(value ?? "")
+    .replace(/\\/g, "\\\\")
+    .replace(/'/g, "\\'");
+}
 
 function normalizeModuleName(mod) {
   const s = String(mod || "").toLowerCase().trim();
@@ -273,11 +307,311 @@ function closeQuickHelp(event) {
 }
 
 /* --------------------------------------------------------------------------
+   Simulation Countdown & Engine
+   -------------------------------------------------------------------------- */
+function getExamCountdown(moduleName = state.selectedModule) {
+  const mod = normalizeModuleName(moduleName || "Cardio");
+  const iso =
+    SIMULATION_CONFIG.examDatesByModule?.[mod] ||
+    SIMULATION_CONFIG.defaultExamDate;
+  const target = new Date(iso).getTime();
+
+  if (Number.isNaN(target)) {
+    return { diffMs: 0, daysLeft: 0, isUnlocked: false, examDateIso: iso };
+  }
+
+  const diffMs = target - Date.now();
+  const daysLeft = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+  const isUnlocked = diffMs > 0 && daysLeft <= SIMULATION_CONFIG.windowDays;
+  return { diffMs, daysLeft, isUnlocked, examDateIso: iso };
+}
+
+function syncSimulationNav() {
+  const { daysLeft, isUnlocked } = getExamCountdown(state.selectedModule);
+  const tab = document.querySelector('.nav-tab[data-view="simulation"]');
+  const badge = document.getElementById("simBadge");
+
+  if (tab) {
+    tab.classList.toggle("locked", !isUnlocked);
+    tab.setAttribute("aria-disabled", String(!isUnlocked));
+    tab.title = isUnlocked
+      ? `Simulation disponible (J-${Math.max(daysLeft, 0)})`
+      : daysLeft > 0
+        ? `Ouverture dans ${Math.max(daysLeft - SIMULATION_CONFIG.windowDays, 1)} j`
+        : "Examen passé";
+  }
+
+  if (badge) {
+    badge.textContent = isUnlocked ? `J-${Math.max(daysLeft, 0)}` : "🔒";
+  }
+}
+
+function buildSimulationPool(moduleName, count = SIMULATION_CONFIG.questionCount) {
+  const exams = getExamsData();
+  const mod = normalizeModuleName(moduleName || state.selectedModule || "Cardio");
+
+  const moduleQuestions = exams
+    .filter((e) => normalizeModuleName(e?.module ?? e?.category ?? e?.moduleName) === mod)
+    .flatMap((e) => (Array.isArray(e.questions) ? e.questions : []));
+
+  const source = moduleQuestions.length
+    ? moduleQuestions
+    : exams.flatMap((e) => (Array.isArray(e.questions) ? e.questions : []));
+
+  const copy = [...source];
+  for (let i = copy.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy.slice(0, Math.min(count, copy.length));
+}
+
+function stopSimulationTimer() {
+  if (simTimerInterval !== null) {
+    clearInterval(simTimerInterval);
+    simTimerInterval = null;
+  }
+}
+
+function startSimulation(moduleName = state.selectedModule) {
+  const mod = normalizeModuleName(moduleName || state.selectedModule);
+  const { isUnlocked } = getExamCountdown(mod);
+  if (!isUnlocked) {
+    renderSimulationView();
+    return;
+  }
+
+  const questions = buildSimulationPool(mod, SIMULATION_CONFIG.questionCount);
+  if (!questions.length) {
+    simSession = null;
+    renderSimulationView();
+    return;
+  }
+
+  stopSimulationTimer();
+  simSession = {
+    module: mod,
+    questions,
+    answers: {},
+    endsAt: Date.now() + SIMULATION_CONFIG.durationMinutes * 60 * 1000,
+    submitted: false,
+    finalScore: 0
+  };
+
+  simTimerInterval = setInterval(() => {
+    if (!simSession || simSession.submitted) {
+      stopSimulationTimer();
+      return;
+    }
+    const rem = simSession.endsAt - Date.now();
+    if (rem <= 0) {
+      submitSimulation(true);
+      return;
+    }
+    const timerEl = document.getElementById("simTimer");
+    if (timerEl) {
+      const mins = Math.floor(rem / 60000);
+      const secs = Math.floor((rem % 60000) / 1000);
+      timerEl.textContent = `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+      timerEl.classList.toggle("urgent", rem <= 5 * 60 * 1000);
+    }
+  }, 1000);
+
+  renderSimulationView();
+}
+
+function toggleSimOption(qIndex, optId) {
+  if (!simSession || simSession.submitted) return;
+  const q = simSession.questions[qIndex];
+  if (!q) return;
+  const key = String(q.id ?? qIndex);
+  const set = new Set(simSession.answers[key] || []);
+  if (set.has(optId)) set.delete(optId);
+  else set.add(optId);
+  simSession.answers[key] = Array.from(set);
+}
+
+function submitSimulation(auto = false) {
+  if (!simSession || simSession.submitted) return;
+  simSession.submitted = true;
+  stopSimulationTimer();
+
+  let rawScore = 0;
+  simSession.questions.forEach((q, idx) => {
+    const key = String(q.id ?? idx);
+    const chosen = simSession.answers[key] || [];
+    const pts = scoreQuestion(q, chosen);
+    rawScore += pts;
+
+    if (pts < 1) {
+      state.mistakes[`sim::${simSession.module}::${key}::${idx}`] = {
+        examId: "simulation",
+        examTitle: `Simulation ${simSession.module}`,
+        module: simSession.module,
+        question: q,
+        chosen,
+        score: pts
+      };
+    }
+  });
+
+  simSession.finalScore = rawScore;
+  saveState();
+  renderDashboard();
+  renderSimulationView(auto);
+}
+
+function resetSimulationSession() {
+  stopSimulationTimer();
+  simSession = null;
+  renderSimulationView();
+}
+
+function renderSimulationView(autoSubmitted = false) {
+  const container = document.getElementById("simulationContainer");
+  if (!container) return;
+
+  syncSimulationNav();
+  const mod = normalizeModuleName(state.selectedModule || "Cardio");
+  const { daysLeft, isUnlocked, examDateIso } = getExamCountdown(mod);
+
+  if (!isUnlocked) {
+    const formattedDate = new Date(examDateIso).toLocaleDateString("fr-FR", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric"
+    });
+    const unlockIn = Math.max(daysLeft - SIMULATION_CONFIG.windowDays, 0);
+
+    container.innerHTML = `
+      <div class="sim-locked-card">
+        <span class="badge">🔒 Verrouillé</span>
+        <h2>Simulation d'examen — ${escapeAttr(mod)}</h2>
+        <p>
+          Ce mode s'ouvre automatiquement <strong>${SIMULATION_CONFIG.windowDays} jours</strong> avant l'examen
+          (${escapeAttr(formattedDate)}).
+        </p>
+        <p class="sim-meta">
+          ${daysLeft > 0 ? `J-${daysLeft} • Ouverture estimée dans ${unlockIn} jour(s)` : "Session d'examen terminée"}
+        </p>
+        <button type="button" class="btn-outline-sm" onclick="openModule('${escapeJsArg(mod)}', 'qcm')">
+          Continuer l'entraînement QCM
+        </button>
+      </div>
+    `;
+    return;
+  }
+
+  if (!simSession) {
+    container.innerHTML = `
+      <div class="sim-lobby">
+        <span class="badge">J-${Math.max(daysLeft, 0)}</span>
+        <h2>Simulation d'examen — ${escapeAttr(mod)}</h2>
+        <p>
+          ${SIMULATION_CONFIG.questionCount} questions max • ${SIMULATION_CONFIG.durationMinutes} min •
+          Correction uniquement à la fin • Barème : ${escapeAttr(GRADING_META[state.gradingMode]?.label || "")}
+        </p>
+        <div class="sim-actions">
+          <button type="button" class="btn-primary-sm" onclick="startSimulation('${escapeJsArg(mod)}')">
+            Démarrer la simulation
+          </button>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  if (simSession.submitted) {
+    const total = simSession.questions.length || 1;
+    const on20 = (simSession.finalScore / total) * 20;
+    container.innerHTML = `
+      <div class="score-card sim-result">
+        ${autoSubmitted ? `<p class="sim-alert">Temps écoulé — soumission automatique.</p>` : ""}
+        <span class="badge">${escapeAttr(simSession.module)}</span>
+        <h3>Note estimée : ${on20.toFixed(2)} / 20</h3>
+        <p>
+          Score brut : ${simSession.finalScore.toFixed(2)} / ${total} —
+          les questions non maîtrisées ont été ajoutées à <strong>Review</strong>.
+        </p>
+        <div class="sim-actions">
+          <button type="button" class="btn-primary-sm" onclick="startSimulation('${escapeJsArg(simSession.module)}')">
+            Nouvelle simulation
+          </button>
+          <button type="button" class="btn-outline-sm" onclick="navigateTo('review')">
+            Voir mes erreurs
+          </button>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  const rem = Math.max(simSession.endsAt - Date.now(), 0);
+  const mins = Math.floor(rem / 60000);
+  const secs = Math.floor((rem % 60000) / 1000);
+
+  container.innerHTML = `
+    <div class="sim-topbar">
+      <div>
+        <strong>Simulation — ${escapeAttr(simSession.module)}</strong>
+        <small class="sim-count">${simSession.questions.length} QCM</small>
+      </div>
+      <div class="sim-topbar-right">
+        <span id="simTimer" class="badge sim-timer ${rem <= 5 * 60 * 1000 ? "urgent" : ""}">
+          ${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}
+        </span>
+        <button type="button" class="btn-primary-sm" onclick="submitSimulation(false)">
+          Terminer et corriger
+        </button>
+        <button type="button" class="btn-outline-sm" onclick="resetSimulationSession()">
+          Annuler
+        </button>
+      </div>
+    </div>
+    <div class="sim-questions">
+      ${simSession.questions
+        .map((q, idx) => {
+          const key = String(q.id ?? idx);
+          const chosen = simSession.answers[key] || [];
+          const options = Array.isArray(q.options) ? q.options : [];
+          const optsHtml = options
+            .map((o) => {
+              const checked = chosen.includes(o.id) ? "checked" : "";
+              return `
+                <label class="option-row">
+                  <input type="checkbox" ${checked} onchange="toggleSimOption(${idx}, '${escapeJsArg(o.id)}')" />
+                  <span>${escapeAttr(o.text)}</span>
+                </label>
+              `;
+            })
+            .join("");
+
+          return `
+            <article class="question-card">
+              <div class="question-header"><strong>Q${idx + 1}.</strong> ${escapeAttr(q.text || "")}</div>
+              <div class="options-list">${optsHtml}</div>
+            </article>
+          `;
+        })
+        .join("")}
+    </div>
+  `;
+}
+
+/* --------------------------------------------------------------------------
    Navigation & Module Sections
    -------------------------------------------------------------------------- */
 function navigateTo(viewName) {
-  const allowed = ["dashboard", "lessons", "review"];
+  const allowed = ["dashboard", "lessons", "review", "simulation"];
   const targetView = allowed.includes(viewName) ? viewName : "dashboard";
+
+  if (targetView === "simulation") {
+    const { isUnlocked } = getExamCountdown(state.selectedModule);
+    if (!isUnlocked) {
+      syncSimulationNav();
+    }
+  }
+
   state.currentView = targetView;
   saveState();
 
@@ -298,6 +632,8 @@ function navigateTo(viewName) {
     switchModuleSection(state.section || "lessons");
   } else if (targetView === "review") {
     renderReviewView();
+  } else if (targetView === "simulation") {
+    renderSimulationView();
   }
 }
 
@@ -308,6 +644,7 @@ function openModule(moduleName, section = "lessons") {
   state.selectedLessonId = null;
   state.selectedExamId = null;
   saveState();
+  syncSimulationNav();
   navigateTo("lessons");
 }
 
@@ -352,7 +689,8 @@ function renderModuleChips() {
 
   bar.innerHTML = MODULES_4TH_YEAR.map((mod) => {
     const active = state.selectedModule === mod ? "active" : "";
-    return `<button type="button" class="module-chip ${active}" onclick="openModule('${mod}', state.section || 'lessons')">${mod}</button>`;
+    const safeMod = escapeJsArg(mod);
+    return `<button type="button" class="module-chip ${active}" onclick="openModule('${safeMod}', state.section || 'lessons')">${escapeAttr(mod)}</button>`;
   }).join("");
 }
 
@@ -377,6 +715,8 @@ function changeGradingMode(mode) {
   syncGradingControls();
   if (state.currentView === "lessons" && state.section === "qcm") {
     renderQcmView();
+  } else if (state.currentView === "simulation") {
+    renderSimulationView();
   }
 }
 
@@ -412,6 +752,7 @@ function renderDashboard() {
   setText("statReviewCount", reviewCount);
   setText("dashReviewCount", reviewCount);
   syncGradingControls();
+  syncSimulationNav();
 
   const dashLessons = document.getElementById("dashLessonsList");
   if (dashLessons) {
@@ -419,9 +760,10 @@ function renderDashboard() {
       const count = lessons.filter(
         (l) => normalizeModuleName(l?.module ?? l?.category ?? l?.moduleName ?? l?.moduleId) === mod
       ).length;
+      const safeMod = escapeJsArg(mod);
       return `
-        <button type="button" class="mini-item" onclick="openModule('${mod}', 'lessons')">
-          <strong>${mod}</strong>
+        <button type="button" class="mini-item" onclick="openModule('${safeMod}', 'lessons')">
+          <strong>${escapeAttr(mod)}</strong>
           <span>${count} résumé(s) →</span>
         </button>
       `;
@@ -438,9 +780,10 @@ function renderDashboard() {
         (s, e) => s + (Array.isArray(e.questions) ? e.questions.length : 0),
         0
       );
+      const safeMod = escapeJsArg(mod);
       return `
-        <button type="button" class="mini-item" onclick="openModule('${mod}', 'qcm')">
-          <strong>${mod}</strong>
+        <button type="button" class="mini-item" onclick="openModule('${safeMod}', 'qcm')">
+          <strong>${escapeAttr(mod)}</strong>
           <span>${qCount} QCM →</span>
         </button>
       `;
@@ -476,7 +819,7 @@ function renderLessonsView() {
   });
 
   if (!filtered.length) {
-    catalogEl.innerHTML = `<div class="empty-state">Aucun résumé pour ${mod}.</div>`;
+    catalogEl.innerHTML = `<div class="empty-state">Aucun résumé pour ${escapeAttr(mod)}.</div>`;
     readerEl.innerHTML = `<div class="empty-state">Sélectionne un autre module ou réinitialise la recherche.</div>`;
     return;
   }
@@ -491,11 +834,11 @@ function renderLessonsView() {
       const title = getLessonTitle(l, i);
       const itemMod = normalizeModuleName(l?.module ?? l?.category ?? l?.moduleName ?? mod);
       const active = String(id) === String(state.selectedLessonId) ? "active" : "";
-      const safeId = String(id).replace(/'/g, "\\'");
+      const safeId = escapeJsArg(id);
       return `
         <button type="button" class="lesson-item ${active}" onclick="selectLesson('${safeId}')">
-          <strong>${title}</strong>
-          <small>${itemMod}</small>
+          <strong>${escapeAttr(title)}</strong>
+          <small>${escapeAttr(itemMod)}</small>
         </button>
       `;
     })
@@ -507,8 +850,8 @@ function renderLessonsView() {
 
   readerEl.innerHTML = `
     <div class="lesson-header">
-      <span class="badge">${currentMod}</span>
-      <h2>${currentTitle}</h2>
+      <span class="badge">${escapeAttr(currentMod)}</span>
+      <h2>${escapeAttr(currentTitle)}</h2>
     </div>
     <div class="lesson-body">${currentBody}</div>
   `;
@@ -524,7 +867,7 @@ function selectLesson(lessonId) {
    QCM Scoring & View
    -------------------------------------------------------------------------- */
 function scoreQuestion(question, chosenIds) {
-  const correct = Array.isArray(question.correct) ? question.correct : [];
+  const correct = Array.isArray(question?.correct) ? question.correct : [];
   const chosen = Array.isArray(chosenIds) ? chosenIds : [];
   if (!correct.length) return 0;
 
@@ -650,7 +993,10 @@ function renderQcmView() {
 
   if (selectEl) {
     selectEl.innerHTML = exams
-      .map((e) => `<option value="${e.id}" ${e.id === exam.id ? "selected" : ""}>${e.title || e.id}</option>`)
+      .map(
+        (e) =>
+          `<option value="${escapeAttr(e.id)}" ${e.id === exam.id ? "selected" : ""}>${escapeAttr(e.title || e.id)}</option>`
+      )
       .join("");
   }
 
@@ -701,8 +1047,8 @@ function renderQcmView() {
           const checked = chosen.includes(opt.id) ? "checked" : "";
           return `
             <label class="option-row">
-              <input type="checkbox" ${checked} onchange="toggleOption('${exam.id}', '${q.id}', '${opt.id}')" />
-              <span>${opt.text}</span>
+              <input type="checkbox" ${checked} onchange="toggleOption('${escapeJsArg(exam.id)}', '${escapeJsArg(q.id)}', '${escapeJsArg(opt.id)}')" />
+              <span>${escapeAttr(opt.text)}</span>
             </label>
           `;
         })
@@ -710,9 +1056,9 @@ function renderQcmView() {
 
       return `
         <article class="question-card">
-          <div class="question-header"><strong>Q${idx + 1}.</strong> ${q.text || ""}</div>
+          <div class="question-header"><strong>Q${idx + 1}.</strong> ${escapeAttr(q.text || "")}</div>
           <div class="options-list">${optsHtml}</div>
-          ${q.explanation ? `<div class="question-exp">${q.explanation}</div>` : ""}
+          ${q.explanation ? `<div class="question-exp">${escapeAttr(q.explanation)}</div>` : ""}
         </article>
       `;
     })
@@ -740,19 +1086,19 @@ function renderReviewView() {
       const optsHtml = options
         .map((opt) => {
           const picked = chosen.includes(opt.id) ? "picked" : "";
-          return `<div class="review-opt ${picked}">${opt.text}</div>`;
+          return `<div class="review-opt ${picked}">${escapeAttr(opt.text)}</div>`;
         })
         .join("");
 
       return `
         <article class="question-card">
           <div class="question-header">
-            <span class="badge">${normalizeModuleName(item.module || "Module")}</span>
-            <strong>R${idx + 1}.</strong> ${q.text || ""}
+            <span class="badge">${escapeAttr(normalizeModuleName(item.module || "Module"))}</span>
+            <strong>R${idx + 1}.</strong> ${escapeAttr(q.text || "")}
           </div>
           <div class="options-list">${optsHtml}</div>
-          ${q.explanation ? `<div class="question-exp">${q.explanation}</div>` : ""}
-          <button type="button" class="btn-ghost" onclick="removeMistake('${key}')">Retirer</button>
+          ${q.explanation ? `<div class="question-exp">${escapeAttr(q.explanation)}</div>` : ""}
+          <button type="button" class="btn-ghost" onclick="removeMistake('${escapeJsArg(key)}')">Retirer</button>
         </article>
       `;
     })
@@ -786,6 +1132,12 @@ window.renderDashboard = renderDashboard;
 window.renderLessonsView = renderLessonsView;
 window.renderQcmView = renderQcmView;
 window.renderReviewView = renderReviewView;
+window.renderSimulationView = renderSimulationView;
+window.startSimulation = startSimulation;
+window.toggleSimOption = toggleSimOption;
+window.submitSimulation = submitSimulation;
+window.resetSimulationSession = resetSimulationSession;
+window.syncSimulationNav = syncSimulationNav;
 window.changeGradingMode = changeGradingMode;
 window.setSearchQuery = setSearchQuery;
 window.selectExam = selectExam;
@@ -808,6 +1160,7 @@ function bootApp() {
     applyTheme("light");
   }
 
+  syncSimulationNav();
   renderModuleChips();
   renderDashboard();
   navigateTo(state.currentView || "dashboard");
@@ -820,9 +1173,12 @@ if (document.readyState === "loading") {
 }
 
 window.addEventListener("load", () => {
+  syncSimulationNav();
   renderDashboard();
   if (state.currentView === "lessons") {
     if (state.section === "qcm") renderQcmView();
     else renderLessonsView();
+  } else if (state.currentView === "simulation") {
+    renderSimulationView();
   }
 });
