@@ -143,17 +143,17 @@
       <form id="authForm">
         <div id="authNameGroup" class="auth-field" style="display: none;">
           <label for="authName">الاسم الكامل</label>
-          <input id="authName" type="text" placeholder="مثال: منتصر" />
+          <input id="authName" name="name" type="text" placeholder="مثال: منتصر" />
         </div>
 
         <div class="auth-field">
           <label for="authEmail">البريد الإلكتروني</label>
-          <input id="authEmail" type="email" required placeholder="name@example.com" />
+          <input id="authEmail" name="email" type="email" autocomplete="email" required placeholder="name@example.com" />
         </div>
 
         <div class="auth-field">
           <label for="authPassword">كلمة المرور</label>
-          <input id="authPassword" type="password" required minlength="6" placeholder="6 أحرف على الأقل" />
+          <input id="authPassword" name="password" type="password" autocomplete="current-password" required minlength="6" placeholder="6 أحرف على الأقل" />
         </div>
 
         <button id="authSubmitBtn" type="submit" class="auth-btn auth-btn-primary">Se connecter</button>
@@ -356,4 +356,55 @@
     </main>
 
     <!-- Quick Help Modal -->
-    <div
+    <div class="modal-backdrop" id="helpModal" onclick="closeQuickHelp(event)">
+      <div class="modal-card" onclick="event.stopPropagation()">
+        <div class="modal-header">
+          <h3>Guide — Moon Q</h3>
+          <button class="icon-btn" onclick="closeQuickHelp()">✕</button>
+        </div>
+        <div class="modal-body">
+          <p>Plateforme de révision dédiée aux modules de 4ème année médecine :</p>
+          <ul>
+            <li><strong>Résumés :</strong> fiches synthétiques et points clés par module.</li>
+            <li><strong>Banque QCM :</strong> séries d'entraînement avec correction détaillée.</li>
+            <li><strong>Révision Erreurs :</strong> sauvegarde automatique des questions à retravailler.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Load Data Files First, Then Application Logic -->
+  <script src="js/data/lessons.js"></script>
+  <script src="js/data/exams.js"></script>
+  <script src="js/app.js"></script>
+  <script type="module" src="js/auth.js"></script>
+
+  <script>
+    window.CURRENT_MODULE_SECTION = "lessons";
+
+    function openModule(moduleName, section = window.CURRENT_MODULE_SECTION) {
+      if (typeof state !== "undefined") state.selectedModule = moduleName;
+      if (typeof navigateTo === "function") navigateTo("lessons");
+      if (typeof renderModuleChips === "function") renderModuleChips();
+      switchModuleSection(section);
+    }
+
+    function switchModuleSection(section) {
+      window.CURRENT_MODULE_SECTION = section;
+      const lessonsBox = document.getElementById("moduleLessonsContainer");
+      const qcmBox = document.getElementById("view-qcm");
+      const btnLessons = document.getElementById("btnModuleLessons");
+      const btnQcm = document.getElementById("btnModuleQcm");
+      const titleEl = document.getElementById("moduleQcmTitle");
+      const modName = (typeof state !== "undefined" && state.selectedModule) || "Cardio";
+
+      if (section === "qcm") {
+        if (lessonsBox) lessonsBox.style.setProperty("display", "none", "important");
+        if (qcmBox) {
+          qcmBox.classList.add("active");
+          qcmBox.style.setProperty("display", "block", "important");
+        }
+        btnQcm?.classList.replace("btn-outline-sm", "btn-primary-sm");
+        btnLessons?.classList.replace("btn-primary-sm", "btn-outline-sm");
+        if (titleEl) titleEl.
