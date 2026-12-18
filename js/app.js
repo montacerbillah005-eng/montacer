@@ -1,5 +1,14 @@
 const DATA = window.MOON_Q_DATA || { lessons: [], exams: [] };
 
+const FOURTH_YEAR_MODULES = [
+  "Cardio",
+  "Pneumo",
+  "Infectieux",
+  "Neuro",
+  "Hémato",
+  "Gastro"
+];
+
 const STORAGE_KEYS = {
   theme: "moonq_theme",
   answers: "moonq_answers_v1",
@@ -10,7 +19,7 @@ const STORAGE_KEYS = {
 
 let state = {
   view: "dashboard",
-  lessonModule: "Tous",
+  lessonModule: "Cardio",
   selectedLessonId: (DATA.lessons[0] && DATA.lessons[0].id) || null,
   selectedExamId: (DATA.exams[0] && DATA.exams[0].id) || null,
   gradingMode: localStorage.getItem(STORAGE_KEYS.mode) || "improved",
@@ -92,7 +101,7 @@ function getMistakeItems() {
   const items = [];
   DATA.exams.forEach(exam => {
     const exAns = getExamAnswers(exam.id);
-    exam.questions.forEach(q => {
+    (exam.questions || []).forEach(q => {
       const sel = exAns[q.id] || [];
       if (sel.length > 0) {
         const score = getQuestionScore(q, sel);
@@ -115,39 +124,62 @@ function renderDashboard() {
   document.getElementById("dashReviewCount").textContent = mistakes.length;
 
   const dashLessons = document.getElementById("dashLessonsList");
-  dashLessons.innerHTML = DATA.lessons.slice(0, 3).map(l => `
-    <div class="mini-item" onclick="openLesson('${l.id}')">
-      <div>
-        <strong>${l.title}</strong>
-        <span>${l.module} • ${l.readTime || "Résumé"}</span>
+  dashLessons.innerHTML = FOURTH_YEAR_MODULES.map(mod => {
+    const count = DATA.lessons.filter(l => l.module === mod).length;
+    return `
+      <div class="mini-item" onclick="openModule('${mod}', 'lessons')">
+        <div>
+          <strong>${mod}</strong>
+          <span>4ème année • ${count} résumé(s)</span>
+        </div>
+        <span class="pill-tag">Cours</span>
       </div>
-      <span class="pill-tag">Lire</span>
-    </div>
-  `).join("") || `<div class="empty-state">Aucun résumé ajouté pour le moment.</div>`;
+    `;
+  }).join("");
 
   const dashExams = document.getElementById("dashExamsList");
-  dashExams.innerHTML = DATA.exams.map(ex => `
-    <div class="mini-item" onclick="openExam('${ex.id}')">
-      <div>
-        <strong>${ex.title}</strong>
-        <span>${ex.subtitle || ""} • ${(ex.questions || []).length} questions</span>
+  dashExams.innerHTML = FOURTH_YEAR_MODULES.map(mod => {
+    const exam = DATA.exams.find(e => e.module === mod);
+    const qCount = exam && exam.questions ? exam.questions.length : 0;
+    return `
+      <div class="mini-item" onclick="openModule('${mod}', 'qcm')">
+        <div>
+          <strong>${mod} — QCM</strong>
+          <span>4ème année • ${qCount} question(s)</span>
+        </div>
+        <span class="pill-tag">QCM</span>
       </div>
-      <span class="pill-tag">Ouvrir</span>
-    </div>
-  `).join("") || `<div class="empty-state">Aucune série QCM ajoutée pour le moment.</div>`;
+    `;
+  }).join("");
+}
+
+function filterLessonsByModule(moduleName) {
+  state.lessonModule = moduleName;
+  const match = DATA.lessons.find(l => l.module === moduleName);
+  if (match) state.selectedLessonId = match.id;
+  renderLessonsView();
 }
 
 function openLesson(lessonId) {
+  const found = DATA.lessons.find(l => l.id === lessonId);
+  if (found) state.lessonModule = found.module;
   state.selectedLessonId = lessonId;
   navigateTo("lessons");
+  if (typeof switchModuleSection === "function") switchModuleSection("lessons");
 }
 
 function renderLessonsView() {
-  const modules = ["Tous", ...new Set(DATA.lessons.map(l => l.module))];
+  const modules = ["Tous", ...new Set([...FOURTH_YEAR_MODULES, ...DATA.lessons.map(l => l.module)])];
   const filtersEl = document.getElementById("lessonModuleFilters");
-  filtersEl.innerHTML = modules.map(m => `
-    <button class="pill-btn ${state.lessonModule === m ? "active" : ""}" onclick="setLessonModule('${m.replace(/'/g, "\\'")}')">${m}</button>
-  `).join("");
+  if (filtersEl) {
+    filtersEl.innerHTML = modules.map(m => `
+      <button class="pill-btn ${state.lessonModule === m ? "active" : ""}" onclick="setLessonModule('${m.replace(/'/g, "\\'")}')">${m}</button>
+    `).join("");
+  }
+
+  document.querySelectorAll("#fourthYearModulesBar .module-chip").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.module === state.lessonModule);
+  });
 
   const filtered = state.lessonModule === "Tous"
     ? DATA.lessons
@@ -163,12 +195,12 @@ function renderLessonsView() {
       <strong>${l.title}</strong>
       <small>${l.module}</small>
     </button>
-  `).join("") || `<div class="empty-state">Aucun résumé dans ce module.</div>`;
+  `).join("") || `<div class="empty-state">Aucun résumé ajouté dans ${state.lessonModule} pour le moment.</div>`;
 
   const activeLesson = filtered.find(l => l.id === state.selectedLessonId);
   const readerEl = document.getElementById("lessonReader");
   if (!activeLesson) {
-    readerEl.innerHTML = `<div class="empty-state">Sélectionne un résumé pour afficher son contenu.</div>`;
+    readerEl.innerHTML = `<div class="empty-state">Sélectionne un résumé ou ajoute tes fiches dans <code>js/data/lessons.js</code>.</div>`;
     return;
   }
 
@@ -176,7 +208,7 @@ function renderLessonsView() {
   readerEl.innerHTML = `
     <div class="lesson-meta">
       <span class="pill-tag">${activeLesson.module}</span>
-      <span class="q-badge">${activeLesson.readTime || "Fiche"}</span>
+      <span class="q-badge">${activeLesson.readTime || activeLesson.subtitle || "Fiche"}</span>
     </div>
     <h2>${activeLesson.title}</h2>
     <div class="key-points-box">
@@ -185,7 +217,7 @@ function renderLessonsView() {
         ${(activeLesson.keyPoints || []).map(pt => `<li>${pt}</li>`).join("")}
       </ul>
     </div>
-    <div class="lesson-body-text">${activeLesson.summary || ""}</div>
+    <div class="lesson-body-text">${activeLesson.summary || activeLesson.content || ""}</div>
     <div class="personal-note-box">
       <label for="lessonNoteInput">Notes personnelles (enregistrées automatiquement sur cet appareil)</label>
       <textarea id="lessonNoteInput" class="note-textarea" placeholder="Ajoute tes remarques, astuces ou questions sur ce cours..." oninput="saveLessonNote('${activeLesson.id}', this.value)">${savedNote}</textarea>
@@ -209,7 +241,15 @@ function saveLessonNote(id, value) {
 }
 
 function openExam(examId) {
+  const found = DATA.exams.find(e => e.id === examId);
   state.selectedExamId = examId;
+  if (found && found.module) {
+    state.lessonModule = found.module;
+    if (typeof openModule === "function") {
+      openModule(found.module, "qcm");
+      return;
+    }
+  }
   navigateTo("qcm");
 }
 
