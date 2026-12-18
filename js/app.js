@@ -376,5 +376,11 @@ function renderQcmView() {
     return true;
   });
 
-  if (!filteredQs.length) {
-    listEl.innerHTML
+    if (!filteredQs.length) {
+    listEl.innerHTML = '<div class="empty-state">Aucune question ne correspond au filtre.</div>';
+    return;
+  }
+
+  // TODO: أكمل هنا عرض الأسئلة في listEl إذا لم يكن موجوداً قبل السطر 360
+}
+
