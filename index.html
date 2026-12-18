@@ -1,410 +1,166 @@
 <!DOCTYPE html>
-<html lang="fr" dir="ltr">
+<html lang="fr" dir="ltr" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Moon Q — Plateforme Médicale QCM &amp; Résumés</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <title>Moon Q — 4ème Année Médecine</title>
   <link rel="stylesheet" href="css/style.css" />
-  <style>
-    .auth-gate {
-      min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-      background: #0f172a;
-      color: #f8fafc;
-      font-family: 'Cairo', 'Inter', sans-serif;
-    }
-    .auth-gate.hidden {
-      display: none !important;
-    }
-    .auth-card {
-      width: 100%;
-      max-width: 400px;
-      background: #1e293b;
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      border-radius: 16px;
-      padding: 24px;
-      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
-    }
-    .auth-card h2 {
-      margin: 0 0 6px;
-      font-size: 1.4rem;
-    }
-    .auth-card p {
-      margin: 0 0 18px;
-      color: #cbd5e1;
-      font-size: 0.92rem;
-    }
-    .auth-field {
-      margin-bottom: 12px;
-    }
-    .auth-field label {
-      display: block;
-      margin-bottom: 5px;
-      font-size: 0.85rem;
-      color: #e2e8f0;
-    }
-    .auth-field input {
-      width: 100%;
-      box-sizing: border-box;
-      padding: 10px 12px;
-      border-radius: 10px;
-      border: 1px solid #475569;
-      background: #0f172a;
-      color: #fff;
-      font-size: 0.95rem;
-    }
-    .auth-btn {
-      width: 100%;
-      padding: 11px;
-      border: none;
-      border-radius: 10px;
-      font-weight: 700;
-      cursor: pointer;
-      font-size: 0.95rem;
-      margin-top: 6px;
-    }
-    .auth-btn-primary {
-      background: #2563eb;
-      color: #fff;
-    }
-    .auth-btn-google {
-      background: #fff;
-      color: #0f172a;
-    }
-    .auth-btn-switch {
-      background: transparent;
-      color: #93c5fd;
-      border: 1px solid rgba(147, 197, 253, 0.35);
-    }
-    .auth-error {
-      display: none;
-      margin-bottom: 12px;
-      padding: 10px;
-      border-radius: 10px;
-      background: rgba(239, 68, 68, 0.18);
-      border: 1px solid rgba(239, 68, 68, 0.5);
-      color: #fecaca;
-      font-size: 0.86rem;
-    }
-    .user-badge {
-      font-size: 0.82rem;
-      padding: 5px 10px;
-      border-radius: 999px;
-      background: rgba(37, 99, 235, 0.15);
-      color: #2563eb;
-      font-weight: 600;
-    }
-    .module-picker-bar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin: 14px 0;
-    }
-    .module-chip {
-      padding: 8px 14px;
-      border-radius: 999px;
-      border: 1px solid rgba(148, 163, 184, 0.35);
-      background: transparent;
-      color: inherit;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .module-chip.active {
-      background: #2563eb;
-      color: #fff;
-      border-color: #2563eb;
-    }
-    .module-tabs-bar {
-      display: flex;
-      gap: 10px;
-      margin: 10px 0 18px;
-    }
-    #lessonModuleFilters {
-      display: none !important;
-    }
-  </style>
 </head>
 <body>
-  <!-- بوابة تسجيل الدخول الإجبارية -->
-  <div id="authGate" class="auth-gate">
-    <div class="auth-card">
-      <div style="font-size: 1.6rem; margin-bottom: 6px;">🌙 Moon Q</div>
-      <h2 id="authTitle">Connexion à Moon Q</h2>
-      <p>سجّل دخولك للوصول إلى الملخصات وبنك الأسئلة QCM.</p>
-
-      <div id="authError" class="auth-error"></div>
-
-      <form id="authForm">
-        <div id="authNameGroup" class="auth-field" style="display: none;">
-          <label for="authName">الاسم الكامل</label>
-          <input id="authName" name="name" type="text" placeholder="مثال: منتصر" />
-        </div>
-
-        <div class="auth-field">
-          <label for="authEmail">البريد الإلكتروني</label>
-          <input id="authEmail" name="email" type="email" autocomplete="email" required placeholder="name@example.com" />
-        </div>
-
-        <div class="auth-field">
-          <label for="authPassword">كلمة المرور</label>
-          <input id="authPassword" name="password" type="password" autocomplete="current-password" required minlength="6" placeholder="6 أحرف على الأقل" />
-        </div>
-
-        <button id="authSubmitBtn" type="submit" class="auth-btn auth-btn-primary">Se connecter</button>
-      </form>
-
-      <button type="button" class="auth-btn auth-btn-google" onclick="loginWithGoogle()">
-        الدخول عبر Google
-      </button>
-
-      <button id="authSwitchBtn" type="button" class="auth-btn auth-btn-switch" onclick="toggleAuthMode()">
-        Créer un compte
-      </button>
+  <header class="topbar">
+    <div class="brand" onclick="navigateTo('dashboard')">
+      <span class="brand-logo">🌙</span>
+      <div>
+        <strong>Moon Q</strong>
+        <small>4ème Année Médecine</small>
+      </div>
     </div>
-  </div>
 
-  <!-- محتوى المنصة (مخفي حتى يتم تسجيل الدخول) -->
-  <div id="appShell" class="app-shell" style="display: none;">
-    <!-- Top Navigation Bar -->
-    <header class="topbar">
-      <div class="topbar-inner">
-        <a href="#dashboard" class="brand" onclick="navigateTo('dashboard'); return false;">
-          <span class="brand-moon" aria-hidden="true">🌙</span>
-          <span class="brand-text">
-            <strong>Moon Q</strong>
-            <small>Medical Study Hub</small>
-          </span>
-        </a>
+    <nav class="nav-tabs" aria-label="Navigation principale">
+      <button type="button" class="nav-tab active" data-view="dashboard" onclick="navigateTo('dashboard')">
+        Dashboard
+      </button>
+      <button type="button" class="nav-tab" data-view="lessons" onclick="navigateTo('lessons')">
+        Modules &amp; QCM
+      </button>
+      <button type="button" class="nav-tab" data-view="review" onclick="navigateTo('review')">
+        Review <span id="dashReviewCount" class="badge">0</span>
+      </button>
+      <button type="button" class="nav-tab" data-view="simulation" onclick="navigateTo('simulation')">
+        Simulation <span id="simBadge" class="badge">🔒</span>
+      </button>
+    </nav>
 
-        <nav class="nav-tabs" aria-label="Navigation principale">
-          <button class="nav-tab active" data-view="dashboard" onclick="navigateTo('dashboard')">Accueil</button>
-          <button class="nav-tab" data-view="lessons" onclick="navigateTo('lessons')">Modules (4ème année)</button>
-          <button class="nav-tab" data-view="review" onclick="navigateTo('review')">Révision Erreurs</button>
-        </nav>
+    <div class="topbar-actions">
+      <input
+        type="search"
+        id="globalSearch"
+        class="search-input"
+        placeholder="Rechercher..."
+        oninput="setSearchQuery(this.value)"
+      />
+      <button type="button" class="btn-outline-sm" onclick="toggleTheme()">Thème</button>
+      <button type="button" class="btn-outline-sm" onclick="openQuickHelp()">Aide</button>
+    </div>
+  </header>
 
-        <div class="topbar-actions">
-          <span id="currentUserBadge" class="user-badge">👤 ...</span>
-          <button class="btn-ghost" onclick="logoutUser()">خروج</button>
-          <button class="icon-btn" id="themeToggleBtn" onclick="toggleTheme()" title="Changer le thème">🌓</button>
-          <button class="btn-ghost" onclick="openQuickHelp()">Guide</button>
+  <main class="main-content">
+    <!-- Dashboard -->
+    <section id="view-dashboard" class="view active">
+      <div class="stats-grid">
+        <div class="stat-card">
+          <small>Résumés</small>
+          <strong id="statLessonsCount">0</strong>
+        </div>
+        <div class="stat-card">
+          <small>Questions QCM</small>
+          <strong id="statExamsCount">0</strong>
+        </div>
+        <div class="stat-card">
+          <small>À revoir</small>
+          <strong id="statReviewCount">0</strong>
         </div>
       </div>
-    </header>
 
-    <main class="main-content">
-      <!-- VIEW 1: DASHBOARD / ACCUEIL -->
-      <section id="view-dashboard" class="view active">
-        <div class="hero-card">
-          <div class="hero-badge">🌙 Moon Q • 4ème Année Médecine</div>
-          <h1>Révise tes cours et entraîne-toi sur les QCM au même endroit</h1>
-          <p>
-            Choisis un module (<strong>Cardio, Pneumo, Infectieux, Neuro, Hémato, Gastro</strong>) pour accéder à ses <strong>résumés</strong> et à sa <strong>banque QCM</strong>.
-          </p>
-          <div class="hero-actions">
-            <button class="btn-primary" onclick="openModule('Cardio', 'lessons')">📚 Modules &amp; Résumés</button>
-            <button class="btn-outline" onclick="navigateTo('review')">🎯 Questions à Revoir (<span id="dashReviewCount">0</span>)</button>
-          </div>
+      <div class="grading-bar">
+        <label for="dashboardGradingSelect">Barème :</label>
+        <select id="dashboardGradingSelect" onchange="changeGradingMode(this.value)">
+          <option value="improved">Partiel amélioré</option>
+          <option value="simple">Partiel simple</option>
+          <option value="strict">Tout ou rien</option>
+        </select>
+        <small id="dashGradingHint"></small>
+      </div>
+
+      <div class="dashboard-grid">
+        <div class="panel">
+          <h3>Résumés par module</h3>
+          <div id="dashLessonsList" class="mini-list"></div>
         </div>
+        <div class="panel">
+          <h3>Banque QCM par module</h3>
+          <div id="dashExamsList" class="mini-list"></div>
+        </div>
+      </div>
+    </section>
 
-        <div class="stats-grid">
-          <div class="stat-card">
-            <span class="stat-label">Résumés disponibles</span>
-            <strong class="stat-value" id="statLessonsCount">0</strong>
-            <span class="stat-hint">Fiches &amp; points clés</span>
-          </div>
-          <div class="stat-card">
-            <span class="stat-label">Questions QCM / Annales</span>
-            <strong class="stat-value" id="statExamsCount">0</strong>
-            <span class="stat-hint">Séries &amp; examens</span>
-          </div>
-          <div class="stat-card">
-            <span class="stat-label">Questions à revoir</span>
-            <strong class="stat-value" id="statReviewCount">0</strong>
-            <span class="stat-hint">Erreurs &amp; scores partiels</span>
-          </div>
-          <div class="stat-card">
-            <span class="stat-label">Mode de notation actif</span>
-            <select id="dashboardGradingSelect" class="select-control" style="width:100%; margin:6px 0;" onchange="changeGradingMode(this.value)">
+    <!-- Modules (Lessons + QCM) -->
+    <section id="view-lessons" class="view">
+      <div id="fourthYearModulesBar" class="modules-bar"></div>
+
+      <div class="module-switch">
+        <button type="button" id="btnModuleLessons" class="btn-primary-sm" onclick="switchModuleSection('lessons')">
+          Résumés
+        </button>
+        <button type="button" id="btnModuleQcm" class="btn-outline-sm" onclick="switchModuleSection('qcm')">
+          QCM
+        </button>
+      </div>
+
+      <div id="moduleLessonsContainer" class="lessons-layout">
+        <aside id="lessonsCatalog" class="lessons-catalog"></aside>
+        <article id="lessonReader" class="lesson-reader"></article>
+      </div>
+
+      <section id="view-qcm" class="qcm-section">
+        <div class="qcm-toolbar">
+          <h2 id="moduleQcmTitle">Banque QCM</h2>
+          <div class="qcm-controls">
+            <select id="examSelect" onchange="selectExam(this.value)"></select>
+            <select id="gradingModeSelect" onchange="changeGradingMode(this.value)">
               <option value="improved">Partiel amélioré</option>
               <option value="simple">Partiel simple</option>
               <option value="strict">Tout ou rien</option>
             </select>
-            <span class="stat-hint" id="dashGradingHint">Pénalité équilibrée sans 0 brutal</span>
+            <select onchange="setQuestionFilter(this.value)">
+              <option value="all">Toutes</option>
+              <option value="unanswered">Non répondues</option>
+              <option value="wrong">À corriger</option>
+            </select>
+            <span id="qcmProgressPill" class="badge">Répondu : 0 / 0</span>
+            <span id="qcmLiveScorePill" class="badge">Score : 0 / 0</span>
+          </div>
+          <div class="qcm-actions">
+            <button type="button" class="btn-primary-sm" onclick="gradeCurrentExam()">Corriger la série</button>
+            <button type="button" class="btn-outline-sm" onclick="resetCurrentExam()">Réinitialiser</button>
           </div>
         </div>
 
-        <div class="section-split">
-          <div class="panel-card">
-            <div class="panel-header">
-              <h2>Modules 4ème Année</h2>
-              <button class="link-btn" onclick="openModule('Cardio', 'lessons')">Ouvrir →</button>
-            </div>
-            <div id="dashLessonsList" class="mini-list"></div>
-          </div>
-
-          <div class="panel-card">
-            <div class="panel-header">
-              <h2>QCM par Module</h2>
-              <button class="link-btn" onclick="openModule('Cardio', 'qcm')">Ouvrir →</button>
-            </div>
-            <div id="dashExamsList" class="mini-list"></div>
-          </div>
+        <div id="finalScoreCard" class="score-card" style="display: none;">
+          <strong id="finalScoreValue">0 / 20</strong>
+          <span id="finalScoreDesc"></span>
         </div>
+
+        <div id="questionsList" class="questions-list"></div>
       </section>
+    </section>
 
-      <!-- VIEW 2: MODULES (RÉSUMÉS + QCM DU MODULE) -->
-      <section id="view-lessons" class="view">
-        <div class="view-header">
-          <div>
-            <h1>Modules — 4ème Année Médecine</h1>
-            <p>اختر الموديل ثم بدّل بين <strong>الملخصات</strong> و<strong>بنك الأسئلة QCM</strong> الخاص به.</p>
-          </div>
-          <div class="filter-pills" id="lessonModuleFilters"></div>
-        </div>
-
-        <!-- شريط اختيار الموديلات الستة -->
-        <div class="module-picker-bar" id="fourthYearModulesBar"></div>
-
-        <!-- التبديل داخل الموديل المختار -->
-        <div class="module-tabs-bar">
-          <button type="button" class="btn-primary-sm" id="btnModuleLessons" onclick="switchModuleSection('lessons')">📚 Résumés</button>
-          <button type="button" class="btn-outline-sm" id="btnModuleQcm" onclick="switchModuleSection('qcm')">📝 Banque QCM</button>
-        </div>
-
-        <div class="toolbar-row">
-          <input type="search" class="search-input" placeholder="Rechercher un cours ou un mot-clé..." oninput="setSearchQuery(this.value)" />
-        </div>
-
-        <div class="lessons-layout" id="moduleLessonsContainer">
-          <aside class="lessons-sidebar" id="lessonsCatalog"></aside>
-          <article class="lesson-reader-card" id="lessonReader"></article>
-        </div>
-
-        <!-- VIEW 3: QCM & PAST EXAMS (مدمجة داخل الموديل) -->
-        <section id="view-qcm" class="view" style="display: none;">
-          <div class="view-header">
-            <div>
-              <h2 id="moduleQcmTitle">Banque QCM du module</h2>
-              <p>Choisis une série ou un examen précédent, ajuste le mode de correction et corrige.</p>
-            </div>
-          </div>
-
-          <div class="exam-selector-bar">
-            <div class="exam-picker-group">
-              <label for="examSelect">Série / Examen :</label>
-              <select id="examSelect" class="select-control" onchange="selectExam(this.value)"></select>
-            </div>
-
-            <div class="exam-picker-group">
-              <label for="gradingModeSelect">Correction :</label>
-              <select id="gradingModeSelect" class="select-control" onchange="changeGradingMode(this.value)">
-                <option value="improved" selected>Partiel amélioré</option>
-                <option value="simple">Partiel simple</option>
-                <option value="strict">Tout ou rien</option>
-              </select>
-            </div>
-
-            <div class="exam-picker-group">
-              <label for="qFilterSelect">Affichage :</label>
-              <select id="qFilterSelect" class="select-control" onchange="setQuestionFilter(this.value)">
-                <option value="all">Toutes les questions</option>
-                <option value="unanswered">Non répondues</option>
-                <option value="wrong">Incomplètes / Fausses</option>
-              </select>
-            </div>
-          </div>
-
-          <div class="exam-metrics-bar">
-            <div class="metric-pill" id="qcmProgressPill">Répondu : 0 / 0</div>
-            <div class="metric-pill accent" id="qcmLiveScorePill">Score : 0.00 / 0 (0.00 / 20)</div>
-            <div class="metric-actions">
-              <button class="btn-outline-sm" onclick="resetCurrentExam()">Réinitialiser la série</button>
-              <button class="btn-primary-sm" onclick="gradeCurrentExam()">Corriger la série</button>
-            </div>
-          </div>
-
-          <div class="final-score-card" id="finalScoreCard" style="display:none;">
-            <div class="final-score-number" id="finalScoreValue">0.00 / 20</div>
-            <div class="final-score-desc" id="finalScoreDesc"></div>
-          </div>
-
-          <div class="toolbar-row">
-            <input type="search" class="search-input" placeholder="Filtrer les questions par mot-clé..." oninput="setSearchQuery(this.value)" />
-          </div>
-
-          <div id="questionsList" class="questions-list"></div>
-        </section>
-      </section>
-
-      <!-- VIEW 4: REVIEW MISTAKES / RÉVISION ERREURS -->
-      <section id="view-review" class="view">
-        <div class="view-header">
-          <div>
-            <h1>Espace Révision des Erreurs</h1>
-            <p>Retrouve ici les questions où tu as perdu des points (faux ou score partiel) pour consolider tes acquis avant l'examen.</p>
-          </div>
-          <button class="btn-outline-sm" onclick="clearSavedMistakes()">Vider la liste de révision</button>
-        </div>
-        <div id="reviewList" class="questions-list"></div>
-      </section>
-    </main>
-
-    <!-- Quick Help Modal -->
-    <div class="modal-backdrop" id="helpModal" onclick="closeQuickHelp(event)">
-      <div class="modal-card" onclick="event.stopPropagation()">
-        <div class="modal-header">
-          <h3>Guide — Moon Q</h3>
-          <button class="icon-btn" onclick="closeQuickHelp()">✕</button>
-        </div>
-        <div class="modal-body">
-          <p>Plateforme de révision dédiée aux modules de 4ème année médecine :</p>
-          <ul>
-            <li><strong>Résumés :</strong> fiches synthétiques et points clés par module.</li>
-            <li><strong>Banque QCM :</strong> séries d'entraînement avec correction détaillée.</li>
-            <li><strong>Révision Erreurs :</strong> sauvegarde automatique des questions à retravailler.</li>
-          </ul>
-        </div>
+    <!-- Review -->
+    <section id="view-review" class="view">
+      <div class="review-header">
+        <h2>Questions à revoir</h2>
+        <button type="button" class="btn-outline-sm" onclick="clearSavedMistakes()">Tout effacer</button>
       </div>
+      <div id="reviewList" class="questions-list"></div>
+    </section>
+
+    <!-- Simulation -->
+    <section id="view-simulation" class="view">
+      <div id="simulationContainer"></div>
+    </section>
+  </main>
+
+  <!-- Help Modal -->
+  <div id="helpModal" class="modal-backdrop" onclick="closeQuickHelp(event)">
+    <div class="modal-card" onclick="event.stopPropagation()">
+      <h3>Aide rapide — Moon Q</h3>
+      <p>Navigue entre les modules, corrige tes séries QCM, revois tes erreurs dans <strong>Review</strong> et utilise <strong>Simulation</strong> dans la fenêtre pré-examen.</p>
+      <button type="button" class="btn-primary-sm" onclick="closeQuickHelp()">Fermer</button>
     </div>
   </div>
 
-  <!-- Load Data Files First, Then Application Logic -->
-  <script src="js/data/lessons.js"></script>
-  <script src="js/data/exams.js"></script>
+  <!-- Scripts (ordre important : app.js puis les datasets) -->
   <script src="js/app.js"></script>
-  <script type="module" src="js/auth.js"></script>
-
-  <script>
-    window.CURRENT_MODULE_SECTION = "lessons";
-
-    function openModule(moduleName, section = window.CURRENT_MODULE_SECTION) {
-      if (typeof state !== "undefined") state.selectedModule = moduleName;
-      if (typeof navigateTo === "function") navigateTo("lessons");
-      if (typeof renderModuleChips === "function") renderModuleChips();
-      switchModuleSection(section);
-    }
-
-    function switchModuleSection(section) {
-      window.CURRENT_MODULE_SECTION = section;
-      const lessonsBox = document.getElementById("moduleLessonsContainer");
-      const qcmBox = document.getElementById("view-qcm");
-      const btnLessons = document.getElementById("btnModuleLessons");
-      const btnQcm = document.getElementById("btnModuleQcm");
-      const titleEl = document.getElementById("moduleQcmTitle");
-      const modName = (typeof state !== "undefined" && state.selectedModule) || "Cardio";
-
-      if (section === "qcm") {
-        if (lessonsBox) lessonsBox.style.setProperty("display", "none", "important");
-        if (qcmBox) {
-          qcmBox.classList.add("active");
-          qcmBox.style.setProperty("display", "block", "important");
-        }
-        btnQcm?.classList.replace("btn-outline-sm", "btn-primary-sm");
-        btnLessons?.classList.replace("btn-primary-sm", "btn-outline-sm");
-        if (titleEl) titleEl.
+  <script src="js/data-pneumo.js"></script>
+</body>
+</html>
