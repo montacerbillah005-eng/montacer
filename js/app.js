@@ -43,6 +43,36 @@ function getExamsData() {
   return [];
 }
 
+function normalizeModuleName(mod) {
+  const s = String(mod || "").toLowerCase().trim();
+  if (!s) return "Cardio";
+  if (s.includes("cardio")) return "Cardio";
+  if (s.includes("pneumo") || s.includes("respir")) return "Pneumo";
+  if (s.includes("infect")) return "Infectieux";
+  if (s.includes("neuro")) return "Neuro";
+  if (s.includes("hémato") || s.includes("hemato") || s.includes("onco")) return "Hémato";
+  if (s.includes("gastro") || s.includes("hépato") || s.includes("hepato")) return "Gastro";
+  return String(mod).trim();
+}
+
+function getLessonTitle(lesson, index = 0) {
+  if (!lesson || typeof lesson !== "object") return `Cours ${index + 1}`;
+  return (
+    lesson.title ||
+    lesson.name ||
+    lesson.nom ||
+    lesson.titre ||
+    lesson.label ||
+    lesson.heading ||
+    `Cours ${index + 1}`
+  );
+}
+
+function getLessonId(lesson, index = 0) {
+  if (!lesson || typeof lesson !== "object") return index;
+  return lesson.id ?? lesson.slug ?? lesson.key ?? index;
+}
+
 function loadSavedState() {
   const fallback = {
     currentView: "dashboard",
@@ -64,6 +94,7 @@ function loadSavedState() {
     return {
       ...fallback,
       ...parsed,
+      selectedModule: normalizeModuleName(parsed.selectedModule || fallback.selectedModule),
       answers: parsed.answers && typeof parsed.answers === "object" ? parsed.answers : {},
       mistakes: parsed.mistakes && typeof parsed.mistakes === "object" ? parsed.mistakes : {}
     };
@@ -142,9 +173,8 @@ function navigateTo(viewName) {
 }
 
 function openModule(moduleName, section = "lessons") {
-  if (moduleName && MODULES_4TH_YEAR.includes(moduleName)) {
-    state.selectedModule = moduleName;
-  }
+  const normalized = normalizeModuleName(moduleName);
+  state.selectedModule = MODULES_4TH_YEAR.includes(normalized) ? normalized : "Cardio";
   state.section = section === "qcm" ? "qcm" : "lessons";
   state.selectedLessonId = null;
   state.selectedExamId = null;
@@ -254,7 +284,7 @@ function renderDashboard() {
   const dashLessons = document.getElementById("dashLessonsList");
   if (dashLessons) {
     dashLessons.innerHTML = MODULES_4TH_YEAR.map((mod) => {
-      const count = lessons.filter((l) => (l.module || "").toLowerCase() === mod.toLowerCase()).length;
+      const count = lessons.filter((l) => normalizeModuleName(l.module || l.category || l.moduleName) === mod).length;
       return `
         <button type="button" class="mini-item" onclick="openModule('${mod}', 'lessons')">
           <strong>${mod}</strong>
@@ -267,7 +297,7 @@ function renderDashboard() {
   const dashExams = document.getElementById("dashExamsList");
   if (dashExams) {
     dashExams.innerHTML = MODULES_4TH_YEAR.map((mod) => {
-      const modExams = exams.filter((e) => (e.module || "").toLowerCase() === mod.toLowerCase());
+      const modExams = exams.filter((e) => normalizeModuleName(e.module || e.category || e.moduleName) === mod);
       const qCount = modExams.reduce((s, e) => s + (Array.isArray(e.questions) ? e.questions.length : 0), 0);
       return `
         <button type="button" class="mini-item" onclick="openModule('${mod}', 'qcm')">
@@ -290,10 +320,20 @@ function renderLessonsView() {
   const mod = state.selectedModule || "Cardio";
   const q = state.searchQuery || "";
   const allLessons = getLessonsData();
-  const filtered = allLessons.filter((l) => {
-    const matchMod = !l.module || l.module.toLowerCase() === mod.toLowerCase();
-    const hay = `${l.title || ""} ${l.summary || ""} ${l.content || ""}`.toLowerCase();
-    return matchMod && (!q || hay.includes(q));
+
+  const moduleFiltered = allLessons.filter((l, i) => {
+    const rawMod = l?.module ?? l?.category ?? l?.moduleName ?? l?.moduleId;
+    if (!rawMod) return true;
+    return normalizeModuleName(rawMod) === mod;
+  });
+
+  const pool = moduleFiltered.length ? moduleFiltered : allLessons;
+
+  const filtered = pool.filter((l, i) => {
+    if (!q) return true;
+    const title = getLessonTitle(l, i);
+    const hay = `${title} ${l?.summary || ""} ${l?.content || ""} ${l?.body || ""}`.toLowerCase();
+    return hay.includes(q);
   });
 
   if (!filtered.length) {
@@ -302,27 +342,35 @@ function renderLessonsView() {
     return;
   }
 
-  const current = filtered.find((l) => l.id === state.selectedLessonId) || filtered[0];
-  state.selectedLessonId = current.id;
+  const current =
+    filtered.find((l, i) => String(getLessonId(l, i)) === String(state.selectedLessonId)) || filtered[0];
+  state.selectedLessonId = getLessonId(current, 0);
 
   catalogEl.innerHTML = filtered
-    .map((l) => {
-      const active = l.id === current.id ? "active" : "";
+    .map((l, i) => {
+      const id = getLessonId(l, i);
+      const title = getLessonTitle(l, i);
+      const itemMod = normalizeModuleName(l?.module ?? l?.category ?? l?.moduleName ?? mod);
+      const active = String(id) === String(state.selectedLessonId) ? "active" : "";
       return `
-        <button type="button" class="lesson-item ${active}" onclick="selectLesson('${l.id}')">
-          <strong>${l.title || "Cours"}</strong>
-          <small>${l.module || mod}</small>
+        <button type="button" class="lesson-item ${active}" onclick="selectLesson('${String(id).replace(/'/g, "\\'")}')">
+          <strong>${title}</strong>
+          <small>${itemMod}</small>
         </button>
       `;
     })
     .join("");
 
+  const currentTitle = getLessonTitle(current, 0);
+  const currentMod = normalizeModuleName(current?.module ?? current?.category ?? current?.moduleName ?? mod);
+  const currentBody = current?.content || current?.body || current?.summary || "<p>Contenu en préparation.</p>";
+
   readerEl.innerHTML = `
     <div class="lesson-header">
-      <span class="badge">${current.module || mod}</span>
-      <h2>${current.title || "Résumé"}</h2>
+      <span class="badge">${currentMod}</span>
+      <h2>${currentTitle}</h2>
     </div>
-    <div class="lesson-body">${current.content || current.summary || "<p>Contenu en préparation.</p>"}</div>
+    <div class="lesson-body">${currentBody}</div>
   `;
 }
 
@@ -356,15 +404,14 @@ function scoreQuestion(question, chosenIds) {
   if (state.gradingMode === "simple") {
     return Math.max(0, (hits - wrong) / correctSet.size);
   }
-  // improved
   const raw = (hits - wrong * 0.5) / correctSet.size;
   return Math.max(0, Math.min(1, raw));
 }
 
 function getModuleExams() {
-  const mod = (state.selectedModule || "Cardio").toLowerCase();
+  const mod = state.selectedModule || "Cardio";
   const exams = getExamsData();
-  const matching = exams.filter((e) => (e.module || "").toLowerCase() === mod);
+  const matching = exams.filter((e) => normalizeModuleName(e.module || e.category || e.moduleName) === mod);
   return matching.length ? matching : exams;
 }
 
@@ -420,7 +467,7 @@ function gradeCurrentExam() {
       state.mistakes[key] = {
         examId: exam.id,
         examTitle: exam.title || exam.id,
-        module: exam.module || state.selectedModule,
+        module: normalizeModuleName(exam.module || state.selectedModule),
         question: q,
         chosen,
         score: pts
@@ -558,7 +605,7 @@ function renderReviewView() {
       return `
         <article class="question-card">
           <div class="question-header">
-            <span class="badge">${item.module || "Module"}</span>
+            <span class="badge">${normalizeModuleName(item.module || "Module")}</span>
             <strong>R${idx + 1}.</strong> ${q.text || ""}
           </div>
           <div class="options-list">${optsHtml}</div>
