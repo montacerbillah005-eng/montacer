@@ -1,58 +1,183 @@
 window.MOON_Q_DATA = window.MOON_Q_DATA || {};
 
-window.MOON_Q_DATA.lessons = [
-  {
-    id: "cardio-intro",
-    module: "Cardio",
-    title: "Cardiologie — Résumés (À venir)",
-    subtitle: "السنة الرابعة طب",
-    keyPoints: ["سيتم إضافة ملخصات دروس الكارديو هنا قريباً."],
-    pitfalls: ["أضف أفخاخ الامتحان الشائعة لاحقاً."],
-    content: "<p>هذا مكان مخصص لملخصات دروس <strong>Cardio</strong>.</p>"
-  },
-  {
-    id: "pneumo-intro",
-    module: "Pneumo",
-    title: "Pneumologie — Résumés (À venir)",
-    subtitle: "السنة الرابعة طب",
-    keyPoints: ["سيتم إضافة ملخصات دروس البنومو هنا قريباً."],
-    pitfalls: ["أضف أفخاخ الامتحان الشائعة لاحقاً."],
-    content: "<p>هذا مكان مخصص لملخصات دروس <strong>Pneumo</strong>.</p>"
-  },
-  {
-    id: "infectieux-intro",
-    module: "Infectieux",
-    title: "Maladies Infectieuses — Résumés (À venir)",
-    subtitle: "السنة الرابعة طب",
-    keyPoints: ["سيتم إضافة ملخصات دروس الأنفكسيو هنا قريباً."],
-    pitfalls: ["أضف أفخاخ الامتحان الشائعة لاحقاً."],
-    content: "<p>هذا مكان مخصص لملخصات دروس <strong>Infectieux</strong>.</p>"
-  },
-  {
-    id: "neuro-intro",
-    module: "Neuro",
-    title: "Neurologie — Résumés (À venir)",
-    subtitle: "السنة الرابعة طب",
-    keyPoints: ["سيتم إضافة ملخصات دروس النيرو هنا قريباً."],
-    pitfalls: ["أضف أفخاخ الامتحان الشائعة لاحقاً."],
-    content: "<p>هذا مكان مخصص لملخصات دروس <strong>Neuro</strong>.</p>"
-  },
-  {
-    id: "hemato-intro",
-    module: "Hémato",
-    title: "Hématologie — Résumés (À venir)",
-    subtitle: "السنة الرابعة طب",
-    keyPoints: ["سيتم إضافة ملخصات دروس الهيماتو هنا قريباً."],
-    pitfalls: ["أضف أفخاخ الامتحان الشائعة لاحقاً."],
-    content: "<p>هذا مكان مخصص لملخصات دروس <strong>Hémato</strong>.</p>"
-  },
-  {
-    id: "gastro-intro",
-    module: "Gastro",
-    title: "Gastro-entérologie — Résumés (À venir)",
-    subtitle: "السنة الرابعة طب",
-    keyPoints: ["سيتم إضافة ملخصات دروس القاسترو هنا قريباً."],
-    pitfalls: ["أضف أفخاخ الامتحان الشائعة لاحقاً."],
-    content: "<p>هذا مكان مخصص لملخصات دروس <strong>Gastro</strong>.</p>"
-  }
-];
+const MODULES_COURSES = {
+  Cardio: [
+    "ECG",
+    "Thérapeutique de SRAA",
+    "Thérapeutique Anti-ischémique",
+    "Thérapeutique Anti-thrombotique",
+    "Trouble de la conduction",
+    "Trouble de l'excitabilité supra-ventriculaire",
+    "Trouble de l'excitabilité ventriculaire",
+    "HTAP",
+    "Evaluation RCV",
+    "SCC",
+    "SCA ST-",
+    "SCA ST +",
+    "Valvulopathies Mitrale",
+    "Insuffisance Cardiaque: Diagnostic et Traitement",
+    "Cardiopathie et grossesse",
+    "Syndrome Péricardique",
+    "Pathologie de l'aorte",
+    "Valvulopathie aortique",
+    "Cardiopathie congénitale",
+    "Endocardite infectieuse",
+    "MTEV",
+    "Surveillance des porteurs des prothèses Valvulaires",
+    "AOMI et ischémie aigue de membre",
+    "HTA; Diagnostic et traitement et urgence hypertensive"
+  ],
+  Infectieux: [
+    "Bactériémie à BGN",
+    "Choc septique",
+    "Le choléra",
+    "Méningite et Méningoencéphalite",
+    "DEVANT UNE MORSURE D'ANIMAL+ RAGE",
+    "Infections à staph",
+    "Fièvre typhoïde",
+    "dermo-hypodermites",
+    "MNI",
+    "VIH",
+    "infections strept et post-strepto",
+    "FBM/tétanos",
+    "Paludisme",
+    "Brucellose",
+    "Infections nosocomiale",
+    "diarrhée aiguë et TIAC",
+    "Toxoplasmose",
+    "Diphtérie",
+    "Rubéole",
+    "Zona",
+    "Leptospirose",
+    "Amoebose"
+  ],
+  "Hémato": [
+    "Hémogramme normale et pathologique",
+    "anémie hémolytique",
+    "anémie carentielles",
+    "physiologie de l'hémostase",
+    "Cytopénie, Aplasie médullaire",
+    "purpura thrombopénique immunologique",
+    "hémophilie et autres coagulopathie congénitale",
+    "coagulopathie acquis",
+    "Épidémiologie, charge liée aux cancers, cancérogenèse et facteurs de risque",
+    "Groupe sanguin et transfusion",
+    "prévention et dépistage du cancer",
+    "Les échelles d’évaluation et classification en Cancérologie",
+    "leucémie aiguë",
+    "Myélome et maladie de Waldenstrom",
+    "Leucémie chronique",
+    "Principes diagnostiques et bilan pré-thérapeutiques en oncologie",
+    "Lymphome",
+    "Principes thérapeutique et parcours de soins oncologie",
+    "Thérapeutique cellulaire"
+  ],
+  Gastro: [
+    "lithiase biliaire et ses complications",
+    "cancer de pancréas",
+    "La maladie ulcéreuse gastroduodénale",
+    "les gastrites",
+    "les hépatite virales",
+    "syndrome occlusif",
+    "Tumeurs de colon et rectum, l'anus",
+    "Cirrhose",
+    "pancréatite aiguë",
+    "colopathie fonctionnelles",
+    "l'hernie de la paroi abdominale",
+    "pathologie anal non tumorale",
+    "Diarrhées chroniques et maladie coeliaque",
+    "RCUH",
+    "Maladie de Crohn",
+    "cancer de l'œsophage",
+    "cancer des voies biliaires extra hepatiques",
+    "ischémie intestinale",
+    "œsophagite caustiques et peptique",
+    "l'appendicite aiguë",
+    "traumatisme abdominale",
+    "polypes et polyposes",
+    "péritonite",
+    "cancer de l'estomac",
+    "Tumeurs bénignes du foie",
+    "dyspepsie fonctionnelle",
+    "tuberculose intestinale",
+    "HTP",
+    "RGO + hernie hiatale",
+    "hernie diaphragmatique",
+    "kystes hydatique du foie",
+    "cancer primitif et secondaires de foie",
+    "foie et médicaments"
+  ],
+  Pneumo: [
+    "PIT / Tuberculoses Extra-Pulmonaires",
+    "Abcès du poumon",
+    "Tuberculose Pulmonaire",
+    "IRA / Pneumonies",
+    "Infections respiratoires aiguës émergentes et prévalentes : Grippes et Covid-19",
+    "Diagnostic des Pleurésies",
+    "DDB",
+    "BPCO",
+    "Pollution / Tabac et tabagisme",
+    "Kyste hydatique",
+    "Cancer bronchique primitif",
+    "Pneumopathies infiltratives et sarcoïdose",
+    "Pneumothorax",
+    "Embolie Pulmonaire + HTP",
+    "Tumeurs du médiastin",
+    "Sémiologie radiologique pulmonaire : le syndrome parenchymateux",
+    "Le syndrome pleural",
+    "Les gestes pleuraux",
+    "BPCO : broncho-pneumopathie chronique obstructive",
+    "Infection pleurale",
+    "Asthme de l'adulte",
+    "Emphysème pulmonaire"
+  ],
+  Neuro: [
+    "Céphalées et migraines",
+    "Ataxies",
+    "Infections et parasitoses du SNC",
+    "Accidents vasculaires cérébraux",
+    "Hypertension intracrânienne",
+    "Traumatisme crânio-encéphalique",
+    "Sclérose latérale amyotrophique",
+    "Épilepsies",
+    "Compressions médullaires lentes",
+    "Hydrocéphalies",
+    "Hémorragies sous-arachnoïdiennes",
+    "Encéphalites",
+    "Sclérose en plaques",
+    "Tumeurs cérébrales",
+    "Malformations occipito-vertébrales",
+    "Craniosténose",
+    "Myasthénie",
+    "Maladie de Parkinson",
+    "Démences",
+    "Dystrophies musculaires progressives",
+    "Myopathies inflammatoires",
+    "PRNA : Guillain-Barré",
+    "Les comas non traumatiques",
+    "Le scanner cérébral (TDM)",
+    "Troubles de la coordination et de l'équilibre"
+  ]
+};
+
+const allLessons = [];
+Object.entries(MODULES_COURSES).forEach(([moduleName, courses]) => {
+  courses.forEach((title, idx) => {
+    const num = idx + 1;
+    const slug = moduleName.toLowerCase().replace(/[^a-z0-9]/g, "");
+    allLessons.push({
+      id: `${slug}-c${num}`,
+      module: moduleName,
+      title: `Cours ${num} : ${title}`,
+      subtitle: `4ème année • ${moduleName}`,
+      readTime: "Résumé à compléter",
+      keyPoints: [
+        "نقطة أساسية 1 (أضفها لاحقاً)",
+        "نقطة أساسية 2 (أضفها لاحقاً)"
+      ],
+      summary: `<p>مكان مخصص لملخص <strong>Cours ${num} : ${title}</strong>.</p>`
+    });
+  });
+});
+
+window.MOON_Q_DATA.lessons = allLessons;
