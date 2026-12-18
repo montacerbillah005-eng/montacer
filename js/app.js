@@ -667,6 +667,7 @@ document.addEventListener("DOMContentLoaded", () => {
   renderDashboard();
   navigateTo(state.currentView || "dashboard");
 });
+
 window.getLessonsData = function () {
   const keys = Object.keys(window).filter((k) => /lesson|course|resume|data/i.test(k));
   for (const k of keys) {
