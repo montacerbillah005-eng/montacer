@@ -31,18 +31,6 @@ const STORAGE_KEYS = {
   theme: "moonq_theme_v1"
 };
 
-function getLessonsData() {
-  if (Array.isArray(window.LESSONS_DATA)) return window.LESSONS_DATA;
-  if (typeof LESSONS_DATA !== "undefined" && Array.isArray(LESSONS_DATA)) return LESSONS_DATA;
-  return [];
-}
-
-function getExamsData() {
-  if (Array.isArray(window.EXAMS_DATA)) return window.EXAMS_DATA;
-  if (typeof EXAMS_DATA !== "undefined" && Array.isArray(EXAMS_DATA)) return EXAMS_DATA;
-  return [];
-}
-
 function normalizeModuleName(mod) {
   const s = String(mod || "").toLowerCase().trim();
   if (!s) return "Cardio";
@@ -71,6 +59,128 @@ function getLessonTitle(lesson, index = 0) {
 function getLessonId(lesson, index = 0) {
   if (!lesson || typeof lesson !== "object") return index;
   return lesson.id ?? lesson.slug ?? lesson.key ?? index;
+}
+
+function isLessonObject(item) {
+  if (!item || typeof item !== "object" || Array.isArray(item)) return false;
+  if (Array.isArray(item.questions) || Array.isArray(item.options)) return false;
+  return (
+    "content" in item ||
+    "body" in item ||
+    "summary" in item ||
+    "resume" in item ||
+    "résumé" in item ||
+    "title" in item ||
+    "titre" in item ||
+    "name" in item
+  );
+}
+
+function getLessonsData() {
+  const direct = [
+    window.LESSONS_DATA,
+    window.LESSONS,
+    window.lessonsData,
+    window.COURSES_DATA,
+    window.RESUMES_DATA,
+    typeof LESSONS_DATA !== "undefined" ? LESSONS_DATA : null,
+    typeof LESSONS !== "undefined" ? LESSONS : null
+  ];
+
+  for (const src of direct) {
+    if (Array.isArray(src) && src.length) return src;
+  }
+
+  const collected = [];
+  const seen = new Set();
+
+  function walk(val, depth = 0) {
+    if (!val || depth > 3 || typeof val !== "object" || seen.has(val)) return;
+    seen.add(val);
+
+    if (Array.isArray(val)) {
+      for (const item of val) {
+        if (isLessonObject(item)) collected.push(item);
+      }
+      return;
+    }
+
+    for (const [key, child] of Object.entries(val)) {
+      if (depth === 0 || /lesson|course|resume|résumé|module|chapter|cours|data/i.test(key)) {
+        walk(child, depth + 1);
+      }
+    }
+  }
+
+  const candidateKeys = Object.keys(window).filter((k) =>
+    /lesson|course|resume|data|exam|qcm|mod|moonq|store|app|db|content/i.test(k)
+  );
+  for (const key of candidateKeys) {
+    walk(window[key], 1);
+  }
+
+  const unique = [];
+  const ids = new Set();
+  for (const item of collected) {
+    const sig =
+      item.id ??
+      item.slug ??
+      item.title ??
+      item.titre ??
+      item.name ??
+      JSON.stringify(item).slice(0, 80);
+    if (!ids.has(sig)) {
+      ids.add(sig);
+      unique.push(item);
+    }
+  }
+  return unique;
+}
+
+function getExamsData() {
+  const direct = [
+    window.EXAMS_DATA,
+    window.EXAMS,
+    window.examsData,
+    window.QCM_DATA,
+    typeof EXAMS_DATA !== "undefined" ? EXAMS_DATA : null
+  ];
+
+  for (const src of direct) {
+    if (Array.isArray(src) && src.length) return src;
+  }
+
+  const collected = [];
+  const seen = new Set();
+
+  function walk(val, depth = 0) {
+    if (!val || depth > 3 || typeof val !== "object" || seen.has(val)) return;
+    seen.add(val);
+
+    if (Array.isArray(val)) {
+      for (const item of val) {
+        if (item && typeof item === "object" && Array.isArray(item.questions)) {
+          collected.push(item);
+        }
+      }
+      return;
+    }
+
+    for (const [key, child] of Object.entries(val)) {
+      if (depth === 0 || /exam|qcm|quiz|serie|série|data/i.test(key)) {
+        walk(child, depth + 1);
+      }
+    }
+  }
+
+  const candidateKeys = Object.keys(window).filter((k) =>
+    /exam|qcm|quiz|data|moonq|store|app|db/i.test(k)
+  );
+  for (const key of candidateKeys) {
+    walk(window[key], 1);
+  }
+
+  return collected;
 }
 
 function loadSavedState() {
@@ -284,7 +394,9 @@ function renderDashboard() {
   const dashLessons = document.getElementById("dashLessonsList");
   if (dashLessons) {
     dashLessons.innerHTML = MODULES_4TH_YEAR.map((mod) => {
-      const count = lessons.filter((l) => normalizeModuleName(l.module || l.category || l.moduleName) === mod).length;
+      const count = lessons.filter(
+        (l) => normalizeModuleName(l?.module ?? l?.category ?? l?.moduleName ?? l?.moduleId) === mod
+      ).length;
       return `
         <button type="button" class="mini-item" onclick="openModule('${mod}', 'lessons')">
           <strong>${mod}</strong>
@@ -297,7 +409,9 @@ function renderDashboard() {
   const dashExams = document.getElementById("dashExamsList");
   if (dashExams) {
     dashExams.innerHTML = MODULES_4TH_YEAR.map((mod) => {
-      const modExams = exams.filter((e) => normalizeModuleName(e.module || e.category || e.moduleName) === mod);
+      const modExams = exams.filter(
+        (e) => normalizeModuleName(e?.module ?? e?.category ?? e?.moduleName ?? e?.moduleId) === mod
+      );
       const qCount = modExams.reduce((s, e) => s + (Array.isArray(e.questions) ? e.questions.length : 0), 0);
       return `
         <button type="button" class="mini-item" onclick="openModule('${mod}', 'qcm')">
@@ -321,7 +435,7 @@ function renderLessonsView() {
   const q = state.searchQuery || "";
   const allLessons = getLessonsData();
 
-  const moduleFiltered = allLessons.filter((l, i) => {
+  const moduleFiltered = allLessons.filter((l) => {
     const rawMod = l?.module ?? l?.category ?? l?.moduleName ?? l?.moduleId;
     if (!rawMod) return true;
     return normalizeModuleName(rawMod) === mod;
@@ -352,8 +466,9 @@ function renderLessonsView() {
       const title = getLessonTitle(l, i);
       const itemMod = normalizeModuleName(l?.module ?? l?.category ?? l?.moduleName ?? mod);
       const active = String(id) === String(state.selectedLessonId) ? "active" : "";
+      const safeId = String(id).replace(/'/g, "\\'");
       return `
-        <button type="button" class="lesson-item ${active}" onclick="selectLesson('${String(id).replace(/'/g, "\\'")}')">
+        <button type="button" class="lesson-item ${active}" onclick="selectLesson('${safeId}')">
           <strong>${title}</strong>
           <small>${itemMod}</small>
         </button>
@@ -411,7 +526,9 @@ function scoreQuestion(question, chosenIds) {
 function getModuleExams() {
   const mod = state.selectedModule || "Cardio";
   const exams = getExamsData();
-  const matching = exams.filter((e) => normalizeModuleName(e.module || e.category || e.moduleName) === mod);
+  const matching = exams.filter(
+    (e) => normalizeModuleName(e?.module ?? e?.category ?? e?.moduleName ?? e?.moduleId) === mod
+  );
   return matching.length ? matching : exams;
 }
 
@@ -634,6 +751,8 @@ function clearSavedMistakes() {
 /* --------------------------------------------------------------------------
    Global Exports & Boot
    -------------------------------------------------------------------------- */
+window.getLessonsData = getLessonsData;
+window.getExamsData = getExamsData;
 window.navigateTo = navigateTo;
 window.openModule = openModule;
 window.switchModuleSection = switchModuleSection;
@@ -649,13 +768,14 @@ window.setQuestionFilter = setQuestionFilter;
 window.toggleOption = toggleOption;
 window.resetCurrentExam = resetCurrentExam;
 window.gradeCurrentExam = gradeCurrentExam;
+window.selectLesson = selectLesson;
 window.removeMistake = removeMistake;
 window.clearSavedMistakes = clearSavedMistakes;
 window.toggleTheme = toggleTheme;
 window.openQuickHelp = openQuickHelp;
 window.closeQuickHelp = closeQuickHelp;
 
-document.addEventListener("DOMContentLoaded", () => {
+function bootApp() {
   try {
     const savedTheme = localStorage.getItem(STORAGE_KEYS.theme) || "light";
     applyTheme(savedTheme);
@@ -666,16 +786,18 @@ document.addEventListener("DOMContentLoaded", () => {
   renderModuleChips();
   renderDashboard();
   navigateTo(state.currentView || "dashboard");
-});
+}
 
-window.getLessonsData = function () {
-  const keys = Object.keys(window).filter((k) => /lesson|course|resume|data/i.test(k));
-  for (const k of keys) {
-    const val = window[k];
-    if (Array.isArray(val) && val.length && typeof val[0] === "object" && !val[0].questions) {
-      return val;
-    }
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", bootApp);
+} else {
+  bootApp();
+}
+
+window.addEventListener("load", () => {
+  renderDashboard();
+  if (state.currentView === "lessons") {
+    if (state.section === "qcm") renderQcmView();
+    else renderLessonsView();
   }
-  return [];
-};
-if (typeof renderLessonsView === "function") renderLessonsView();
+});
