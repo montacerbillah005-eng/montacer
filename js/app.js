@@ -89,6 +89,55 @@ function getCatData() {
   return Array.isArray(window.MOON_Q_DATA?.cat) ? window.MOON_Q_DATA.cat : [];
 }
 
+/**
+ * Normalise les QCM quel que soit le format :
+ * - Format plat (data-hemato-qcm.js) : { id, module, year, session, lesson, question, options, answers, multi }
+ * - Format série (ancien) : { id, module, year, title, questions: [...] }
+ */
+function getFlattenedQuestions(moduleFilter = null) {
+  const targetMod = moduleFilter ? normalizeModuleName(moduleFilter) : null;
+  const out = [];
+  const seen = new Set();
+
+  for (const item of getExamsData()) {
+    if (!item || typeof item !== "object") continue;
+    const itemMod = normalizeModuleName(item.module);
+    if (targetMod && itemMod !== targetMod) continue;
+
+    if (Array.isArray(item.questions)) {
+      item.questions.forEach((q, idx) => {
+        if (!q || typeof q !== "object") return;
+        const qId = q.id || `${item.id || "exam"}-q${idx + 1}`;
+        if (seen.has(qId)) return;
+        seen.add(qId);
+        out.push({
+          ...q,
+          id: qId,
+          module: itemMod,
+          year: q.year || item.year || "Autre",
+          session: q.session || item.session || item.title || "Série",
+          lesson: q.lesson || item.lesson || "Général",
+          multi: Boolean(q.multi || (Array.isArray(q.answers) && q.answers.length > 1))
+        });
+      });
+    } else if (item.question && item.options) {
+      const qId = item.id || `q-${out.length + 1}`;
+      if (seen.has(qId)) continue;
+      seen.add(qId);
+      out.push({
+        ...item,
+        id: qId,
+        module: itemMod,
+        year: item.year || "Autre",
+        session: item.session || "Série",
+        lesson: item.lesson || "Général",
+        multi: Boolean(item.multi || (Array.isArray(item.answers) && item.answers.length > 1))
+      });
+    }
+  }
+  return out;
+}
+
 function registerMoonQBatch(kind, items) {
   try {
     if (!Array.isArray(items) || !items.length) return;
@@ -127,7 +176,9 @@ function loadSavedState() {
     gradingMode: "improved",
     questionFilter: "all",
     yearFilter: "all",
+    lessonFilter: "all",
     searchQuery: "",
+    qcmCorrected: false,
     answers: {},
     mistakes: {}
   };
@@ -223,6 +274,9 @@ function openModule(moduleName, section = "lessons") {
   state.selectedModule = MODULES_4TH_YEAR.includes(mod) ? mod : "Cardio";
   state.section = ["qcm", "mindmaps", "cat"].includes(section) ? section : "lessons";
   state.selectedCatId = null;
+  state.yearFilter = "all";
+  state.lessonFilter = "all";
+  state.qcmCorrected = false;
   saveState();
   navigateTo("lessons");
 }
@@ -296,6 +350,9 @@ function changeGradingMode(mode) {
   state.gradingMode = mode;
   saveState();
   syncGradingControls();
+  if (state.currentView === "lessons" && state.section === "qcm") {
+    renderQcmView();
+  }
 }
 
 function syncGradingControls() {
@@ -310,13 +367,12 @@ function syncGradingControls() {
 
 function renderDashboard() {
   const lessons = getLessonsData();
-  const exams = getExamsData();
-  const totalQ = exams.reduce((s, e) => s + (Array.isArray(e.questions) ? e.questions.length : 0), 0);
+  const allQuestions = getFlattenedQuestions();
   const revCount = Object.keys(state.mistakes || {}).length;
 
   const setText = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = String(v); };
   setText("statLessonsCount", lessons.length);
-  setText("statExamsCount", totalQ);
+  setText("statExamsCount", allQuestions.length);
   setText("statReviewCount", revCount);
   setText("dashReviewCount", revCount);
   syncGradingControls();
@@ -332,7 +388,7 @@ function renderDashboard() {
   const de = document.getElementById("dashExamsList");
   if (de) {
     de.innerHTML = MODULES_4TH_YEAR.map((mod) => {
-      const c = exams.filter((e) => normalizeModuleName(e?.module) === mod).reduce((s, e) => s + (e.questions?.length || 0), 0);
+      const c = getFlattenedQuestions(mod).length;
       return `<button type="button" class="mini-item" onclick="openModule('${escapeJsArg(mod)}', 'qcm')"><strong>${escapeAttr(mod)}</strong><span>${c} QCM →</span></button>`;
     }).join("");
   }
@@ -353,14 +409,225 @@ function renderLessonsView() {
   readerEl.innerHTML = `<h2>${escapeAttr(list[0].title || "")}</h2><div>${list[0].content || ""}</div>`;
 }
 
+/* ==========================================================================
+   QCM BANK — Filtrage, Réponses, Correction, Score & Review
+   ========================================================================== */
+function scoreQuestion(userChoices, correctAnswers, mode = "improved") {
+  const chosen = Array.from(new Set(userChoices || [])).sort();
+  const correct = Array.from(new Set(correctAnswers || [])).sort();
+  if (!correct.length) return 0;
+  if (!chosen.length) return 0;
+
+  const isExact =
+    chosen.length === correct.length && chosen.every((v, i) => v === correct[i]);
+
+  if (mode === "strict") return isExact ? 1 : 0;
+
+  const goodPicked = chosen.filter((v) => correct.includes(v)).length;
+  const wrongPicked = chosen.filter((v) => !correct.includes(v)).length;
+
+  if (mode === "simple") {
+    const raw = (goodPicked - wrongPicked) / correct.length;
+    return Math.max(0, Math.min(1, raw));
+  }
+
+  // "improved" — pénalité équilibrée
+  if (isExact) return 1;
+  const penalty = wrongPicked * (0.5 / correct.length);
+  const raw = goodPicked / correct.length - penalty;
+  return Math.max(0, Math.min(1, raw));
+}
+
+function getFilteredQcmQuestions() {
+  const mod = normalizeModuleName(state.selectedModule);
+  let list = getFlattenedQuestions(mod);
+
+  if (state.yearFilter && state.yearFilter !== "all") {
+    list = list.filter((q) => q.year === state.yearFilter);
+  }
+  if (state.lessonFilter && state.lessonFilter !== "all") {
+    list = list.filter((q) => q.lesson === state.lessonFilter);
+  }
+  if (state.searchQuery) {
+    const s = state.searchQuery;
+    list = list.filter((q) => {
+      const opts = Object.values(q.options || {}).join(" ");
+      return `${q.question || ""} ${q.lesson || ""} ${q.year || ""} ${q.session || ""} ${opts}`
+        .toLowerCase()
+        .includes(s);
+    });
+  }
+  return list;
+}
+
+function setQcmYearFilter(year) {
+  state.yearFilter = year || "all";
+  saveState();
+  renderQcmView();
+}
+
+function setQcmLessonFilter(lesson) {
+  state.lessonFilter = lesson || "all";
+  saveState();
+  renderQcmView();
+}
+
+function setQcmFilter(filterVal) {
+  state.questionFilter = filterVal || "all";
+  saveState();
+  renderQcmView();
+}
+
+function toggleQcmOption(questionId, optionKey, isMulti) {
+  const current = Array.isArray(state.answers[questionId]) ? [...state.answers[questionId]] : [];
+  if (isMulti) {
+    const idx = current.indexOf(optionKey);
+    if (idx >= 0) current.splice(idx, 1);
+    else current.push(optionKey);
+    state.answers[questionId] = current;
+  } else {
+    state.answers[questionId] = [optionKey];
+  }
+  saveState();
+  renderQcmView();
+}
+
+function correctQcmSeries() {
+  const questions = getFilteredQcmQuestions();
+  state.qcmCorrected = true;
+
+  for (const q of questions) {
+    const userAns = state.answers[q.id] || [];
+    const sc = scoreQuestion(userAns, q.answers || [], state.gradingMode);
+    if (userAns.length > 0 && sc < 1) {
+      state.mistakes[q.id] = {
+        id: q.id,
+        module: q.module,
+        year: q.year,
+        session: q.session,
+        lesson: q.lesson,
+        question: q.question,
+        options: q.options,
+        answers: q.answers,
+        userAnswers: userAns
+      };
+    } else if (sc === 1 && state.mistakes[q.id]) {
+      delete state.mistakes[q.id];
+    }
+  }
+  saveState();
+  renderDashboard();
+  renderQcmView();
+}
+
+function resetQcmSeries() {
+  const questions = getFilteredQcmQuestions();
+  for (const q of questions) {
+    delete state.answers[q.id];
+  }
+  state.qcmCorrected = false;
+  saveState();
+  renderQcmView();
+}
+
 function renderQcmView() {
   const listEl = document.getElementById("questionsList");
   if (!listEl) return;
+
   const mod = normalizeModuleName(state.selectedModule);
-  const exams = getExamsData().filter((e) => normalizeModuleName(e?.module) === mod);
-  if (!exams.length) {
-    listEl.innerHTML = `<div class="empty-state"><h3>Aucune série QCM pour ${escapeAttr(mod)}</h3></div>`;
+  const allModQuestions = getFlattenedQuestions(mod);
+
+  // Peupler les listes déroulantes si présentes dans le HTML
+  const yearSelect = document.getElementById("yearFilterSelect");
+  if (yearSelect) {
+    const years = Array.from(new Set(allModQuestions.map((q) => q.year).filter(Boolean))).sort().reverse();
+    yearSelect.innerHTML =
+      `<option value="all" ${state.yearFilter === "all" ? "selected" : ""}>Toutes années</option>` +
+      years.map((y) => `<option value="${escapeAttr(y)}" ${state.yearFilter === y ? "selected" : ""}>${escapeAttr(y)}</option>`).join("");
+    yearSelect.onchange = (e) => setQcmYearFilter(e.target.value);
   }
+
+  const lessonSelect =
+    document.getElementById("examSelect") ||
+    document.getElementById("lessonFilterSelect");
+  if (lessonSelect) {
+    const lessons = Array.from(new Set(allModQuestions.map((q) => q.lesson).filter(Boolean)));
+    lessonSelect.innerHTML =
+      `<option value="all" ${state.lessonFilter === "all" ? "selected" : ""}>Tous les cours</option>` +
+      lessons.map((l) => `<option value="${escapeAttr(l)}" ${state.lessonFilter === l ? "selected" : ""}>${escapeAttr(l)}</option>`).join("");
+    lessonSelect.onchange = (e) => setQcmLessonFilter(e.target.value);
+  }
+
+  const questions = getFilteredQcmQuestions();
+  const answeredCount = questions.filter((q) => (state.answers[q.id] || []).length > 0).length;
+
+  let totalScore = 0;
+  if (state.qcmCorrected) {
+    totalScore = questions.reduce(
+      (sum, q) => sum + scoreQuestion(state.answers[q.id] || [], q.answers || [], state.gradingMode),
+      0
+    );
+  }
+
+  const setText = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = String(v); };
+  setText("answeredCount", answeredCount);
+  setText("totalQuestionsCount", questions.length);
+  setText("scoreDisplay", `${totalScore.toFixed(2).replace(/\.00$/, "")} / ${questions.length}`);
+
+  if (!questions.length) {
+    listEl.innerHTML = `<div class="empty-state"><h3>Aucune série QCM pour ${escapeAttr(mod)}</h3></div>`;
+    return;
+  }
+
+  listEl.innerHTML = questions
+    .map((q, idx) => {
+      const userAns = Array.isArray(state.answers[q.id]) ? state.answers[q.id] : [];
+      const correctAns = Array.isArray(q.answers) ? q.answers : [];
+      const sc = state.qcmCorrected ? scoreQuestion(userAns, correctAns, state.gradingMode) : null;
+
+      const optionsHtml = Object.entries(q.options || {})
+        .map(([key, text]) => {
+          const checked = userAns.includes(key);
+          const isCorrect = correctAns.includes(key);
+          let stateClass = "";
+          if (state.qcmCorrected) {
+            if (isCorrect) stateClass = "option-correct";
+            else if (checked && !isCorrect) stateClass = "option-wrong";
+          }
+          const inputType = q.multi ? "checkbox" : "radio";
+          return `
+            <label class="qcm-option ${checked ? "selected" : ""} ${stateClass}" style="display:flex;align-items:flex-start;gap:8px;padding:8px 10px;border:1px solid rgba(255,255,255,0.12);border-radius:8px;margin-top:6px;cursor:pointer;">
+              <input type="${inputType}" name="q-${escapeAttr(q.id)}" value="${escapeAttr(key)}" ${checked ? "checked" : ""} onchange="toggleQcmOption('${escapeJsArg(q.id)}','${escapeJsArg(key)}',${q.multi})" />
+              <span><strong>${escapeAttr(key)})</strong> ${escapeAttr(text)}</span>
+            </label>
+          `;
+        })
+        .join("");
+
+      const badge = state.qcmCorrected
+        ? `<span class="badge" style="margin-left:auto;">${sc.toFixed(2).replace(/\.00$/, "")} / 1</span>`
+        : "";
+
+      return `
+        <article class="qcm-card" style="padding:14px;border:1px solid rgba(255,255,255,0.12);border-radius:12px;margin-bottom:12px;">
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12px;opacity:0.85;margin-bottom:6px;">
+            <span><strong>Q${idx + 1}</strong></span>
+            <span>• ${escapeAttr(q.year)} ${escapeAttr(q.session || "")}</span>
+            <span>• ${escapeAttr(q.lesson || "")}</span>
+            ${q.multi ? `<span>• Choix multiples</span>` : ""}
+            ${badge}
+          </div>
+          <p style="margin:6px 0 8px 0;font-weight:600;">${escapeAttr(q.question)}</p>
+          <div class="qcm-options">${optionsHtml}</div>
+          ${
+            state.qcmCorrected
+              ? `<div style="margin-top:8px;font-size:13px;opacity:0.9;">Corrigé : <strong>${escapeAttr(correctAns.join(", "))}</strong></div>`
+              : ""
+          }
+        </article>
+      `;
+    })
+    .join("");
 }
 
 function renderMindMapsView() {
@@ -482,8 +749,24 @@ function renderCatView() {
 
 function renderReviewView() {
   const el = document.getElementById("reviewList");
-  if (el) el.innerHTML = `<div class="empty-state">Aucune question enregistrée pour le moment.</div>`;
+  if (!el) return;
+  const mistakes = Object.values(state.mistakes || {});
+  if (!mistakes.length) {
+    el.innerHTML = `<div class="empty-state">Aucune question enregistrée pour le moment.</div>`;
+    return;
+  }
+  el.innerHTML = mistakes
+    .map(
+      (m, i) => `
+      <article class="qcm-card" style="padding:14px;border:1px solid rgba(255,255,255,0.12);border-radius:12px;margin-bottom:10px;">
+        <div style="font-size:12px;opacity:0.8;margin-bottom:4px;">#${i + 1} • ${escapeAttr(m.module || "")} • ${escapeAttr(m.year || "")} • ${escapeAttr(m.lesson || "")}</div>
+        <p style="margin:6px 0;font-weight:600;">${escapeAttr(m.question || "")}</p>
+        <div style="font-size:13px;">Votre réponse : <strong>${escapeAttr((m.userAnswers || []).join(", ") || "—")}</strong> | Corrigé : <strong>${escapeAttr((m.answers || []).join(", "))}</strong></div>
+      </article>`
+    )
+    .join("");
 }
+
 function clearSavedMistakes() { state.mistakes = {}; saveState(); renderReviewView(); renderDashboard(); }
 function renderSimulationView() {
   const c = document.getElementById("simulationContainer");
@@ -502,6 +785,14 @@ window.closeQuickHelp = closeQuickHelp;
 window.selectCatItem = selectCatItem;
 window.jumpToCatStep = jumpToCatStep;
 window.clearSavedMistakes = clearSavedMistakes;
+window.toggleQcmOption = toggleQcmOption;
+window.correctQcmSeries = correctQcmSeries;
+window.resetQcmSeries = resetQcmSeries;
+window.setQcmYearFilter = setQcmYearFilter;
+window.setQcmLessonFilter = setQcmLessonFilter;
+window.setQcmFilter = setQcmFilter;
+window.renderQcmView = renderQcmView;
+window.renderDashboard = renderDashboard;
 
 function bootApp() {
   try { applyTheme(localStorage.getItem(STORAGE_KEYS.theme) || "light"); } catch { applyTheme("light"); }
