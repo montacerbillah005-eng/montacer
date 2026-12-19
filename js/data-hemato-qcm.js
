@@ -14,11 +14,13 @@
     ? window.MOON_Q_DATA.exams
     : [];
 
+  const MODULE_NAME = "Hémato";
+
   const HEMATO_QCM_BATCH = [
     // ================= 2025/2026 — Rotation 1 =================
     {
       id: "hemato-2526-r1-q1",
-      module: "Hemato",
+      module: MODULE_NAME,
       year: "2025/2026",
       session: "Rotation 1",
       lesson: "8- Coagulopathies acquises",
@@ -34,7 +36,7 @@
     },
     {
       id: "hemato-2526-r1-q2",
-      module: "Hemato",
+      module: MODULE_NAME,
       year: "2025/2026",
       session: "Rotation 1",
       lesson: "13- Les lymphomes",
@@ -50,7 +52,7 @@
     },
     {
       id: "hemato-2526-r1-q3",
-      module: "Hemato",
+      module: MODULE_NAME,
       year: "2025/2026",
       session: "Rotation 1",
       lesson: "13- Les lymphomes",
@@ -66,7 +68,7 @@
     },
     {
       id: "hemato-2526-r1-q4",
-      module: "Hemato",
+      module: MODULE_NAME,
       year: "2025/2026",
       session: "Rotation 1",
       lesson: "19- Thérapie cellulaire",
@@ -82,7 +84,7 @@
     },
     {
       id: "hemato-2526-r1-q5",
-      module: "Hemato",
+      module: MODULE_NAME,
       year: "2025/2026",
       session: "Rotation 1",
       lesson: "19- Thérapie cellulaire",
@@ -98,7 +100,7 @@
     },
     {
       id: "hemato-2526-r1-q6",
-      module: "Hemato",
+      module: MODULE_NAME,
       year: "2025/2026",
       session: "Rotation 1",
       lesson: "19- Thérapie cellulaire",
@@ -114,7 +116,7 @@
     },
     {
       id: "hemato-2526-r1-q7",
-      module: "Hemato",
+      module: MODULE_NAME,
       year: "2025/2026",
       session: "Rotation 1",
       lesson: "1- Hématimétrie",
@@ -131,7 +133,7 @@
     },
     {
       id: "hemato-2526-r1-q8",
-      module: "Hemato",
+      module: MODULE_NAME,
       year: "2025/2026",
       session: "Rotation 1",
       lesson: "3- Anémies carentielles",
@@ -148,7 +150,7 @@
     },
     {
       id: "hemato-2526-r1-q9",
-      module: "Hemato",
+      module: MODULE_NAME,
       year: "2025/2026",
       session: "Rotation 1",
       lesson: "3- Anémies carentielles",
@@ -165,7 +167,7 @@
     },
     {
       id: "hemato-2526-r1-q10",
-      module: "Hemato",
+      module: MODULE_NAME,
       year: "2025/2026",
       session: "Rotation 1",
       lesson: "15- Prévention et dépistage des cancers",
@@ -181,7 +183,7 @@
     },
     {
       id: "hemato-2526-r1-q11",
-      module: "Hemato",
+      module: MODULE_NAME,
       year: "2025/2026",
       session: "Rotation 1",
       lesson: "15- Prévention et dépistage des cancers",
@@ -197,7 +199,7 @@
     },
     {
       id: "hemato-2526-r1-q12",
-      module: "Hemato",
+      module: MODULE_NAME,
       year: "2025/2026",
       session: "Rotation 1",
       lesson: "14- Épidémiologie, cancérogenèse et facteurs de risque",
@@ -213,7 +215,7 @@
     },
     {
       id: "hemato-2526-r1-q22",
-      module: "Hemato",
+      module: MODULE_NAME,
       year: "2025/2026",
       session: "Rotation 1",
       lesson: "11- Leucémies chroniques",
@@ -230,7 +232,7 @@
     },
     {
       id: "hemato-2526-r1-q28",
-      module: "Hemato",
+      module: MODULE_NAME,
       year: "2025/2026",
       session: "Rotation 1",
       lesson: "10- Leucémies aiguës",
@@ -246,7 +248,7 @@
     },
     {
       id: "hemato-2526-r1-q35",
-      module: "Hemato",
+      module: MODULE_NAME,
       year: "2025/2026",
       session: "Rotation 1",
       lesson: "4- Hémostase",
@@ -262,7 +264,7 @@
     },
     {
       id: "hemato-2526-r1-q37",
-      module: "Hemato",
+      module: MODULE_NAME,
       year: "2025/2026",
       session: "Rotation 1",
       lesson: "7- Hémophilie",
@@ -278,7 +280,7 @@
     },
     {
       id: "hemato-2526-r1-q38",
-      module: "Hemato",
+      module: MODULE_NAME,
       year: "2025/2026",
       session: "Rotation 1",
       lesson: "12- Les dysglobulinémies",
@@ -295,7 +297,7 @@
     },
     {
       id: "hemato-2526-r1-q50",
-      module: "Hemato",
+      module: MODULE_NAME,
       year: "2025/2026",
       session: "Rotation 1",
       lesson: "1- Hématimétrie",
@@ -314,7 +316,7 @@
     // ================= 2025/2026 — Rotation 2 =================
     {
       id: "hemato-2526-r2-q1",
-      module: "Hemato",
+      module: MODULE_NAME,
       year: "2025/2026",
       session: "Rotation 2",
       lesson: "13- Les lymphomes",
@@ -330,7 +332,7 @@
     },
     {
       id: "hemato-2526-r2-q9",
-      module: "Hemato",
+      module: MODULE_NAME,
       year: "2025/2026",
       session: "Rotation 2",
       lesson: "19- Thérapie cellulaire",
@@ -346,7 +348,7 @@
     },
     {
       id: "hemato-2526-r2-q18",
-      module: "Hemato",
+      module: MODULE_NAME,
       year: "2025/2026",
       session: "Rotation 2",
       lesson: "16- Les échelles d'évaluation et classification du cancer",
@@ -362,7 +364,7 @@
     },
     {
       id: "hemato-2526-r2-q21",
-      module: "Hemato",
+      module: MODULE_NAME,
       year: "2025/2026",
       session: "Rotation 2",
       lesson: "16- Les échelles d'évaluation et classification du cancer",
@@ -378,7 +380,9 @@
     }
   ];
 
-  const seen = new Set(window.MOON_Q_DATA.exams.map((q) => q && q.id).filter(Boolean));
+  const seen = new Set(
+    window.MOON_Q_DATA.exams.map((q) => q && q.id).filter(Boolean)
+  );
   for (const item of HEMATO_QCM_BATCH) {
     if (!seen.has(item.id)) {
       window.MOON_Q_DATA.exams.push(item);
@@ -388,5 +392,12 @@
 
   if (typeof window.registerMoonQBatch === "function") {
     window.registerMoonQBatch("exams", HEMATO_QCM_BATCH);
+  }
+
+  if (typeof window.renderDashboard === "function") {
+    window.renderDashboard();
+  }
+  if (window.state && window.state.currentView === "qcm" && typeof window.renderQcmView === "function") {
+    window.renderQcmView();
   }
 })();
