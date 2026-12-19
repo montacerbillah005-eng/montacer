@@ -45,9 +45,6 @@ const STORAGE_KEYS = {
   theme: "moonq_theme_v1"
 };
 
-let simTimerInterval = null;
-let simSession = null;
-
 function escapeAttr(value) {
   return String(value ?? "")
     .replace(/&/g, "&amp;")
@@ -126,8 +123,6 @@ function loadSavedState() {
     selectedExamId: null,
     selectedMindMapId: null,
     selectedCatId: null,
-    catChecklistMode: false,
-    catChecks: {},
     mindMapZoom: 1,
     gradingMode: "improved",
     questionFilter: "all",
@@ -144,8 +139,6 @@ function loadSavedState() {
       ...fallback,
       ...p,
       selectedModule: normalizeModuleName(p.selectedModule || fallback.selectedModule),
-      catChecklistMode: Boolean(p.catChecklistMode),
-      catChecks: p.catChecks && typeof p.catChecks === "object" ? p.catChecks : {},
       answers: p.answers && typeof p.answers === "object" ? p.answers : {},
       mistakes: p.mistakes && typeof p.mistakes === "object" ? p.mistakes : {}
     };
@@ -380,7 +373,7 @@ function renderMindMapsView() {
   }
 }
 
-/* CAT (ECOS) — Mode Étude / Navigation Structurée */
+/* CAT (ECOS) — Lecture PDF Structurée (Sans cases à cocher) */
 function getModuleCatItems() {
   const mod = normalizeModuleName(state.selectedModule);
   const items = getCatData().filter((c) => normalizeModuleName(c?.module) === mod);
@@ -396,26 +389,17 @@ function selectCatItem(catId) {
   state.selectedCatId = catId;
   saveState();
   renderCatView();
+  document.querySelector(".cat-pdf-sheet")?.scrollIntoView({ behavior: "smooth", block: "start" });
 }
+
 function jumpToCatStep(stepIndex) {
-  document.getElementById(`cat-step-${stepIndex}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  document.getElementById(`cat-sec-${stepIndex}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
 }
-function toggleCatChecklistMode() {
-  state.catChecklistMode = !state.catChecklistMode;
-  saveState();
-  renderCatView();
-}
-function toggleCatCheck(catId, stepKey) {
-  state.catChecks = state.catChecks || {};
-  const key = `${catId}::${stepKey}`;
-  state.catChecks[key] = !state.catChecks[key];
-  saveState();
-  renderCatView();
-}
+
 function formatCatPointHtml(text) {
   return escapeAttr(text).replace(
-    /\b(Ou\s*:|NB\s*:|Attention\s*:|Conseils?\s*:)/gi,
-    '<strong class="cat-tag">$1</strong>'
+    /\b(Ou\s*:|NB\s*:|Attention\s*:|Conseils?\s*:|Indications?\s*:|Contre-indications?\s*:)/gi,
+    '<span class="cat-inline-label">$1</span>'
   );
 }
 
@@ -441,34 +425,33 @@ function renderCatView() {
       .join("");
   }
 
-  const checklistMode = Boolean(state.catChecklistMode);
-  const checks = state.catChecks || {};
   const steps = Array.isArray(current.steps) ? current.steps : [];
 
   const tocHtml = steps.length > 1
-    ? `<nav class="cat-toc">${steps.map((s, i) => `<button type="button" class="cat-toc-chip" onclick="jumpToCatStep(${i})">${escapeAttr(s.label || `Partie ${i + 1}`)}</button>`).join("")}</nav>`
+    ? `<nav class="cat-pdf-toc" aria-label="Sommaire">${steps
+        .map((s, i) => `<button type="button" class="cat-pdf-toc-link" onclick="jumpToCatStep(${i})">${escapeAttr(s.label || `Partie ${i + 1}`)}</button>`)
+        .join("")}</nav>`
     : "";
 
-  const stepsHtml = steps.map((step, sIdx) => {
+  const sectionsHtml = steps.map((step, sIdx) => {
     const pts = Array.isArray(step.points) ? step.points : [];
-    const listHtml = pts.map((pt, pIdx) => {
-      const key = `${current.id}::${sIdx}-${pIdx}`;
-      const checked = checks[key] ? "checked" : "";
-      const txt = formatCatPointHtml(pt);
-      if (checklistMode) {
-        return `<li class="cat-check-item ${checked ? "is-done" : ""}"><label><input type="checkbox" ${checked} onchange="toggleCatCheck('${escapeJsArg(current.id)}', '${sIdx}-${pIdx}')" /><span>${txt}</span></label></li>`;
-      }
-      return `<li>${txt}</li>`;
-    }).join("");
-    return `<article id="cat-step-${sIdx}" class="cat-card cat-study-card"><div class="cat-card-head"><span class="cat-step-num">${sIdx + 1}</span><h3>${escapeAttr(step.label || `Partie ${sIdx + 1}`)}</h3></div><ul>${listHtml}</ul></article>`;
+    const linesHtml = pts
+      .map((pt) => `<p class="cat-pdf-line">${formatCatPointHtml(pt)}</p>`)
+      .join("");
+    return `
+      <section id="cat-sec-${sIdx}" class="cat-pdf-section">
+        <h4 class="cat-pdf-h4">${escapeAttr(step.label || `Partie ${sIdx + 1}`)}</h4>
+        <div class="cat-pdf-lines">${linesHtml}</div>
+      </section>
+    `;
   }).join("");
 
   const redFlagsHtml = current.redFlags
-    ? `<div class="cat-redflags"><strong>Repères / Urgence :</strong> ${escapeAttr(current.redFlags)}</div>`
+    ? `<div class="cat-pdf-alert"><strong>Repères / Urgence :</strong> ${escapeAttr(current.redFlags)}</div>`
     : "";
 
   const rawTextHtml = current.rawText
-    ? `<details class="cat-raw-details"><summary>Texte intégral original (PDF — sans modification)</summary><pre class="cat-raw-pre">${escapeAttr(current.rawText)}</pre></details>`
+    ? `<details class="cat-pdf-raw"><summary>Texte brut original (PDF)</summary><pre class="cat-pdf-pre">${escapeAttr(current.rawText)}</pre></details>`
     : "";
 
   const idx = items.findIndex((c) => c.id === current.id);
@@ -476,19 +459,24 @@ function renderCatView() {
   const next = idx < items.length - 1 ? items[idx + 1] : null;
 
   contentEl.innerHTML = `
-    <div class="cat-header cat-study-header">
-      <div class="cat-meta-row"><span class="badge">${escapeAttr(modName)}</span><span class="cat-counter">Fiche ${idx + 1} / ${items.length}</span></div>
-      <h3>${escapeAttr(current.title || "")}</h3>
-      ${current.context ? `<p class="cat-context">${escapeAttr(current.context)}</p>` : ""}
-    </div>
-    ${tocHtml}
-    ${redFlagsHtml}
-    <div class="cat-study-stack">${stepsHtml}</div>
-    ${rawTextHtml}
-    <div class="cat-nav-footer">
-      ${prev ? `<button type="button" class="btn-outline-sm" onclick="selectCatItem('${escapeJsArg(prev.id)}')">← ${escapeAttr(prev.title)}</button>` : `<span></span>`}
-      ${next ? `<button type="button" class="btn-primary-sm" onclick="selectCatItem('${escapeJsArg(next.id)}')">${escapeAttr(next.title)} →</button>` : `<span></span>`}
-    </div>
+    <article class="cat-pdf-sheet">
+      <header class="cat-pdf-header">
+        <div class="cat-pdf-meta">
+          <span class="cat-pdf-module">${escapeAttr(modName)}</span>
+          <span>Fiche ${idx + 1} / ${items.length}</span>
+        </div>
+        <h3 class="cat-pdf-title">${escapeAttr(current.title || "")}</h3>
+        ${current.context ? `<p class="cat-pdf-subtitle">${escapeAttr(current.context)}</p>` : ""}
+      </header>
+      ${tocHtml}
+      ${redFlagsHtml}
+      <div class="cat-pdf-body">${sectionsHtml}</div>
+      ${rawTextHtml}
+      <footer class="cat-pdf-footer">
+        ${prev ? `<button type="button" class="btn-outline-sm" onclick="selectCatItem('${escapeJsArg(prev.id)}')">← ${escapeAttr(prev.title)}</button>` : `<span></span>`}
+        ${next ? `<button type="button" class="btn-primary-sm" onclick="selectCatItem('${escapeJsArg(next.id)}')">${escapeAttr(next.title)} →</button>` : `<span></span>`}
+      </footer>
+    </article>
   `;
 }
 
@@ -513,8 +501,6 @@ window.openQuickHelp = openQuickHelp;
 window.closeQuickHelp = closeQuickHelp;
 window.selectCatItem = selectCatItem;
 window.jumpToCatStep = jumpToCatStep;
-window.toggleCatChecklistMode = toggleCatChecklistMode;
-window.toggleCatCheck = toggleCatCheck;
 window.clearSavedMistakes = clearSavedMistakes;
 
 function bootApp() {
