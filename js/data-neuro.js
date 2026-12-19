@@ -1,421 +1,483 @@
 /* ==========================================================================
-   Moon Q — Neurologie Dataset (CAT ECOS — chaque CAT séparée)
+   Moon Q — Neurologie Dataset (CAT ECOS — Mode Étude / Contenu Intégral)
    File: js/data-neuro.js
    ========================================================================== */
 
-window.MOON_Q_DATA = window.MOON_Q_DATA || { lessons: [], exams: [], mindMaps: [], cat: [] };
-window.MOON_Q_DATA.lessons = Array.isArray(window.MOON_Q_DATA.lessons)
-  ? window.MOON_Q_DATA.lessons
-  : [];
-window.MOON_Q_DATA.exams = Array.isArray(window.MOON_Q_DATA.exams)
-  ? window.MOON_Q_DATA.exams
-  : [];
-window.MOON_Q_DATA.mindMaps = Array.isArray(window.MOON_Q_DATA.mindMaps)
-  ? window.MOON_Q_DATA.mindMaps
-  : [];
-window.MOON_Q_DATA.cat = Array.isArray(window.MOON_Q_DATA.cat)
-  ? window.MOON_Q_DATA.cat
-  : [];
+(function initNeuroDataset() {
+  const NEURO_CAT_BATCH = [
+    {
+      id: "neuro-cat-cephalees",
+      module: "Neuro",
+      title: "1. CEPHALÉES",
+      context: "Fiche de révision ECOS — Neurologie (Page 1)",
+      redFlags: "Céphalées douteuses : HIC, méningite, hémorragie cérébrale, thrombophlébite cérébrale, dissection artérielle cervicale, Horton (>50 ans), glaucome aigu, sinusite.",
+      steps: [
+        {
+          label: "A) Céphalées douteuses",
+          points: [
+            "► On peut faire selon la clinique : IRM (HIC), PL (cas de méningite, hémorragie cérébrale), angioscanner (thrombophlébite cérébrale, dissection artérielle cervicale), VS et CRP (céphalée subaiguë chez un sujet > 50 ans « maladie de Horton »), FO (glaucome aigu), radiologie de la face (sinusite).",
+            "NB : trt de la maladie de Horton : cortancyl 1 mg/kg/j pdt 3 semaines puis diminuer la dose progressivement."
+          ]
+        },
+        {
+          label: "B) Simple",
+          points: [
+            "1- paracétamol cp ou inj : ne pas dépasser 6 g/j.",
+            "Ou : 1- diantalvic gél : 2 gél x3/j."
+          ]
+        }
+      ],
+      rawText: `CEPHALÉES :
+A)-céphalées douteuses :
+► On peut faire selon la clinique: IRM (HIC), PL (cas de méningite, hémorragie cérébrale), angioscanner (thrombophlebite cérébrale, dissection artérielle cervicale), Vs et CRP (céphalée subaiguë chez un sujet plus de 50ans <<< maladie de Horton »), FO (glaucome aigu), radiologie de la face (sinusite).
+NB: trt de la maladie de Horton: cortancyl 1 mg/kg/j pdt 3 semaines puis diminué la dose progressivement.
+B)- simple:
+1-paracétamol cp ou inj: ne pas dépasser 6 g/j.
+Ou:
+1-diantalvic gél: 2gel x3/j.`
+    },
+    {
+      id: "neuro-cat-migraine-algies-vasculaires",
+      module: "Neuro",
+      title: "2. MIGRAINE ET ALGIES VASCULAIRES DE LA FACE",
+      context: "Fiche de révision ECOS — Neurologie (Page 1)",
+      redFlags: "",
+      steps: [
+        {
+          label: "Traitement de crise & de fond",
+          points: [
+            "1- efferalgan codéine 500mg efferv : 2cp x2/j.",
+            "Ou : 1- diantalvic gél : 2gél x3/j.",
+            "2- aspégic sachet 500mg : 1sac x2/j.",
+            "3- sanmigran 0,5mg cp : 1cp/j le soir les 3 premiers jours puis 1cp x2/j matin et soir puis le 7e jour 1cp x3/j matin midi et soir.",
+            "Ou : 3- DHE (dihydroérgotamine) sol buvable : 30gttes x3/j avant les repas chez l'adulte et de 10-15 gttes x3/j chez l'enfant avant les repas.",
+            "Plus ou moins : 4- primpéran cp 10mg : 3cp/j."
+          ]
+        }
+      ],
+      rawText: `MIGRAINE ET ALGIES VASCULAIRES DE LA FACE :
+1-efferalgan codéine 500mg efferv: 2cp x2/j.
+Ou:
+1-diantalvic gél: 2gél x3/j.
+2-aspégic sachet 500mg: 1sac x2/j.
+3-sanmigran 0,5mg cp: 1cp/j le soir les 3 premier jours puis 1cp x2/j mati et soir puis le 7°jour 1cp x3/j matin midi et soir.
+Ou:
+3- DHE (dihydroérgotamine) sol buvable: 30gttes x3/j avant les repas chez l'adulte et de 10-15 gttes x3/j chez l'enfant avant les repas.
+Plus ou moins :
+4-primpéran cp 10mg: 3cp/j.`
+    },
+    {
+      id: "neuro-cat-nevralgie-trijumeau",
+      module: "Neuro",
+      title: "3. NEVRALGIE DU TRIJUMEAU",
+      context: "Fiche de révision ECOS — Neurologie (Page 1)",
+      redFlags: "",
+      steps: [
+        {
+          label: "Protocole & titration",
+          points: [
+            "1- tégrétol cp 200mg : 200mg/j pdt 3 jours puis augmenter par palier de 100mg chaque 3-7 jours jusqu'à une dose de 800mg à 1200mg/j (max 2000mg/j)."
+          ]
+        }
+      ],
+      rawText: `NEVRALGIE DU TRIJUMEAU :
+1- tégrétol cp 200mg: 200mg/j pdt 3 jours puis augmenter par palier de 100mg chaque 3-7 jours jusqu'à une dose de 800mg à 1200mg/j (max 2000mg/j).`
+    },
+    {
+      id: "neuro-cat-paralysie-faciale-peripherique",
+      module: "Neuro",
+      title: "4. PARALYSIE FACIALE PÉRIPHÉRIQUE ISOLÉE",
+      context: "Fiche de révision ECOS — Neurologie (Page 1)",
+      redFlags: "",
+      steps: [
+        {
+          label: "*trt symptomatique — Journée & Soir",
+          points: [
+            "*pdt la journée : 1- larmes artificielles : 1gtte x8/j.",
+            "2- vit B12 : 1gtte x4/j.",
+            "*pdt le soir : 3- vit A pde oph : 1app au coucher, (+occlusion des paupières).",
+            "Pour certains : 4- solupred 20mg cp : 1 mg/kg/j pdt 8 jours puis diminuer la dose progressivement sur 3 semaines.",
+            "Pour d'autres : 5- vasodilatateurs."
+          ]
+        }
+      ],
+      rawText: `PARALYSIE FACIALE PÉRIPHÉRIQUE ISOLÉE :
+*trt symptomatique:
+*pdt la journée :
+1-larmes artificielles: 1gtte x8/j.
+2-vit B12: 1gtte x4/j.
+*pdt le soir :
+3-vit A pde oph: lapp au coucher, (+occlusion des paupières).
+Pour certains :
+4- solupred 20mg cp: 1 mg/kg/j pdt 8 jours puis diminuer la dose progressivement
+Sur 3 semaines.
+Pour d'autres :
+5-vasodilatateurs.`
+    },
+    {
+      id: "neuro-cat-tremblement-essentiel",
+      module: "Neuro",
+      title: "5. TREMBLEMENT ESSENTIEL DE L'ADULTE",
+      context: "Fiche de révision ECOS — Neurologie (Page 1)",
+      redFlags: "",
+      steps: [
+        {
+          label: "Traitement",
+          points: [
+            "1- gardénal : 50mg/j en une seule prise soit 2-3 mg/kg/j.",
+            "Ou : 1- avlocardyl cp 40mg : 80-240mg/j."
+          ]
+        }
+      ],
+      rawText: `TREMBLEMENT ESSENTIEL DE L'ADULTE :
+1-gardénal: 50mg/j en une seule prise soit 2-3 mg/kg/j.
+Ou :
+1- avlocardyl cp 40mg: 80-240mg/j.`
+    },
+    {
+      id: "neuro-cat-crampes",
+      module: "Neuro",
+      title: "6. CRAMPES",
+      context: "Fiche de révision ECOS — Neurologie (Page 1)",
+      redFlags: "",
+      steps: [
+        {
+          label: "Traitement",
+          points: [
+            "1- myolastan cp : 2cp/j/10j.",
+            "2- SSI 0,9% : perfusion de 250cc."
+          ]
+        }
+      ],
+      rawText: `CRAMPES:
+1- myolastan cp: 2cp/j/10j.
+2-SSI 0,9%: perfusion de 250cc.`
+    },
+    {
+      id: "neuro-cat-crise-epilepsie",
+      module: "Neuro",
+      title: "7. CRISE D'ÉPILEPSIE",
+      context: "Fiche de révision ECOS — Neurologie (Page 2)",
+      redFlags: "*en cas de grand mal : trt anti comitial « matériel d'intubation à proximité ».",
+      steps: [
+        {
+          label: "Mesures immédiates & trt de la crise",
+          points: [
+            "► Position latérale de sécurité + libération des voies aériennes sup (mettre une canule de Guédel) voire (en cas de grand mal) intubation orotrachéale et ventilation assistée + voie veineuse périphérique + restriction hydrique.",
+            "1- rivotril inj 1mg : 1 inj IVL ou IM de 1mg à renouveler après 5 minutes. Ou : 1- valium inj 10mg : 10mg par voie intra-rectale ou 10-20mg en IVL ou IM.",
+            "Grand mal : 1- rivotril inj 1mg (IVL/IM à renouveler après 5 min) ; 2- gardénal inj : 20mg/kg/20min en IVL dans du SSI 0,9%.",
+            "En cas d'échec malade intubé : pentothal (penthiobarbital) 50mg en IVD puis 1-2g/24h IVSE. Ou : Thiopental (Nesdonal) 5 mg/kg en bolus, puis 5 mg/kg/h."
+          ]
+        },
+        {
+          label: "Trt de fond",
+          points: [
+            "A) épilepsie généralisée tonicoclonique : 1- dépakine 500mg (1cp x2/j matin et soir). Ou : 1- tégrétol 200mg cp LP (2cp/j matin et soir).",
+            "B) épilepsie partielle : 1- tégrétol 200mg cp LP (2cp/j matin et soir).",
+            "C) épilepsie généralisée type petit mal : 1- dépakine (15 mg/kg/j en 2 prises orales puis 30mg/kg/j au bout de 15 jours si pas d'amélioration)."
+          ]
+        },
+        {
+          label: "Conseils donnés au patient",
+          points: [
+            "Éviter les facteurs favorisants : alcool, surmenage, privation de sommeil, décalages horaires, certains médicaments, lumière intermittente (ordinateurs, boîte de nuit).",
+            "Profession : éviter les métiers où la perte de connaissance est dangereuse (chauffeur de poids lourds, pilote, échafaudage, armée...).",
+            "Sport : pas d'alpinisme, plongée, parachutisme... ; conduite automobile : pas avant 6 mois sans crise, avec traitement bien suivi.",
+            "Grossesse : possible sous surveillance stricte du neurologue et du gynécologue.",
+            "Surveillance clinique et dosage plasmatique en cas de substitution princeps/générique ; arrêt progressif si pas de crises depuis 2 ans."
+          ]
+        }
+      ],
+      rawText: `CRISE D'ÉPILEPSIE :
+► Position latérale de sécurité + libération des voies aériennes sup (mettre une canule de Guédel) voire (en cas de grand mal) intubation orotrachéale et ventilation assistée + voie veineuse périphérique+ restriction hydrique.
+Trt de la crise: 1-rivotril inj 1mg... Ou: 1-valium inj 10mg...
+*en cas de grand mal: trt anti comitial << matériel d'intubation à proximité ». 1-rivotril inj 1mg... 2-gardénal inj: 20mg/kg/20minl en IVL dans du SSI 0,9%.
+En cas d'échec malade intubé: pentothal 50mg en IVD puis 1-2g/24h IVSE. Ou: Thiopental (Nesdonal) 5 mg/kg en bolus, puis 5 mg/kg/h.
+Trt de fond: A) épilepsie généralisée tonicoclonique (dépakine 500mg / tégrétol 200mg cp LP). B) épilepsie partielle (tégrétol 200mg cp LP). C) petit mal (dépakine 15 mg/kg/j puis 30mg/kg/j).
+Conseils donnés au patient : éviter facteurs favorisants, profession, sport, conduite automobile (6 mois), grossesse, arrêt progressif (2 ans).`
+    },
+    {
+      id: "neuro-cat-traumatisme-cranien",
+      module: "Neuro",
+      title: "8. TRAUMATISME CRÂNIEN (GRAVE)",
+      context: "Fiche de révision ECOS — Neurologie (Page 2)",
+      redFlags: "• Trt médical : dans tous les cas c'est une affaire de réanimateurs.",
+      steps: [
+        {
+          label: "► Faire en urgence & radiologie",
+          points: [
+            "*deux voies veineuses : SSI 0,9%, macromolécule si hémorragie.",
+            "*si perte de conscience : intubation et ventilation assistée et mise d'une canule de Guédel : 6L/minute.",
+            "*laisser à jeun et restriction hydrique en position demi-assise. *pose d'une minerve.",
+            "*radiologie : crâne face+profil, C1-C2 bouche ouverte, TLT, scanner cérébral."
+          ]
+        },
+        {
+          label: "• Trt médical",
+          points: [
+            "1- solumedrol inj : 120-500mg/j en IVL.",
+            "2- perfalgan : 2-6 fl dans la perf.",
+            "3- clamoxyl 1g inj : 3g en IVD.",
+            "4- sérothérapie antitétanique si indication.",
+            "5- mannitol 10% : 500-1000ml/24h en IVL en milieux très spécialisé. Ou : 5- citicoline 500mg/4ml inj : 500-750mg/24h en IV ou IM."
+          ]
+        }
+      ],
+      rawText: `TRAUMATISME CRÂNIEN : Grave.
+► faire en urgence: deux voies veineuses (SSI 0,9%, macromolécule si hémorragie), intubation/ventilation + Guédel 6L/min si perte de conscience, à jeun, restriction hydrique, demi-assise, minerve.
+Radiologie: crâne face+profil, C1-C2 bouche ouverte, TLT, scanner cérébral.
+• Trt médical: solumedrol inj 120-500mg/j IVL, perfalgan 2-6 fl, clamoxyl 1g inj 3g IVD, SAT, mannitol 10% 500-1000ml/24h ou citicoline 500-750mg/24h.`
+    },
+    {
+      id: "neuro-cat-avc-hemorragique",
+      module: "Neuro",
+      title: "9. AVC HÉMORRAGIQUE",
+      context: "Fiche de révision ECOS — Neurologie (Page 3)",
+      redFlags: "C'est une urgence neurologique donc hospitalisation.",
+      steps: [
+        {
+          label: "Faire en urgence",
+          points: [
+            "*oxygénothérapie : 6L/min. *si perte de conscience : intubation et ventilation assistée avec pose de la canule de Guédel.",
+            "*sonde nasogastrique. *position demi-assise. *restriction hydrique.",
+            "*loxen : 1-5mg IVSE. *mannitol 20% : usage très spécialisé.",
+            "*si convulsion : rivotril en IVL. *si thrombopénie : concentré plaquettaire. *si trt anticoagulant antérieur : sulfate de protamine. *si surdosage en AVK : vit K ou PPSB. *trt chirurgical si indication."
+          ]
+        },
+        {
+          label: "▲ Examen de certitude",
+          points: [
+            "Scanner ou IRM."
+          ]
+        }
+      ],
+      rawText: `AVC HÉMORRAGIQUE. C'est une urgence neurologique donc hospitalisation.
+faire en urgence: oxygénothérapie 6L/min, intubation/ventilation + Guédel, SNG, demi-assise, restriction hydrique, loxen 1-5mg IVSE, mannitol 20%, rivotril IVL, concentré plaquettaire, sulfate de protamine, vit K/PPSB, chirurgie.
+▲ Examen de certitude: scanner ou IRM.`
+    },
+    {
+      id: "neuro-cat-avc-ischemique",
+      module: "Neuro",
+      title: "10. AVC ISCHÉMIQUE",
+      context: "Fiche de révision ECOS — Neurologie (Page 3)",
+      redFlags: "Hospitalisation car c'est une urgence neurologique (délai < 3h : affaire du neurologue).",
+      steps: [
+        {
+          label: "A) À la phase aiguë & bilan étiologique",
+          points: [
+            "1- voie d'abord veineuse ; 2- SG 5% ; 3- aspirine 1g IV ; 4- ranitidine 50mg inj (si ulcéreux) ; 5- O2 4L/min ; 6- demi-assise (30°) ; 7- respecter HTA réactionnelle sauf TAD > 120 et TAS > 200 mmHg : loxen IVL 1cc chaque 5 min.",
+            "► IRM en urgence pour éliminer AVC hémorragique. Si absent : 8- héparine IVSE (300-500UI/kg/j, TCK 1,5-2x témoin) ou 9- HBPM (3000-6000 UI x2/j) ou 10- AVK per os. Si < 3h (18-85 ans) : 11- thrombolyse (actilyse). 13- antipyrétique et hydratation si fièvre.",
+            "Examens complémentaires : ECG, glycémie, TLT, dextro, FNS, TP, TCK, fibrinogène, plaquettes, urée/créat, uricémie, GDS, VS, BU, bilan hépatique, cholestérol/triglycérides, écho-doppler vaisseaux du cou + DTC, ETT/ETO."
+          ]
+        },
+        {
+          label: "B) Prophylaxie & C) Kinésithérapie",
+          points: [
+            "Prophylaxie : HTA + bilan retentissement (FO, écho cardio), dyslipidémie, arrêt tabac et contraception estro-progestative.",
+            "Ordonnance : 1- Aspegic 250mg (jusqu'à 350mg/j) ou Plavix 75mg (1cp/j) ; 2- Somazina SO (3ml x3/j) ou Citicoline 250mg inj (1 inj IM/j).",
+            "▲ Kinésithérapie (précoce) : marche, mouvements des membres, phonation (jusqu'à 6-12 mois)."
+          ]
+        }
+      ],
+      rawText: `AVC ISCHÉMIQUE : Hospitalisation urgence neurologique. A) Phase aiguë + IRM + héparine/HBPM/AVK/actilyse + bilan. B) Prophylaxie + ordonnance. C) Kinésithérapie (6-12 mois).`
+    },
+    {
+      id: "neuro-cat-meningites",
+      module: "Neuro",
+      title: "11. MÉNINGITES",
+      context: "Fiche de révision ECOS — Neurologie (Pages 4–5)",
+      redFlags: "Trt médical sans attendre les résultats microbiologiques.",
+      steps: [
+        {
+          label: "A) Purulente & adaptation microbiologique",
+          points: [
+            "► 1-2 VVP, ventilation, lutte contre l'œdème cérébral. Probabiliste : clamoxyl inj (200mg/kg/j en 4 IVL) ou claforan (200-300mg/kg/j) ou rocéfine (70-100mg/kg/j en 2 IVL). Anaérobies : péni G + flagyl. Nné : amoxicilline + aminoside + claforan.",
+            "Adaptation : 1) méningocoque (clamoxyl/céfotaxime 200mg/kg/j 7-10j) ; 2) pneumocoque (céfotaxime + vancomycine 2 sem ; si résistance : vancomycine + rifampicine) ; 3) hémophilus influenza (cefotaxime/thiamphenicol 2 sem) ; 4) listéria (clamoxyl + gentamicine 3 sem) ; 5) BGN (C3G + gentamicine 4 sem) ; 6) staphylocoques ; 7) syphilitiques ; 8) brucellienne ; 9) tuberculose (4 antituberculeux 12 mois).",
+            "NB adjuvant : dexaméthasone 10mg avant ATB puis /6h pdt 4j ; vaccination si méningocoque ; anti-œdème ; antiépileptique ; anti-phlébite. Prophylaxie : spiramycine (2g/j x5j) ou rifampicine."
+          ]
+        },
+        {
+          label: "B) Méningite virale & C) Mycosiques",
+          points: [
+            "B) Virale : 1- zovirax (15mg/kg/8h IVL 2-3 sem) ; 2- rivotril (1-2mg/12h IVSE) ; 3- gardénal (10mg/kg/j IVL) ; parfois ampicilline/aminosides.",
+            "C) Mycosiques : a- candida (ancotil, fungizone, HHC, aspégic) ; b- cryptococcose (fungizone, ancotil, triflucan cp 400mg/j 6-8 sem)."
+          ]
+        }
+      ],
+      rawText: `MÉNINGITES : A) Purulente + adaptation + dexaméthasone + prophylaxie (spiramycine/rifampicine). B) Virale (zovirax). C) Mycosiques (candida, cryptococcose).`
+    },
+    {
+      id: "neuro-cat-comas-non-traumatiques",
+      module: "Neuro",
+      title: "12. COMAS NON TRAUMATIQUES",
+      context: "Fiche de révision ECOS — Neurologie (Page 6)",
+      redFlags: "N.B. : Vit B1 dans G 5% (risque de Gayet-Wernicke) ; Naloxone (opiacés) ; Anexate (benzodiazépines).",
+      steps: [
+        {
+          label: "1–6. Conduite à tenir immédiate",
+          points: [
+            "1. LVAS (intubation/ventilation si coma profond + dépression respiratoire). 2. VVP + dextro. 3. 20 ml de G 30% IVD systématique. 4. Sonde gastrique. 5. Sonde vésicale. 6. Mesures non spécifiques (nursing, mobilisation, kinésithérapie, prévention phlébites, désencombrement, pansement digestif, protection cornéenne)."
+          ]
+        },
+        {
+          label: "7–9. Examens clinique, bio & imagerie",
+          points: [
+            "7. Fonctions vitales (pouls, TA, FR, température). 8. Examen neurologique. 9. Ionogramme, urée/créat, glycémie, calcémie, NFS, bilan hépatique, GDS, toxiques, HbCO, alcoolémie, hémocultures/ECBU, PL si fièvre/syndrome méningé, ECG, radio thorax, scanner cérébral, EEG."
+          ]
+        }
+      ],
+      rawText: `COMAS NON TRAUMATIQUES : 1. LVAS, 2. VVP + dextro, 3. G 30% 20ml IVD, 4. SNG, 5. Sonde vésicale, 6. Mesures non spécifiques, 7. Fonctions vitales, 8. Examen neuro, 9. Bilans, scanner, PL, EEG.`
+    },
+    {
+      id: "neuro-cat-guillain-barre",
+      module: "Neuro",
+      title: "13. SYNDROME DE GUILLAIN-BARRÉ",
+      context: "Fiche de révision ECOS — Neurologie (Page 7)",
+      redFlags: "Polyradiculonévrite aiguë inflammatoire.",
+      steps: [
+        {
+          label: "A) Trt de la phase aiguë",
+          points: [
+            "1- SG5% 1500cc/j ; 2- vit B1-B6 ; 3- NaCl 6g/l SG5% ; 4- KCl 2g/l SG5%.",
+            "Paralysie complète : calciparine s/c 0,3ml x3/j ou héparine 500UI/kg/24h IVSE. Marche normale : calciparine 0,3ml x1/j. Bradycardie : atropine 0,25-0,5mg s/c /6h. Maalox 3 sac/j ; UGD : azantac IVD ; SNG & kinésithérapie."
+          ]
+        },
+        {
+          label: "B) Bilan à faire",
+          points: [
+            "Ionogramme, glycémie, FNS, plaquettes, TP, TCK, PL, sérologies (HIV, Lyme, HBs), GDS, ECG, TLT, ECBU, +++ EMG (bloc de conduction ou ralentissement)."
+          ]
+        }
+      ],
+      rawText: `SYNDROME DE GUILLAIN-BARRÉ : A) SG5%, B1-B6, NaCl, KCl, calciparine/héparine, atropine, SNG, kinésithérapie. B) Bilans + EMG.`
+    },
+    {
+      id: "neuro-cat-sclerose-en-plaques",
+      module: "Neuro",
+      title: "14. SCLÉROSE EN PLAQUES",
+      context: "Fiche de révision ECOS — Neurologie (Page 7)",
+      redFlags: "NB : diagnostic de certitude basé sur IRM + PE multimodaux (PEA, PEV, PES, PEM).",
+      steps: [
+        {
+          label: "A) Trt de la poussée",
+          points: [
+            "1- solumedrol 1-1,5g bolus dans 250cc SG5% sur 2h/j pdt 3j ; 2- KCl 2g/l/j.",
+            "Symptomatique : spasticité (baclofène 10mg, dantrolène) ; troubles urinaires (vit C, ditropan, xatral) ; dépression (tricycliques) ; douleur (tégrétol 200mg 6cp/j)."
+          ]
+        },
+        {
+          label: "B) Trt de fond & examens",
+          points: [
+            "1- immunosuppresseurs (imurel 2,5mg/kg/j + contrôle hématologique) ; 2- immunomodulateurs (rebif 22-44 µg s/c x3/sem ou copolymère).",
+            "Autres examens : ECBU, sérologies (HIV, Lyme, TPHA/VDRL, HTLV1), lactates+pyruvate, test psychométrique, LCR."
+          ]
+        }
+      ],
+      rawText: `SCLÉROSE EN PLAQUES : A) Solumédrol bolus + KCl + symptomatique. B) Imurel / Rebif + IRM + PE + LCR.`
+    },
+    {
+      id: "neuro-cat-neuropathies-peripheriques-diffuses",
+      module: "Neuro",
+      title: "15. NEUROPATHIES PÉRIPHÉRIQUES DIFFUSES",
+      context: "Fiche de révision ECOS — Neurologie (Page 8)",
+      redFlags: "",
+      steps: [
+        {
+          label: "A–G) Étiologies & traitements",
+          points: [
+            "A) Alcoolo-carentielle : vit B1 500mg IM x2/j (21-30j), vit B1-B6 250mg 4cp/j, arrêt alcool. B) Diabétiques : insuline, arrêt toxiques, vit B1-B6. C) Folates : spéciafoldine 3cp/j. D) Arsenic/mercure/or : dimercaprol (BAL). E) Organophosphorés : pralidoxine (contrathion). F) Plomb : EDTA calcique 25-50mg/kg/j IV 5j + SSI 0,9%. G) Isoniazide : vit B6 250mg/j IM 3 sem."
+          ]
+        }
+      ],
+      rawText: `NEUROPATHIES PERIPHERIQUES DIFFUSES : A) alcoolo-carentielle, B) diabétiques, C) folates, D) arsenic/mercure/or, E) organophosphorés, F) plomb, G) isoniazide.`
+    },
+    {
+      id: "neuro-cat-asthenie",
+      module: "Neuro",
+      title: "16. ASTHÉNIE",
+      context: "Fiche de révision ECOS — Neurologie (Page 8)",
+      redFlags: "",
+      steps: [
+        {
+          label: "▲ Bilan étiologique",
+          points: [
+            "FNS (anémie), VS, ionogramme, calcémie, kaliémie, bilan martial, CPK, EMG (si atteinte musculaire), glycémie (si polyuropolydipsie), TSH, hémocultures, échocardiographie (endocardite d'Osler)."
+          ]
+        }
+      ],
+      rawText: `ASTHÉNIE : FNS, VS, ionogramme, calcémie, kaliémie, bilan martial, CPK, EMG, glycémie, TSH, hémocultures, écho cardiographie.`
+    },
+    {
+      id: "neuro-cat-vertiges",
+      module: "Neuro",
+      title: "17. VERTIGES",
+      context: "Fiche de révision ECOS — Neurologie (Page 8)",
+      redFlags: "",
+      steps: [
+        {
+          label: "Traitement",
+          points: [
+            "1. Tanganil : 1 amp IVD lente (renouvelable 1 fois).",
+            "2. Primpéran : 1 cp 3 fois/j.",
+            "3. Serc 8 mg ou Vastarel 20 mg : 1 cp 3 fois/j pendant 1 mois.",
+            "Repos au lit et arrêt de travail."
+          ]
+        }
+      ],
+      rawText: `VERTIGES : 1. Tanganil, 2. Primpéran, 3. Serc 8 mg ou Vastarel 20 mg, repos au lit et arrêt de travail.`
+    },
+    {
+      id: "neuro-cat-complications-alcoolisme",
+      module: "Neuro",
+      title: "18. COMPLICATIONS NEUROLOGIQUES DE L'ALCOOLISME",
+      context: "Fiche de révision ECOS — Neurologie (Pages 9–10)",
+      redFlags: "Delirium tremens : risque suicidaire & IH (cirrhose) ; Gayet-Wernicke : SSI 0,9% (pas de SG5% seul) ; Myélinolyse centro-pontine : évolution fatale à court terme.",
+      steps: [
+        {
+          label: "A–D) Formes aiguës",
+          points: [
+            "A) Ivresse pathologique : SG30% 20ml + glucagon ; sédatif (méprobamate 400mg ou valium 10mg). B) Coma éthylique : VVP, LVAS/O2/intubation, SG30%, macromolécules, SG + NaCl + KCl, vit B1/B6/PP + bilans/ECG/TLT/scanner. C) Delirium tremens : 2/3 SSI 0,9% + 1/3 SG + KCl, vitamines, valium. D) Gayet-Wernicke : vit B1 500mg-1g + SSI 0,9% (pas de SG5% seul), vit B6+PP."
+          ]
+        },
+        {
+          label: "E–H) Sevrage & formes chroniques",
+          points: [
+            "E) Sevrage alcoolique : 1/2 SG5% + 1/2 SSI 0,9%, vit B1/B6/PP, valium (éviter si cirrhose). F) Neuropathie périphérique : vit B6/B1/PP, spéciafoldine ; douleur : rivotril/amitriptyline ; sevrage définitif. G) Atrophie cérébelleuse : sevrage + marche à pied. H) Marchiafava-Bignami : symptomatique. Myélinolyse centro-pontine : évolution fatale à court terme."
+          ]
+        }
+      ],
+      rawText: `COMPLICATIONS NEUROLOGIQUES DE L'ALCOOLISME : A) ivresse pathologique, B) coma éthylique, C) delirium tremens, D) Gayet-Wernicke, E) sevrage, F) neuropathie, G) atrophie cérébelleuse, H) Marchiafava-Bignami, myélinolyse centro-pontine.`
+    }
+  ];
 
-const NEURO_CAT_BATCH = [
-  {
-    id: "neuro-cat-cephalees",
-    module: "Neuro",
-    title: "CAT ECOS — Céphalées",
-    context: "Évaluation d'une céphalée aiguë ou subaiguë (éliminer les causes graves puis traitement symptomatique).",
-    redFlags: "Céphalées douteuses : HIC, méningite, hémorragie cérébrale, thrombophlébite, dissection, Horton (>50 ans), glaucome aigu, sinusite.",
-    steps: [
-      {
-        label: "1. Céphalées douteuses (explorations)",
-        points: [
-          "IRM (HIC), PL (méningite, hémorragie cérébrale), angioscanner (thrombophlébite, dissection artérielle cervicale).",
-          "VS et CRP (céphalée subaiguë > 50 ans : maladie de Horton), FO (glaucome aigu), radiologie de la face (sinusite)."
-        ]
-      },
-      {
-        label: "2. Traitement",
-        points: [
-          "Maladie de Horton : Cortancyl 1 mg/kg/j pendant 3 semaines puis dégression progressive.",
-          "Céphalée simple : Paracétamol cp/inj (max 6 g/j) ou Diantalvic gél (2 gél x3/j)."
-        ]
-      }
-    ]
-  },
-  {
-    id: "neuro-cat-migraine-algies-vasculaires",
-    module: "Neuro",
-    title: "CAT ECOS — Migraine et algies vasculaires de la face",
-    context: "Prise en charge des crises migraineuses et algies vasculaires de la face.",
-    redFlags: "Vérifier contre-indications aux dérivés ergotés et antalgiques associés.",
-    steps: [
-      {
-        label: "1. Traitement de crise / fond",
-        points: [
-          "Efferalgan codéine 500 mg efferv (2 cp x2/j) ou Diantalvic gél (2 gél x3/j) ; Aspégic sachet 500 mg (1 sac x2/j).",
-          "Sanmigran 0,5 mg cp (1 cp/j le soir x3 j, puis x2/j, puis x3/j au 7e j) ou DHE sol buvable (30 gttes x3/j adulte ; 10-15 gttes x3/j enfant avant repas)."
-        ]
-      },
-      {
-        label: "2. Adjuvants",
-        points: [
-          "Primpéran cp 10 mg : 3 cp/j selon clinique."
-        ]
-      }
-    ]
-  },
-  {
-    id: "neuro-cat-nevralgie-trijumeau",
-    module: "Neuro",
-    title: "CAT ECOS — Névralgie du trijumeau",
-    context: "Douleur neuropathique paroxystique du territoire trigéminal.",
-    redFlags: "Surveillance des effets indésirables et adaptation progressive par paliers.",
-    steps: [
-      {
-        label: "1. Traitement médicamenteux",
-        points: [
-          "Tégrétol cp 200 mg : 200 mg/j pendant 3 jours, puis +100 mg chaque 3-7 jours jusqu'à 800-1200 mg/j (max 2000 mg/j)."
-        ]
-      }
-    ]
-  },
-  {
-    id: "neuro-cat-paralysie-faciale-peripherique",
-    module: "Neuro",
-    title: "CAT ECOS — Paralysie faciale périphérique isolée",
-    context: "Protection oculaire stricte et traitement symptomatique.",
-    redFlags: "Risque de kératite/ulcération cornéenne en l'absence d'occlusion palpébrale.",
-    steps: [
-      {
-        label: "1. Soins oculaires diurnes & nocturnes",
-        points: [
-          "Journée : larmes artificielles (1 gtte x8/j), Vit B12 (1 gtte x4/j).",
-          "Soir : Vit A pommade ophtalmique au coucher (+ occlusion des paupières)."
-        ]
-      },
-      {
-        label: "2. Options thérapeutiques",
-        points: [
-          "Selon protocoles : Solupred 20 mg cp (1 mg/kg/j x8 j puis dégression sur 3 semaines), vasodilatateurs selon indication."
-        ]
-      }
-    ]
-  },
-  {
-    id: "neuro-cat-tremblement-essentiel",
-    module: "Neuro",
-    title: "CAT ECOS — Tremblement essentiel de l'adulte",
-    context: "Prise en charge symptomatique du tremblement d'action/postural.",
-    redFlags: "Vérifier contre-indications aux bêtabloquants/barbituriques.",
-    steps: [
-      {
-        label: "1. Traitement",
-        points: [
-          "Gardénal : 50 mg/j en prise unique (2-3 mg/kg/j).",
-          "Alternative : Avlocardyl cp 40 mg (80-240 mg/j)."
-        ]
-      }
-    ]
-  },
-  {
-    id: "neuro-cat-crampes",
-    module: "Neuro",
-    title: "CAT ECOS — Crampes",
-    context: "Traitement symptomatique et hydratation.",
-    redFlags: "Rechercher troubles hydro-électrolytiques ou étiologie sous-jacente.",
-    steps: [
-      {
-        label: "1. Conduite à tenir",
-        points: [
-          "Myolastan cp : 2 cp/j pendant 10 jours.",
-          "SSI 0,9% : perfusion de 250 cc."
-        ]
-      }
-    ]
-  },
-  {
-    id: "neuro-cat-crise-epilepsie",
-    module: "Neuro",
-    title: "CAT ECOS — Crise d'épilepsie",
-    context: "Sécurisation des voies aériennes, arrêt de la crise, traitement de fond et éducation.",
-    redFlags: "Grand mal / état de mal : matériel d'intubation à proximité, risque d'hypoxie.",
-    steps: [
-      {
-        label: "1. Mesures immédiates",
-        points: [
-          "PLS, LVAS (canule de Guédel ; intubation/ventilation si grand mal), VVP, restriction hydrique."
-        ]
-      },
-      {
-        label: "2. Traitement de la crise & grand mal",
-        points: [
-          "Rivotril inj 1 mg (IVL/IM, à renouveler après 5 min) ou Valium inj 10 mg (IR ou 10-20 mg IVL/IM).",
-          "Grand mal : Rivotril + Gardénal inj (20 mg/kg/20 min IVL dans SSI 0,9%) ; si échec (intubé) : Pentothal ou Thiopental."
-        ]
-      },
-      {
-        label: "3. Traitement de fond & conseils",
-        points: [
-          "Généralisée TC / partielle : Dépakine 500 mg ou Tégrétol 200 mg LP ; petit mal : Dépakine (15→30 mg/kg/j).",
-          "Éviter alcool, manque de sommeil, lumière intermittente ; conduite auto après 6 mois sans crise ; arrêt progressif après 2 ans sans crise."
-        ]
-      }
-    ]
-  },
-  {
-    id: "neuro-cat-traumatisme-cranien",
-    module: "Neuro",
-    title: "CAT ECOS — Traumatisme crânien grave",
-    context: "Urgence vitale relevant de la réanimation.",
-    redFlags: "Perte de conscience, détresse respiratoire, hémorragie, HTIC.",
-    steps: [
-      {
-        label: "1. Urgence & imagerie",
-        points: [
-          "2 VVP (SSI 0,9%, macromolécules si hémorragie), intubation/ventilation + Guédel (6 L/min) si coma, à jeun, restriction hydrique, demi-assis, minerve.",
-          "Radiologie : crâne F/P, C1-C2 bouche ouverte, TLT, scanner cérébral."
-        ]
-      },
-      {
-        label: "2. Traitement médical",
-        points: [
-          "Solumédrol inj (120-500 mg/j IVL), Perfalgan (2-6 fl), Clamoxyl 1 g inj (3 g IVD), SAT si indication.",
-          "Mannitol 10% (500-1000 ml/24h IVL en milieu spécialisé) ou Citicoline 500 mg/4 ml (500-750 mg/24h)."
-        ]
-      }
-    ]
-  },
-  {
-    id: "neuro-cat-avc-hemorragique",
-    module: "Neuro",
-    title: "CAT ECOS — AVC hémorragique",
-    context: "Urgence neurologique : hospitalisation immédiate.",
-    redFlags: "Troubles de conscience, HTA sévère, coagulopathie/anticoagulants.",
-    steps: [
-      {
-        label: "1. Mesures d'urgence & diagnostic",
-        points: [
-          "O2 (6 L/min), intubation/ventilation + Guédel si coma, SNG, position demi-assise, restriction hydrique.",
-          "Scanner ou IRM cérébrale (examen de certitude) ; avis neurochirurgical si indication."
-        ]
-      },
-      {
-        label: "2. Contrôle tensionnel & hémostase",
-        points: [
-          "Loxen 1-5 mg IVSE ; Mannitol 20% (usage très spécialisé) ; Rivotril IVL si convulsion.",
-          "Thrombopénie : concentré plaquettaire ; anticoagulants : sulfate de protamine ; AVK : Vit K ou PPSB."
-        ]
-      }
-    ]
-  },
-  {
-    id: "neuro-cat-avc-ischemique",
-    module: "Neuro",
-    title: "CAT ECOS — AVC ischémique",
-    context: "Hospitalisation urgente (< 3h), bilan étiologique, prophylaxie et rééducation.",
-    redFlags: "Éliminer un AVC hémorragique par IRM/TDM avant anticoagulation/thrombolyse.",
-    steps: [
-      {
-        label: "1. Phase aiguë & reperfusion",
-        points: [
-          "VVP, SG 5%, Aspirine 1 g IV (Ranitidine 50 mg si ulcéreux), O2 (4 L/min), demi-assis (30°), Loxen si TA > 200/120 mmHg.",
-          "IRM urgente ; Héparine IVSE (300-500 UI/kg/j) ou HBPM ; Thrombolyse (Actilyse) si < 3h (18-85 ans) avec précaution."
-        ]
-      },
-      {
-        label: "2. Bilan, prophylaxie & kinésithérapie",
-        points: [
-          "Bilan : ECG, glycémie, TLT, FNS/TP/TCK/plaquettes, bilan rénal/hépatique/lipidique, écho-doppler TSA/DTC, ETT/ETO.",
-          "Prophylaxie : Aspégic 250 mg ou Plavix 75 mg, contrôle HTA/dyslipidémie/tabac ; kinésithérapie précoce (6-12 mois)."
-        ]
-      }
-    ]
-  },
-  {
-    id: "neuro-cat-meningites",
-    module: "Neuro",
-    title: "CAT ECOS — Méningites",
-    context: "Antibiothérapie probabiliste urgente puis adaptation microbiologique, formes virales et mycosiques.",
-    redFlags: "Purpura fulminans, détresse respiratoire, œdème cérébral, convulsions.",
-    steps: [
-      {
-        label: "1. Méningite purulente (probabiliste & adaptation)",
-        points: [
-          "VVP, ventilation, lutte anti-œdème ; Clamoxyl (200 mg/kg/j) ou Claforan (200-300 mg/kg/j) ou Rocéphine (70-100 mg/kg/j) ; Dexaméthasone 10 mg avant ATB.",
-          "Adaptation : méningocoque (7-10 j), pneumocoque (2 sem + vancomycine), Listeria (3 sem + gentamicine), BGN (4 sem), TB (12 mois) ; prophylaxie (spiramycine/rifampicine)."
-        ]
-      },
-      {
-        label: "2. Méningites virales & mycosiques",
-        points: [
-          "Virale : Zovirax (15 mg/kg/8h IVL 2-3 sem), Rivotril/Gardénal si besoin.",
-          "Mycosiques : Candida (Ancotil/Fungizone 4-8 sem), Cryptococcose (Fungizone/Ancotil/Triflucan 6-8 sem)."
-        ]
-      }
-    ]
-  },
-  {
-    id: "neuro-cat-comas-non-traumatiques",
-    module: "Neuro",
-    title: "CAT ECOS — Comas non traumatiques",
-    context: "Stabilisation ABC, test glycémique systématique, antidotes et bilan étiologique.",
-    redFlags: "Détresse respiratoire, collapsus, hypoglycémie, coma fébrile/méningé.",
-    steps: [
-      {
-        label: "1. Stabilisation & antidotes",
-        points: [
-          "LVAS (intubation/ventilation si besoin), VVP, dextro ; 20 ml G30% IVD systématique ; sonde gastrique et vésicale ; nursing/prévention.",
-          "Vit B1 dans G5% (éthylisme) ; Naloxone (Narcan) si opiacés ; Flumazénil (Anexate) si benzodiazépines."
-        ]
-      },
-      {
-        label: "2. Examens clinique, bio & imagerie",
-        points: [
-          "Constantes et examen neurologique complet.",
-          "Bilan : ionogramme, urée/créat, glycémie, calcémie, NFS, bilan hépatique, GDS, toxiques, hémocultures/ECBU ; ECG, TLT, scanner cérébral, PL, EEG."
-        ]
-      }
-    ]
-  },
-  {
-    id: "neuro-cat-guillain-barre",
-    module: "Neuro",
-    title: "CAT ECOS — Syndrome de Guillain-Barré",
-    context: "Polyradiculonévrite aiguë inflammatoire : surveillance respiratoire/autonome et bilan.",
-    redFlags: "Atteinte respiratoire, troubles du rythme/bradycardie sévère.",
-    steps: [
-      {
-        label: "1. Phase aiguë",
-        points: [
-          "SG 5% 1500 cc/j, NaCl 6 g/l, KCl 2 g/l, Vit B1-B6 ; anticoagulation préventive (Calci­parine/Héparine) ; Atropine si bradycardie ; SNG & kinésithérapie."
-        ]
-      },
-      {
-        label: "2. Bilan complémentaire",
-        points: [
-          "Ionogramme, glycémie, FNS/plaquettes/TP/TCK, PL, sérologies (HIV, Lyme, HBs), GDS, ECG, TLT, ECBU, EMG (bloc/ralentissement)."
-        ]
-      }
-    ]
-  },
-  {
-    id: "neuro-cat-sclerose-en-plaques",
-    module: "Neuro",
-    title: "CAT ECOS — Sclérose en plaques",
-    context: "Traitement des poussées, symptômes associés et traitement de fond.",
-    redFlags: "Poussée sévère, rétention urinaire, infections intercurrentes.",
-    steps: [
-      {
-        label: "1. Poussée & symptômes",
-        points: [
-          "Solumédrol bolus (1-1,5 g/j sur 2h x3 j) + KCl ; spasticité (Baclofène/Dantrolène) ; troubles urinaires (Ditropan/Xatral) ; douleur (Tégrétol)."
-        ]
-      },
-      {
-        label: "2. Fond & explorations",
-        points: [
-          "Immunosuppresseurs (Imurel + contrôle hématologique) ou immunomodulateurs (Rebif/copolymère).",
-          "IRM, potentiels évoqués multimodaux (PEA, PEV, PES, PEM), LCR, sérologies et bilan métabolique."
-        ]
-      }
-    ]
-  },
-  {
-    id: "neuro-cat-neuropathies-peripheriques-diffuses",
-    module: "Neuro",
-    title: "CAT ECOS — Neuropathies périphériques diffuses",
-    context: "Traitement étiologique/carentiel et éviction toxique.",
-    redFlags: "Intoxications (métaux lourds, organophosphorés) et carences sévères.",
-    steps: [
-      {
-        label: "1. Carences & métabolique",
-        points: [
-          "Alcoolo-carentielle : Vit B1 500 mg IM (21-30 j), Vit B1-B6, sevrage ; diabétique : équilibre glycémique + B1-B6 ; folates : Spéciafoldine ; isoniazide : Vit B6."
-        ]
-      },
-      {
-        label: "2. Toxiques / métaux lourds",
-        points: [
-          "Arsenic/mercure/or : Dimercaprol (BAL) ; organophosphorés : Pralidoxine (Contrathion) ; plomb : EDTA calcique + SSI 0,9%."
-        ]
-      }
-    ]
-  },
-  {
-    id: "neuro-cat-asthenie",
-    module: "Neuro",
-    title: "CAT ECOS — Asthénie",
-    context: "Démarche diagnostique étiologique systématique.",
-    redFlags: "Fièvre/souffle (endocardite), signes d'anémie sévère ou déficit focal.",
-    steps: [
-      {
-        label: "1. Bilan étiologique",
-        points: [
-          "FNS, VS, ionogramme, calcémie, kaliémie, bilan martial, CPK, glycémie, TSH.",
-          "EMG (si atteinte musculaire), hémocultures, échocardiographie si suspicion d'endocardite d'Osler."
-        ]
-      }
-    ]
-  },
-  {
-    id: "neuro-cat-vertiges",
-    module: "Neuro",
-    title: "CAT ECOS — Vertiges",
-    context: "Soulagement symptomatique et repos.",
-    redFlags: "Signes centraux neurologiques associés (à explorer en urgence).",
-    steps: [
-      {
-        label: "1. Traitement & repos",
-        points: [
-          "Tanganil IVD lente (renouvelable 1 fois si persistance), Primpéran (1 cp x3/j), Serc 8 mg ou Vastarel 20 mg (1 cp x3/j pendant 1 mois).",
-          "Repos au lit et arrêt de travail."
-        ]
-      }
-    ]
-  },
-  {
-    id: "neuro-cat-complications-alcoolisme",
-    module: "Neuro",
-    title: "CAT ECOS — Complications neurologiques de l'alcoolisme",
-    context: "Prise en charge aiguë (ivresse, coma, delirium, Gayet-Wernicke, sevrage) et chronique.",
-    redFlags: "Hypoglycémie, Gayet-Wernicke (ne pas donner SG5% seul avant Vit B1), risque suicidaire en delirium tremens, cirrhose.",
-    steps: [
-      {
-        label: "1. Urgences aiguës",
-        points: [
-          "Ivresse pathologique : SG30% + glucagon, sédatif ; coma éthylique : VVP, LVAS, G30%, macromolécules, Vit B1/B6/PP + bilan/TDM si chute.",
-          "Delirium tremens : SSI 0,9% + SG, vitamines, Valium (précaution IH) ; Gayet-Wernicke : Vit B1 (500 mg-1 g) + SSI 0,9% (éviter SG5% seul)."
-        ]
-      },
-      {
-        label: "2. Sevrage & formes chroniques",
-        points: [
-          "Sevrage : SG5%/SSI, Vit B1/B6/PP, Valium (éviter si cirrhose) ; neuropathie : vitamines + Spéciafoldine (Rivotril/amitriptyline si douleur).",
-          "Atrophie cérébelleuse : sevrage + marche ; Marchiafava-Bignami : symptomatique ; myélinolyse centro-pontine : pronostic sombre."
-        ]
-      }
-    ]
-  }
-];
+  try {
+    if (typeof window.registerMoonQBatch === "function") {
+      window.registerMoonQBatch("cat", NEURO_CAT_BATCH);
+      return;
+    }
 
-const existingNeuroCatIds = new Set(window.MOON_Q_DATA.cat.map((c) => c && c.id));
-for (const item of NEURO_CAT_BATCH) {
-  if (!existingNeuroCatIds.has(item.id)) {
-    window.MOON_Q_DATA.cat.push(item);
-    existingNeuroCatIds.add(item.id);
-  }
-}
+    window.MOON_Q_DATA = window.MOON_Q_DATA || { lessons: [], exams: [], mindMaps: [], cat: [] };
+    window.MOON_Q_DATA.cat = Array.isArray(window.MOON_Q_DATA.cat)
+      ? window.MOON_Q_DATA.cat
+      : [];
 
-if (typeof window.renderDashboard === "function") {
-  window.renderDashboard();
-}
-if (window.state && window.state.currentView === "lessons") {
-  if (window.state.section === "cat" && typeof window.renderCatView === "function") {
-    window.renderCatView();
-  } else if (window.state.section === "mindmaps" && typeof window.renderMindMapsView === "function") {
-    window.renderMindMapsView();
-  } else if (window.state.section === "qcm" && typeof window.renderQcmView === "function") {
-    window.renderQcmView();
-  } else if (typeof window.renderLessonsView === "function") {
-    window.renderLessonsView();
+    const existingIds = new Set(window.MOON_Q_DATA.cat.map((c) => c && c.id));
+    for (const item of NEURO_CAT_BATCH) {
+      if (!existingIds.has(item.id)) {
+        window.MOON_Q_DATA.cat.push(item);
+        existingIds.add(item.id);
+      }
+    }
+
+    if (typeof window.renderDashboard === "function") {
+      window.renderDashboard();
+    }
+    if (window.state && window.state.currentView === "lessons") {
+      if (window.state.section === "cat" && typeof window.renderCatView === "function") {
+        window.renderCatView();
+      }
+    }
+  } catch (err) {
+    console.error("Moon Q data-neuro.js load error:", err);
   }
-}
+})();
