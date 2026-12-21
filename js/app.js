@@ -7,7 +7,8 @@ window.MOON_Q_DATA = window.MOON_Q_DATA || {
   lessons: [],
   exams: [],
   mindMaps: [],
-  cat: []
+  cat: [],
+  sommaire: []
 };
 
 const MODULES_4TH_YEAR = [
@@ -42,7 +43,8 @@ const SIMULATION_CONFIG = {
 
 const STORAGE_KEYS = {
   state: "moonq_state_v1",
-  theme: "moonq_theme_v1"
+  theme: "moonq_theme_v1",
+  sommaire: "moonq_sommaire_progress_v1"
 };
 
 function escapeAttr(value) {
@@ -87,6 +89,9 @@ function getMindMapsData() {
 }
 function getCatData() {
   return Array.isArray(window.MOON_Q_DATA?.cat) ? window.MOON_Q_DATA.cat : [];
+}
+function getSommaireData() {
+  return Array.isArray(window.MOON_Q_DATA?.sommaire) ? window.MOON_Q_DATA.sommaire : [];
 }
 
 /**
@@ -141,7 +146,7 @@ function getFlattenedQuestions(moduleFilter = null) {
 function registerMoonQBatch(kind, items) {
   try {
     if (!Array.isArray(items) || !items.length) return;
-    window.MOON_Q_DATA = window.MOON_Q_DATA || { lessons: [], exams: [], mindMaps: [], cat: [] };
+    window.MOON_Q_DATA = window.MOON_Q_DATA || { lessons: [], exams: [], mindMaps: [], cat: [], sommaire: [] };
     if (!Array.isArray(window.MOON_Q_DATA[kind])) window.MOON_Q_DATA[kind] = [];
     const bucket = window.MOON_Q_DATA[kind];
     const seen = new Set(bucket.map((x) => x && x.id).filter(Boolean));
@@ -381,8 +386,10 @@ function renderDashboard() {
   const dl = document.getElementById("dashLessonsList");
   if (dl) {
     dl.innerHTML = MODULES_4TH_YEAR.map((mod) => {
+      const hasSom = getSommaireData().some((s) => normalizeModuleName(s?.module) === mod);
       const c = lessons.filter((l) => normalizeModuleName(l?.module) === mod).length;
-      return `<button type="button" class="mini-item" onclick="openModule('${escapeJsArg(mod)}', 'lessons')"><strong>${escapeAttr(mod)}</strong><span>${c} résumé(s) →</span></button>`;
+      const label = hasSom ? "Sommaire" : `${c} résumé(s)`;
+      return `<button type="button" class="mini-item" onclick="openModule('${escapeJsArg(mod)}', 'lessons')"><strong>${escapeAttr(mod)}</strong><span>${label} →</span></button>`;
     }).join("");
   }
   const de = document.getElementById("dashExamsList");
@@ -394,11 +401,113 @@ function renderDashboard() {
   }
 }
 
+/* ==========================================================================
+   Sommaire (To-Do List) — Sauvegarde localStorage
+   ========================================================================== */
+function loadSommaireProgress() {
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_KEYS.sommaire) || "{}");
+  } catch {
+    return {};
+  }
+}
+
+function toggleSommaireCheck(itemId, colName) {
+  const progress = loadSommaireProgress();
+  const key = `${itemId}__${colName}`;
+  progress[key] = !progress[key];
+  try {
+    localStorage.setItem(STORAGE_KEYS.sommaire, JSON.stringify(progress));
+  } catch {}
+  renderSommaireView("moduleLessonsContainer");
+}
+
+function renderSommaireView(containerId = "moduleLessonsContainer") {
+  const container = document.getElementById(containerId);
+  if (!container) return;
+
+  const mod = normalizeModuleName(state.selectedModule);
+  const data = getSommaireData().find((s) => normalizeModuleName(s?.module) === mod);
+  if (!data) return;
+
+  const progress = loadSommaireProgress();
+  let totalChecks = 0;
+  let doneChecks = 0;
+
+  const groupsHtml = (data.groups || []).map((group) => {
+    const cols = group.columns || [];
+    const headerCols = cols
+      .map((c) => `<th style="text-align:center;padding:6px;font-size:12px;">${escapeAttr(c)}</th>`)
+      .join("");
+
+    let lastWeek = "";
+    const rowsHtml = (group.items || []).map((item) => {
+      const weekRow = item.week && item.week !== lastWeek
+        ? `<tr><td colspan="${cols.length + 1}" style="padding:8px 6px;font-weight:700;font-size:12px;opacity:0.85;background:rgba(255,255,255,0.04);">${escapeAttr(item.week)}</td></tr>`
+        : "";
+      lastWeek = item.week;
+
+      const checksHtml = cols.map((col) => {
+        const key = `${item.id}__${col}`;
+        const checked = Boolean(progress[key]);
+        totalChecks++;
+        if (checked) doneChecks++;
+        return `
+          <td style="text-align:center;padding:6px;">
+            <input type="checkbox" ${checked ? "checked" : ""}
+              onchange="toggleSommaireCheck('${escapeJsArg(item.id)}', '${escapeJsArg(col)}')"
+              style="width:16px;height:16px;cursor:pointer;accent-color:#10b981;" />
+          </td>`;
+      }).join("");
+
+      return `${weekRow}<tr><td style="padding:6px 8px;font-size:13px;">${escapeAttr(item.title)}</td>${checksHtml}</tr>`;
+    }).join("");
+
+    return `
+      <section style="margin-bottom:20px;border:1px solid rgba(255,255,255,0.12);border-radius:12px;overflow:hidden;">
+        <h4 style="margin:0;padding:10px 12px;background:rgba(255,255,255,0.05);font-size:15px;">${escapeAttr(group.label)}</h4>
+        <div style="overflow-x:auto;">
+          <table style="width:100%;border-collapse:collapse;">
+            <thead>
+              <tr style="border-bottom:1px solid rgba(255,255,255,0.1);">
+                <th style="text-align:left;padding:6px 8px;font-size:12px;">Intitulé</th>
+                ${headerCols}
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        </div>
+      </section>`;
+  }).join("");
+
+  const pct = totalChecks ? Math.round((doneChecks / totalChecks) * 100) : 0;
+
+  container.style.display = "block";
+  container.innerHTML = `
+    <div style="padding:14px;border:1px solid rgba(255,255,255,0.12);border-radius:12px;margin-bottom:14px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+        <h3 style="margin:0;">${escapeAttr(data.title)}</h3>
+        <span style="font-size:13px;font-weight:600;">${doneChecks} / ${totalChecks} (${pct}%)</span>
+      </div>
+      <div style="height:8px;background:rgba(255,255,255,0.1);border-radius:99px;overflow:hidden;margin-top:8px;">
+        <div style="height:100%;width:${pct}%;background:#10b981;transition:width .25s ease;"></div>
+      </div>
+    </div>
+    ${groupsHtml}
+  `;
+}
+
 function renderLessonsView() {
+  const mod = normalizeModuleName(state.selectedModule);
+  const hasSommaire = getSommaireData().some((s) => normalizeModuleName(s?.module) === mod);
+  if (hasSommaire) {
+    renderSommaireView("moduleLessonsContainer");
+    return;
+  }
+
   const catalogEl = document.getElementById("lessonsCatalog");
   const readerEl = document.getElementById("lessonReader");
   if (!catalogEl || !readerEl) return;
-  const mod = normalizeModuleName(state.selectedModule);
   const list = getLessonsData().filter((l) => normalizeModuleName(l?.module) === mod);
   if (!list.length) {
     catalogEl.innerHTML = `<div class="empty-state">Aucun résumé pour ${escapeAttr(mod)}.</div>`;
@@ -793,6 +902,8 @@ window.setQcmLessonFilter = setQcmLessonFilter;
 window.setQcmFilter = setQcmFilter;
 window.renderQcmView = renderQcmView;
 window.renderDashboard = renderDashboard;
+window.toggleSommaireCheck = toggleSommaireCheck;
+window.renderSommaireView = renderSommaireView;
 
 function bootApp() {
   try { applyTheme(localStorage.getItem(STORAGE_KEYS.theme) || "light"); } catch { applyTheme("light"); }
