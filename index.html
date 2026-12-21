@@ -15,7 +15,7 @@
 <body>
   <header class="topbar">
     <div class="brand" onclick="navigateTo('dashboard')">
-      <span class="brand-logo">🌙</span>
+      <span class="brand-logo" aria-hidden="true">🌙</span>
       <div>
         <strong>Moon Q</strong>
         <small>4ème Année Médecine</small>
@@ -30,10 +30,10 @@
         Modules &amp; QCM
       </button>
       <button type="button" class="nav-tab" data-view="review" onclick="navigateTo('review')">
-        Review <span id="dashReviewCount" class="badge">0</span>
+        Review <span id="dashReviewCount" class="badge" role="status">0</span>
       </button>
       <button type="button" class="nav-tab" data-view="simulation" onclick="navigateTo('simulation')">
-        Simulation <span id="simBadge" class="badge">🔒</span>
+        Simulation <span id="simBadge" class="badge" role="status">🔒</span>
       </button>
       <button type="button" class="nav-tab" data-view="sommaire" onclick="navigateTo('sommaire')">
         Sommaire
@@ -46,6 +46,7 @@
         id="globalSearch"
         class="search-input"
         placeholder="Rechercher..."
+        aria-label="Rechercher dans Moon Q"
         oninput="setSearchQuery(this.value)"
       />
       <button type="button" class="btn-outline-sm" onclick="toggleTheme()">Thème</button>
@@ -121,22 +122,22 @@
         <div class="qcm-toolbar">
           <h2 id="moduleQcmTitle">Banque QCM</h2>
           <div class="qcm-controls">
-            <select id="examSelect" onchange="selectExam(this.value)"></select>
-            <select id="yearFilterSelect" onchange="setYearFilter(this.value)">
+            <select id="examSelect" aria-label="Choisir une série ou un cours" onchange="selectExam(this.value)"></select>
+            <select id="yearFilterSelect" aria-label="Filtrer par année" onchange="setYearFilter(this.value)">
               <option value="all">Toutes années</option>
             </select>
-            <select id="gradingModeSelect" onchange="changeGradingMode(this.value)">
+            <select id="gradingModeSelect" aria-label="Mode de notation" onchange="changeGradingMode(this.value)">
               <option value="improved">Partiel amélioré</option>
               <option value="simple">Partiel simple</option>
               <option value="strict">Tout ou rien</option>
             </select>
-            <select onchange="setQuestionFilter(this.value)">
+            <select id="questionFilterSelect" aria-label="Filtrer les questions" onchange="setQuestionFilter(this.value)">
               <option value="all">Toutes</option>
               <option value="unanswered">Non répondues</option>
               <option value="wrong">À corriger</option>
             </select>
-            <span id="qcmProgressPill" class="badge">Répondu : 0 / 0</span>
-            <span id="qcmLiveScorePill" class="badge">Score : 0 / 0</span>
+            <span id="qcmProgressPill" class="badge" role="status">Répondu : 0 / 0</span>
+            <span id="qcmLiveScorePill" class="badge" role="status">Score : 0 / 0</span>
           </div>
           <div class="qcm-actions">
             <button type="button" class="btn-primary-sm" onclick="gradeCurrentExam()">Corriger la série</button>
@@ -156,7 +157,7 @@
         <div class="mindmap-toolbar">
           <h2 id="moduleMindMapTitle">Mind Maps</h2>
           <div class="mindmap-controls">
-            <select id="mindMapSelect" onchange="selectMindMap(this.value)"></select>
+            <select id="mindMapSelect" aria-label="Choisir une Mind Map" onchange="selectMindMap(this.value)"></select>
             <button type="button" class="btn-outline-sm" onclick="zoomMindMap(-0.15)">-</button>
             <span id="mindMapZoomLabel" class="badge">100%</span>
             <button type="button" class="btn-outline-sm" onclick="zoomMindMap(0.15)">+</button>
@@ -170,7 +171,7 @@
         <div class="cat-toolbar">
           <h2 id="moduleCatTitle">Conduite à tenir (ECOS)</h2>
           <div class="cat-controls">
-            <select id="catSelect" onchange="selectCatItem(this.value)"></select>
+            <select id="catSelect" aria-label="Choisir une fiche CAT" onchange="selectCatItem(this.value)"></select>
           </div>
         </div>
         <div id="catContent" class="cat-content"></div>
@@ -199,9 +200,9 @@
   </main>
 
   <!-- Help Modal -->
-  <div id="helpModal" class="modal-backdrop" onclick="closeQuickHelp(event)">
+  <div id="helpModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="helpModalTitle" onclick="closeQuickHelp(event)">
     <div class="modal-card" onclick="event.stopPropagation()">
-      <h3>Aide rapide — Moon Q</h3>
+      <h3 id="helpModalTitle">Aide rapide — Moon Q</h3>
       <p>Navigue entre les modules, corrige tes séries QCM, explore les <strong>Mind Maps</strong> et les fiches <strong>CAT (ECOS)</strong> en mode lecture PDF, revois tes erreurs dans <strong>Review</strong> et utilise <strong>Simulation</strong> dans la fenêtre pré-examen.</p>
       <button type="button" class="btn-primary-sm" onclick="closeQuickHelp()">Fermer</button>
     </div>
