@@ -91,7 +91,20 @@ function getCatData() {
   return Array.isArray(window.MOON_Q_DATA?.cat) ? window.MOON_Q_DATA.cat : [];
 }
 function getSommaireData() {
-  return Array.isArray(window.MOON_Q_DATA?.sommaire) ? window.MOON_Q_DATA.sommaire : [];
+  const raw = window.MOON_Q_DATA?.sommaire;
+  if (Array.isArray(raw)) return raw;
+  if (raw && typeof raw === "object") return Object.values(raw);
+  return [];
+}
+
+function findSommaireForModule(mod) {
+  const target = normalizeModuleName(mod);
+  const list = getSommaireData();
+  return list.find((s) => {
+    if (!s || typeof s !== "object") return false;
+    const m = normalizeModuleName(s.module || s.id || s.title || "");
+    return m === target || String(s.id || "").toLowerCase().includes(target.toLowerCase());
+  });
 }
 
 function getFlattenedQuestions(moduleFilter = null) {
@@ -207,6 +220,15 @@ function saveState() {
   try {
     localStorage.setItem(STORAGE_KEYS.state, JSON.stringify(state));
   } catch {}
+}
+
+function resetSommaireFilters() {
+  state.searchQuery = "";
+  state.sommaireFilter = "all";
+  const searchEl = document.getElementById("globalSearch");
+  if (searchEl) searchEl.value = "";
+  saveState();
+  renderSommaireTabView();
 }
 
 function applyTheme(theme) {
@@ -474,10 +496,10 @@ function renderSommaireTabView() {
     return `<button type="button" class="module-chip ${active}" onclick="selectSommaireModule('${escapeJsArg(mod)}')">${escapeAttr(mod)}</button>`;
   }).join("");
 
-  const hasData = getSommaireData().some((s) => normalizeModuleName(s?.module) === currentMod);
-  if (!hasData) {
+  const data = findSommaireForModule(currentMod);
+  if (!data) {
     box.style.display = "block";
-    box.innerHTML = `<div class="empty-state"><h3>Aucun sommaire pour ${escapeAttr(currentMod)}</h3></div>`;
+    box.innerHTML = `<div class="empty-state"><h3>Aucun sommaire chargé pour ${escapeAttr(currentMod)}</h3></div>`;
     return;
   }
   renderSommaireView("sommaireContainer");
@@ -488,7 +510,7 @@ function renderSommaireView(containerId = "moduleLessonsContainer") {
   if (!container) return;
 
   const mod = normalizeModuleName(state.selectedModule);
-  const data = getSommaireData().find((s) => normalizeModuleName(s?.module) === mod);
+  const data = findSommaireForModule(mod);
   if (!data) return;
 
   const progress = loadSommaireProgress();
@@ -497,9 +519,13 @@ function renderSommaireView(containerId = "moduleLessonsContainer") {
 
   let totalChecks = 0;
   let doneChecks = 0;
+  let rawItemsCount = 0;
 
   const groupsHtml = (data.groups || []).map((group) => {
-    const cols = group.columns || [];
+    const cols = Array.isArray(group.columns) ? group.columns : [];
+    const rawItems = Array.isArray(group.items) ? group.items : [];
+    rawItemsCount += rawItems.length;
+
     let groupTotal = 0;
     let groupDone = 0;
 
@@ -508,9 +534,11 @@ function renderSommaireView(containerId = "moduleLessonsContainer") {
       .join("");
 
     let lastWeek = "";
-    const rowsHtml = (group.items || [])
+    const rowsHtml = rawItems
       .filter((item) => {
-        if (query && !String(item.title || "").toLowerCase().includes(query)) return false;
+        if (!item || typeof item !== "object") return false;
+        const titleText = String(item.title || item.label || item.name || "");
+        if (query && !titleText.toLowerCase().includes(query)) return false;
         const statuses = cols.map((col) => Boolean(progress[`${item.id}__${col}`]));
         const allDone = cols.length > 0 && statuses.every(Boolean);
         if (filterMode === "incomplete" && allDone) return false;
@@ -521,6 +549,7 @@ function renderSommaireView(containerId = "moduleLessonsContainer") {
         return true;
       })
       .map((item) => {
+        const titleText = item.title || item.label || item.name || "Sans titre";
         const weekRow = item.week && item.week !== lastWeek
           ? `<tr><td colspan="${cols.length + 1}" style="padding:8px 8px;font-weight:700;font-size:12px;color:var(--accent);background:var(--accent-soft);">${escapeAttr(item.week)}</td></tr>`
           : "";
@@ -542,7 +571,7 @@ function renderSommaireView(containerId = "moduleLessonsContainer") {
             </td>`;
         }).join("");
 
-        return `${weekRow}<tr><td class="sommaire-title-cell">${escapeAttr(item.title)}</td>${checksHtml}</tr>`;
+        return `${weekRow}<tr><td class="sommaire-title-cell">${escapeAttr(titleText)}</td>${checksHtml}</tr>`;
       }).join("");
 
     const groupPct = groupTotal ? Math.round((groupDone / groupTotal) * 100) : 0;
@@ -550,7 +579,7 @@ function renderSommaireView(containerId = "moduleLessonsContainer") {
     return `
       <section class="panel" style="padding:0;overflow:hidden;margin-bottom:16px;">
         <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:var(--surface-2);border-bottom:1px solid var(--border);gap:8px;flex-wrap:wrap;">
-          <h4 style="margin:0;font-size:15px;">${escapeAttr(group.label)}</h4>
+          <h4 style="margin:0;font-size:15px;">${escapeAttr(group.label || "Groupe")}</h4>
           <span class="badge">${groupDone} / ${groupTotal} (${groupPct}%)</span>
         </div>
         <div style="overflow-x:auto;">
@@ -568,12 +597,19 @@ function renderSommaireView(containerId = "moduleLessonsContainer") {
   }).join("");
 
   const pct = totalChecks ? Math.round((doneChecks / totalChecks) * 100) : 0;
+  const hasActiveFilter = Boolean(query) || filterMode !== "all";
+  const filterNotice = (rawItemsCount > 0 && totalChecks === 0 && hasActiveFilter)
+    ? `<div class="panel" style="margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+         <span>Filtre ou recherche actif (${query ? `"${escapeAttr(query)}"` : escapeAttr(filterMode)}) a masqué tous les éléments.</span>
+         <button type="button" class="btn-primary-sm" onclick="resetSommaireFilters()">Réinitialiser les filtres</button>
+       </div>`
+    : "";
 
   container.style.display = "block";
   container.innerHTML = `
     <div class="panel" style="margin-bottom:14px;">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
-        <h3 style="margin:0;">${escapeAttr(data.title)}</h3>
+        <h3 style="margin:0;">${escapeAttr(data.title || mod)}</h3>
         <span class="badge">${doneChecks} / ${totalChecks} (${pct}%)</span>
       </div>
       <div style="height:8px;background:color-mix(in srgb, var(--border) 70%, var(--surface-2));border-radius:99px;overflow:hidden;margin-top:9px;">
@@ -585,6 +621,7 @@ function renderSommaireView(containerId = "moduleLessonsContainer") {
         <button type="button" class="${filterMode === "missing_qcm" ? "btn-primary-sm" : "btn-outline-sm"}" onclick="setSommaireFilter('missing_qcm')">QCM à compléter</button>
       </div>
     </div>
+    ${filterNotice}
     ${groupsHtml}
   `;
 }
@@ -1056,6 +1093,7 @@ window.selectExam = setQcmLessonFilter;
 window.setQcmFilter = setQcmFilter;
 window.setQuestionFilter = setQcmFilter;
 window.setSommaireFilter = setSommaireFilter;
+window.resetSommaireFilters = resetSommaireFilters;
 window.renderQcmView = renderQcmView;
 window.renderDashboard = renderDashboard;
 window.toggleSommaireCheck = toggleSommaireCheck;
@@ -1072,6 +1110,13 @@ function bootApp() {
   renderDashboard();
   navigateTo(state.currentView || "dashboard");
 }
+
+window.addEventListener("load", () => {
+  try {
+    renderDashboard();
+    if (state.currentView === "sommaire") renderSommaireTabView();
+  } catch {}
+});
 
 if (document.readyState === "loading") {
   document.addEventListener("DOMContentLoaded", bootApp);
