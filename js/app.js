@@ -425,7 +425,7 @@ function renderDashboard() {
 }
 
 /* ==========================================================================
-   Sommaire (To-Do List) — Notion/AMBOSS Filters + localStorage
+   Sommaire (To-Do List) — Notion/AMBOSS Filters + Mobile Polish + localStorage
    ========================================================================== */
 function loadSommaireProgress() {
   try {
@@ -536,14 +536,13 @@ function renderSommaireView(containerId = "moduleLessonsContainer") {
             groupDone++;
           }
           return `
-            <td style="text-align:center;padding:7px 6px;border-bottom:1px solid var(--border);">
-              <input type="checkbox" ${checked ? "checked" : ""}
-                onchange="toggleSommaireCheck('${escapeJsArg(item.id)}', '${escapeJsArg(col)}')"
-                style="width:16px;height:16px;cursor:pointer;accent-color:var(--accent);" />
+            <td style="text-align:center;padding:7px 5px;border-bottom:1px solid var(--border);">
+              <input type="checkbox" class="sommaire-check" ${checked ? "checked" : ""}
+                onchange="toggleSommaireCheck('${escapeJsArg(item.id)}', '${escapeJsArg(col)}')" />
             </td>`;
         }).join("");
 
-        return `${weekRow}<tr><td style="padding:7px 10px;font-size:13px;border-bottom:1px solid var(--border);">${escapeAttr(item.title)}</td>${checksHtml}</tr>`;
+        return `${weekRow}<tr><td class="sommaire-title-cell">${escapeAttr(item.title)}</td>${checksHtml}</tr>`;
       }).join("");
 
     const groupPct = groupTotal ? Math.round((groupDone / groupTotal) * 100) : 0;
@@ -555,7 +554,7 @@ function renderSommaireView(containerId = "moduleLessonsContainer") {
           <span class="badge">${groupDone} / ${groupTotal} (${groupPct}%)</span>
         </div>
         <div style="overflow-x:auto;">
-          <table style="width:100%;border-collapse:collapse;">
+          <table class="sommaire-table">
             <thead>
               <tr style="border-bottom:1px solid var(--border);">
                 <th style="text-align:left;padding:8px 10px;font-size:12px;position:sticky;top:0;background:var(--surface-2);">Intitulé</th>
@@ -577,10 +576,10 @@ function renderSommaireView(containerId = "moduleLessonsContainer") {
         <h3 style="margin:0;">${escapeAttr(data.title)}</h3>
         <span class="badge">${doneChecks} / ${totalChecks} (${pct}%)</span>
       </div>
-      <div style="height:8px;background:var(--surface-2);border-radius:99px;overflow:hidden;margin-top:9px;">
+      <div style="height:8px;background:color-mix(in srgb, var(--border) 70%, var(--surface-2));border-radius:99px;overflow:hidden;margin-top:9px;">
         <div style="height:100%;width:${pct}%;background:linear-gradient(90deg,var(--accent),var(--accent-teal));transition:width .32s var(--ease-out);"></div>
       </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+      <div class="sommaire-filter-row">
         <button type="button" class="${filterMode === "all" ? "btn-primary-sm" : "btn-outline-sm"}" onclick="setSommaireFilter('all')">Tous</button>
         <button type="button" class="${filterMode === "incomplete" ? "btn-primary-sm" : "btn-outline-sm"}" onclick="setSommaireFilter('incomplete')">Non terminés</button>
         <button type="button" class="${filterMode === "missing_qcm" ? "btn-primary-sm" : "btn-outline-sm"}" onclick="setSommaireFilter('missing_qcm')">QCM à compléter</button>
