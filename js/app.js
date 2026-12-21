@@ -388,10 +388,8 @@ function renderDashboard() {
   const dl = document.getElementById("dashLessonsList");
   if (dl) {
     dl.innerHTML = MODULES_4TH_YEAR.map((mod) => {
-      const hasSom = getSommaireData().some((s) => normalizeModuleName(s?.module) === mod);
       const c = lessons.filter((l) => normalizeModuleName(l?.module) === mod).length;
-      const label = hasSom ? "Sommaire" : `${c} résumé(s)`;
-      return `<button type="button" class="mini-item" onclick="openModule('${escapeJsArg(mod)}', 'lessons')"><strong>${escapeAttr(mod)}</strong><span>${label} →</span></button>`;
+      return `<button type="button" class="mini-item" onclick="openModule('${escapeJsArg(mod)}', 'lessons')"><strong>${escapeAttr(mod)}</strong><span>${c} résumé(s) →</span></button>`;
     }).join("");
   }
   const de = document.getElementById("dashExamsList");
@@ -527,16 +525,10 @@ function renderSommaireView(containerId = "moduleLessonsContainer") {
 }
 
 function renderLessonsView() {
-  const mod = normalizeModuleName(state.selectedModule);
-  const hasSommaire = getSommaireData().some((s) => normalizeModuleName(s?.module) === mod);
-  if (hasSommaire) {
-    renderSommaireView("moduleLessonsContainer");
-    return;
-  }
-
   const catalogEl = document.getElementById("lessonsCatalog");
   const readerEl = document.getElementById("lessonReader");
   if (!catalogEl || !readerEl) return;
+  const mod = normalizeModuleName(state.selectedModule);
   const list = getLessonsData().filter((l) => normalizeModuleName(l?.module) === mod);
   if (!list.length) {
     catalogEl.innerHTML = `<div class="empty-state">Aucun résumé pour ${escapeAttr(mod)}.</div>`;
