@@ -157,7 +157,8 @@ function registerMoonQBatch(kind, items) {
       if (item.id) seen.add(item.id);
     }
     renderDashboard();
-    if (state.currentView === "lessons") {
+    if (state.currentView === "sommaire") renderSommaireTabView();
+    else if (state.currentView === "lessons") {
       if (state.section === "cat") renderCatView();
       else if (state.section === "mindmaps") renderMindMapsView();
       else if (state.section === "qcm") renderQcmView();
@@ -252,7 +253,7 @@ function syncSimulationNav() {
 }
 
 function navigateTo(viewName) {
-  const allowed = ["dashboard", "lessons", "review", "simulation"];
+  const allowed = ["dashboard", "lessons", "review", "simulation", "sommaire"];
   const targetView = allowed.includes(viewName) ? viewName : "dashboard";
   state.currentView = targetView;
   saveState();
@@ -272,6 +273,7 @@ function navigateTo(viewName) {
     switchModuleSection(state.section || "cat");
   } else if (targetView === "review") renderReviewView();
   else if (targetView === "simulation") renderSimulationView();
+  else if (targetView === "sommaire") renderSommaireTabView();
 }
 
 function openModule(moduleName, section = "lessons") {
@@ -419,7 +421,34 @@ function toggleSommaireCheck(itemId, colName) {
   try {
     localStorage.setItem(STORAGE_KEYS.sommaire, JSON.stringify(progress));
   } catch {}
-  renderSommaireView("moduleLessonsContainer");
+  const targetId = state.currentView === "sommaire" ? "sommaireContainer" : "moduleLessonsContainer";
+  renderSommaireView(targetId);
+}
+
+function selectSommaireModule(modName) {
+  state.selectedModule = normalizeModuleName(modName);
+  saveState();
+  renderSommaireTabView();
+}
+
+function renderSommaireTabView() {
+  const bar = document.getElementById("sommaireModulesBar");
+  const box = document.getElementById("sommaireContainer");
+  if (!bar || !box) return;
+
+  const currentMod = normalizeModuleName(state.selectedModule);
+  bar.innerHTML = MODULES_4TH_YEAR.map((mod) => {
+    const active = currentMod === mod ? "active" : "";
+    return `<button type="button" class="module-chip ${active}" onclick="selectSommaireModule('${escapeJsArg(mod)}')">${escapeAttr(mod)}</button>`;
+  }).join("");
+
+  const hasData = getSommaireData().some((s) => normalizeModuleName(s?.module) === currentMod);
+  if (!hasData) {
+    box.style.display = "block";
+    box.innerHTML = `<div class="empty-state"><h3>Aucun sommaire pour ${escapeAttr(currentMod)}</h3></div>`;
+    return;
+  }
+  renderSommaireView("sommaireContainer");
 }
 
 function renderSommaireView(containerId = "moduleLessonsContainer") {
@@ -904,6 +933,8 @@ window.renderQcmView = renderQcmView;
 window.renderDashboard = renderDashboard;
 window.toggleSommaireCheck = toggleSommaireCheck;
 window.renderSommaireView = renderSommaireView;
+window.selectSommaireModule = selectSommaireModule;
+window.renderSommaireTabView = renderSommaireTabView;
 
 function bootApp() {
   try { applyTheme(localStorage.getItem(STORAGE_KEYS.theme) || "light"); } catch { applyTheme("light"); }
