@@ -94,11 +94,6 @@ function getSommaireData() {
   return Array.isArray(window.MOON_Q_DATA?.sommaire) ? window.MOON_Q_DATA.sommaire : [];
 }
 
-/**
- * Normalise les QCM quel que soit le format :
- * - Format plat (data-hemato-qcm.js) : { id, module, year, session, lesson, question, options, answers, multi }
- * - Format série (ancien) : { id, module, year, title, questions: [...] }
- */
 function getFlattenedQuestions(moduleFilter = null) {
   const targetMod = moduleFilter ? normalizeModuleName(moduleFilter) : null;
   const out = [];
@@ -183,6 +178,7 @@ function loadSavedState() {
     questionFilter: "all",
     yearFilter: "all",
     lessonFilter: "all",
+    sommaireFilter: "all",
     searchQuery: "",
     qcmCorrected: false,
     answers: {},
@@ -350,6 +346,7 @@ function setSearchQuery(value) {
     else if (state.section === "qcm") renderQcmView();
     else renderLessonsView();
   } else if (state.currentView === "review") renderReviewView();
+  else if (state.currentView === "sommaire") renderSommaireTabView();
 }
 
 function changeGradingMode(mode) {
@@ -402,7 +399,7 @@ function renderDashboard() {
 }
 
 /* ==========================================================================
-   Sommaire (To-Do List) — Sauvegarde localStorage
+   Sommaire (To-Do List) — Notion/AMBOSS Filters + localStorage
    ========================================================================== */
 function loadSommaireProgress() {
   try {
@@ -412,13 +409,24 @@ function loadSommaireProgress() {
   }
 }
 
+function saveSommaireProgress(progress) {
+  try {
+    localStorage.setItem(STORAGE_KEYS.sommaire, JSON.stringify(progress));
+  } catch {}
+}
+
 function toggleSommaireCheck(itemId, colName) {
   const progress = loadSommaireProgress();
   const key = `${itemId}__${colName}`;
   progress[key] = !progress[key];
-  try {
-    localStorage.setItem(STORAGE_KEYS.sommaire, JSON.stringify(progress));
-  } catch {}
+  saveSommaireProgress(progress);
+  const targetId = state.currentView === "sommaire" ? "sommaireContainer" : "moduleLessonsContainer";
+  renderSommaireView(targetId);
+}
+
+function setSommaireFilter(filterVal) {
+  state.sommaireFilter = ["all", "incomplete", "missing_qcm"].includes(filterVal) ? filterVal : "all";
+  saveState();
   const targetId = state.currentView === "sommaire" ? "sommaireContainer" : "moduleLessonsContainer";
   renderSommaireView(targetId);
 }
@@ -458,50 +466,77 @@ function renderSommaireView(containerId = "moduleLessonsContainer") {
   if (!data) return;
 
   const progress = loadSommaireProgress();
+  const query = (state.searchQuery || "").trim().toLowerCase();
+  const filterMode = state.sommaireFilter || "all";
+
   let totalChecks = 0;
   let doneChecks = 0;
 
   const groupsHtml = (data.groups || []).map((group) => {
     const cols = group.columns || [];
+    let groupTotal = 0;
+    let groupDone = 0;
+
     const headerCols = cols
-      .map((c) => `<th style="text-align:center;padding:6px;font-size:12px;">${escapeAttr(c)}</th>`)
+      .map((c) => `<th style="text-align:center;padding:8px 6px;font-size:12px;position:sticky;top:0;background:var(--surface-2);">${escapeAttr(c)}</th>`)
       .join("");
 
     let lastWeek = "";
-    const rowsHtml = (group.items || []).map((item) => {
-      const weekRow = item.week && item.week !== lastWeek
-        ? `<tr><td colspan="${cols.length + 1}" style="padding:8px 6px;font-weight:700;font-size:12px;opacity:0.85;background:rgba(255,255,255,0.04);">${escapeAttr(item.week)}</td></tr>`
-        : "";
-      lastWeek = item.week;
+    const rowsHtml = (group.items || [])
+      .filter((item) => {
+        if (query && !String(item.title || "").toLowerCase().includes(query)) return false;
+        const statuses = cols.map((col) => Boolean(progress[`${item.id}__${col}`]));
+        const allDone = cols.length > 0 && statuses.every(Boolean);
+        if (filterMode === "incomplete" && allDone) return false;
+        if (filterMode === "missing_qcm") {
+          const qcmCols = cols.filter((c) => /qcm/i.test(c));
+          if (qcmCols.length && qcmCols.every((c) => Boolean(progress[`${item.id}__${c}`]))) return false;
+        }
+        return true;
+      })
+      .map((item) => {
+        const weekRow = item.week && item.week !== lastWeek
+          ? `<tr><td colspan="${cols.length + 1}" style="padding:8px 8px;font-weight:700;font-size:12px;color:var(--accent);background:var(--accent-soft);">${escapeAttr(item.week)}</td></tr>`
+          : "";
+        lastWeek = item.week;
 
-      const checksHtml = cols.map((col) => {
-        const key = `${item.id}__${col}`;
-        const checked = Boolean(progress[key]);
-        totalChecks++;
-        if (checked) doneChecks++;
-        return `
-          <td style="text-align:center;padding:6px;">
-            <input type="checkbox" ${checked ? "checked" : ""}
-              onchange="toggleSommaireCheck('${escapeJsArg(item.id)}', '${escapeJsArg(col)}')"
-              style="width:16px;height:16px;cursor:pointer;accent-color:#10b981;" />
-          </td>`;
+        const checksHtml = cols.map((col) => {
+          const key = `${item.id}__${col}`;
+          const checked = Boolean(progress[key]);
+          totalChecks++;
+          groupTotal++;
+          if (checked) {
+            doneChecks++;
+            groupDone++;
+          }
+          return `
+            <td style="text-align:center;padding:7px 6px;border-bottom:1px solid var(--border);">
+              <input type="checkbox" ${checked ? "checked" : ""}
+                onchange="toggleSommaireCheck('${escapeJsArg(item.id)}', '${escapeJsArg(col)}')"
+                style="width:16px;height:16px;cursor:pointer;accent-color:var(--accent);" />
+            </td>`;
+        }).join("");
+
+        return `${weekRow}<tr><td style="padding:7px 10px;font-size:13px;border-bottom:1px solid var(--border);">${escapeAttr(item.title)}</td>${checksHtml}</tr>`;
       }).join("");
 
-      return `${weekRow}<tr><td style="padding:6px 8px;font-size:13px;">${escapeAttr(item.title)}</td>${checksHtml}</tr>`;
-    }).join("");
+    const groupPct = groupTotal ? Math.round((groupDone / groupTotal) * 100) : 0;
 
     return `
-      <section style="margin-bottom:20px;border:1px solid rgba(255,255,255,0.12);border-radius:12px;overflow:hidden;">
-        <h4 style="margin:0;padding:10px 12px;background:rgba(255,255,255,0.05);font-size:15px;">${escapeAttr(group.label)}</h4>
+      <section class="panel" style="padding:0;overflow:hidden;margin-bottom:16px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:var(--surface-2);border-bottom:1px solid var(--border);gap:8px;flex-wrap:wrap;">
+          <h4 style="margin:0;font-size:15px;">${escapeAttr(group.label)}</h4>
+          <span class="badge">${groupDone} / ${groupTotal} (${groupPct}%)</span>
+        </div>
         <div style="overflow-x:auto;">
           <table style="width:100%;border-collapse:collapse;">
             <thead>
-              <tr style="border-bottom:1px solid rgba(255,255,255,0.1);">
-                <th style="text-align:left;padding:6px 8px;font-size:12px;">Intitulé</th>
+              <tr style="border-bottom:1px solid var(--border);">
+                <th style="text-align:left;padding:8px 10px;font-size:12px;position:sticky;top:0;background:var(--surface-2);">Intitulé</th>
                 ${headerCols}
               </tr>
             </thead>
-            <tbody>${rowsHtml}</tbody>
+            <tbody>${rowsHtml || `<tr><td colspan="${cols.length + 1}" style="padding:14px;text-align:center;color:var(--text-muted);">Aucun élément selon le filtre actuel.</td></tr>`}</tbody>
           </table>
         </div>
       </section>`;
@@ -511,13 +546,18 @@ function renderSommaireView(containerId = "moduleLessonsContainer") {
 
   container.style.display = "block";
   container.innerHTML = `
-    <div style="padding:14px;border:1px solid rgba(255,255,255,0.12);border-radius:12px;margin-bottom:14px;">
+    <div class="panel" style="margin-bottom:14px;">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
         <h3 style="margin:0;">${escapeAttr(data.title)}</h3>
-        <span style="font-size:13px;font-weight:600;">${doneChecks} / ${totalChecks} (${pct}%)</span>
+        <span class="badge">${doneChecks} / ${totalChecks} (${pct}%)</span>
       </div>
-      <div style="height:8px;background:rgba(255,255,255,0.1);border-radius:99px;overflow:hidden;margin-top:8px;">
-        <div style="height:100%;width:${pct}%;background:#10b981;transition:width .25s ease;"></div>
+      <div style="height:8px;background:var(--surface-2);border-radius:99px;overflow:hidden;margin-top:9px;">
+        <div style="height:100%;width:${pct}%;background:var(--accent);transition:width .28s var(--ease-out);"></div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+        <button type="button" class="${filterMode === "all" ? "btn-primary-sm" : "btn-outline-sm"}" onclick="setSommaireFilter('all')">Tous</button>
+        <button type="button" class="${filterMode === "incomplete" ? "btn-primary-sm" : "btn-outline-sm"}" onclick="setSommaireFilter('incomplete')">Non terminés</button>
+        <button type="button" class="${filterMode === "missing_qcm" ? "btn-primary-sm" : "btn-outline-sm"}" onclick="setSommaireFilter('missing_qcm')">QCM à compléter</button>
       </div>
     </div>
     ${groupsHtml}
@@ -545,27 +585,20 @@ function renderLessonsView() {
 function scoreQuestion(userChoices, correctAnswers, mode = "improved") {
   const chosen = Array.from(new Set(userChoices || [])).sort();
   const correct = Array.from(new Set(correctAnswers || [])).sort();
-  if (!correct.length) return 0;
-  if (!chosen.length) return 0;
+  if (!correct.length || !chosen.length) return 0;
 
-  const isExact =
-    chosen.length === correct.length && chosen.every((v, i) => v === correct[i]);
-
+  const isExact = chosen.length === correct.length && chosen.every((v, i) => v === correct[i]);
   if (mode === "strict") return isExact ? 1 : 0;
 
   const goodPicked = chosen.filter((v) => correct.includes(v)).length;
   const wrongPicked = chosen.filter((v) => !correct.includes(v)).length;
 
   if (mode === "simple") {
-    const raw = (goodPicked - wrongPicked) / correct.length;
-    return Math.max(0, Math.min(1, raw));
+    return Math.max(0, Math.min(1, (goodPicked - wrongPicked) / correct.length));
   }
-
-  // "improved" — pénalité équilibrée
   if (isExact) return 1;
   const penalty = wrongPicked * (0.5 / correct.length);
-  const raw = goodPicked / correct.length - penalty;
-  return Math.max(0, Math.min(1, raw));
+  return Math.max(0, Math.min(1, goodPicked / correct.length - penalty));
 }
 
 function getFilteredQcmQuestions() {
@@ -577,6 +610,11 @@ function getFilteredQcmQuestions() {
   }
   if (state.lessonFilter && state.lessonFilter !== "all") {
     list = list.filter((q) => q.lesson === state.lessonFilter);
+  }
+  if (state.questionFilter === "unanswered") {
+    list = list.filter((q) => !(state.answers[q.id] || []).length);
+  } else if (state.questionFilter === "wrong") {
+    list = list.filter((q) => Boolean(state.mistakes[q.id]));
   }
   if (state.searchQuery) {
     const s = state.searchQuery;
@@ -652,9 +690,7 @@ function correctQcmSeries() {
 
 function resetQcmSeries() {
   const questions = getFilteredQcmQuestions();
-  for (const q of questions) {
-    delete state.answers[q.id];
-  }
+  for (const q of questions) delete state.answers[q.id];
   state.qcmCorrected = false;
   saveState();
   renderQcmView();
@@ -667,25 +703,20 @@ function renderQcmView() {
   const mod = normalizeModuleName(state.selectedModule);
   const allModQuestions = getFlattenedQuestions(mod);
 
-  // Peupler les listes déroulantes si présentes dans le HTML
   const yearSelect = document.getElementById("yearFilterSelect");
   if (yearSelect) {
     const years = Array.from(new Set(allModQuestions.map((q) => q.year).filter(Boolean))).sort().reverse();
     yearSelect.innerHTML =
       `<option value="all" ${state.yearFilter === "all" ? "selected" : ""}>Toutes années</option>` +
       years.map((y) => `<option value="${escapeAttr(y)}" ${state.yearFilter === y ? "selected" : ""}>${escapeAttr(y)}</option>`).join("");
-    yearSelect.onchange = (e) => setQcmYearFilter(e.target.value);
   }
 
-  const lessonSelect =
-    document.getElementById("examSelect") ||
-    document.getElementById("lessonFilterSelect");
+  const lessonSelect = document.getElementById("examSelect") || document.getElementById("lessonFilterSelect");
   if (lessonSelect) {
     const lessons = Array.from(new Set(allModQuestions.map((q) => q.lesson).filter(Boolean)));
     lessonSelect.innerHTML =
       `<option value="all" ${state.lessonFilter === "all" ? "selected" : ""}>Tous les cours</option>` +
       lessons.map((l) => `<option value="${escapeAttr(l)}" ${state.lessonFilter === l ? "selected" : ""}>${escapeAttr(l)}</option>`).join("");
-    lessonSelect.onchange = (e) => setQcmLessonFilter(e.target.value);
   }
 
   const questions = getFilteredQcmQuestions();
@@ -703,6 +734,16 @@ function renderQcmView() {
   setText("answeredCount", answeredCount);
   setText("totalQuestionsCount", questions.length);
   setText("scoreDisplay", `${totalScore.toFixed(2).replace(/\.00$/, "")} / ${questions.length}`);
+  setText("qcmProgressPill", `Répondu : ${answeredCount} / ${questions.length}`);
+  setText("qcmLiveScorePill", `Score : ${totalScore.toFixed(2).replace(/\.00$/, "")} / ${questions.length}`);
+
+  const scoreCard = document.getElementById("finalScoreCard");
+  if (scoreCard) {
+    scoreCard.style.display = state.qcmCorrected && questions.length ? "flex" : "none";
+    const sur20 = questions.length ? ((totalScore / questions.length) * 20).toFixed(2) : "0.00";
+    setText("finalScoreValue", `${sur20} / 20`);
+    setText("finalScoreDesc", `${totalScore.toFixed(2).replace(/\.00$/, "")} / ${questions.length} (${GRADING_META[state.gradingMode]?.label || ""})`);
+  }
 
   if (!questions.length) {
     listEl.innerHTML = `<div class="empty-state"><h3>Aucune série QCM pour ${escapeAttr(mod)}</h3></div>`;
@@ -726,7 +767,7 @@ function renderQcmView() {
           }
           const inputType = q.multi ? "checkbox" : "radio";
           return `
-            <label class="qcm-option ${checked ? "selected" : ""} ${stateClass}" style="display:flex;align-items:flex-start;gap:8px;padding:8px 10px;border:1px solid rgba(255,255,255,0.12);border-radius:8px;margin-top:6px;cursor:pointer;">
+            <label class="qcm-option ${checked ? "selected" : ""} ${stateClass}" style="display:flex;align-items:flex-start;gap:8px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;margin-top:6px;cursor:pointer;">
               <input type="${inputType}" name="q-${escapeAttr(q.id)}" value="${escapeAttr(key)}" ${checked ? "checked" : ""} onchange="toggleQcmOption('${escapeJsArg(q.id)}','${escapeJsArg(key)}',${q.multi})" />
               <span><strong>${escapeAttr(key)})</strong> ${escapeAttr(text)}</span>
             </label>
@@ -739,8 +780,8 @@ function renderQcmView() {
         : "";
 
       return `
-        <article class="qcm-card" style="padding:14px;border:1px solid rgba(255,255,255,0.12);border-radius:12px;margin-bottom:12px;">
-          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12px;opacity:0.85;margin-bottom:6px;">
+        <article class="qcm-card panel" style="animation-delay:${Math.min(idx * 20, 260)}ms;">
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12px;color:var(--text-muted);margin-bottom:6px;">
             <span><strong>Q${idx + 1}</strong></span>
             <span>• ${escapeAttr(q.year)} ${escapeAttr(q.session || "")}</span>
             <span>• ${escapeAttr(q.lesson || "")}</span>
@@ -751,7 +792,7 @@ function renderQcmView() {
           <div class="qcm-options">${optionsHtml}</div>
           ${
             state.qcmCorrected
-              ? `<div style="margin-top:8px;font-size:13px;opacity:0.9;">Corrigé : <strong>${escapeAttr(correctAns.join(", "))}</strong></div>`
+              ? `<div style="margin-top:8px;font-size:13px;color:var(--text-muted);">Corrigé : <strong>${escapeAttr(correctAns.join(", "))}</strong></div>`
               : ""
           }
         </article>
@@ -770,7 +811,7 @@ function renderMindMapsView() {
   }
 }
 
-/* CAT (ECOS) — Lecture PDF Structurée (Sans cases à cocher) */
+/* CAT (ECOS) — Lecture PDF Structurée */
 function getModuleCatItems() {
   const mod = normalizeModuleName(state.selectedModule);
   const items = getCatData().filter((c) => normalizeModuleName(c?.module) === mod);
@@ -888,8 +929,8 @@ function renderReviewView() {
   el.innerHTML = mistakes
     .map(
       (m, i) => `
-      <article class="qcm-card" style="padding:14px;border:1px solid rgba(255,255,255,0.12);border-radius:12px;margin-bottom:10px;">
-        <div style="font-size:12px;opacity:0.8;margin-bottom:4px;">#${i + 1} • ${escapeAttr(m.module || "")} • ${escapeAttr(m.year || "")} • ${escapeAttr(m.lesson || "")}</div>
+      <article class="qcm-card panel">
+        <div style="font-size:12px;color:var(--text-muted);margin-bottom:4px;">#${i + 1} • ${escapeAttr(m.module || "")} • ${escapeAttr(m.year || "")} • ${escapeAttr(m.lesson || "")}</div>
         <p style="margin:6px 0;font-weight:600;">${escapeAttr(m.question || "")}</p>
         <div style="font-size:13px;">Votre réponse : <strong>${escapeAttr((m.userAnswers || []).join(", ") || "—")}</strong> | Corrigé : <strong>${escapeAttr((m.answers || []).join(", "))}</strong></div>
       </article>`
@@ -917,10 +958,16 @@ window.jumpToCatStep = jumpToCatStep;
 window.clearSavedMistakes = clearSavedMistakes;
 window.toggleQcmOption = toggleQcmOption;
 window.correctQcmSeries = correctQcmSeries;
+window.gradeCurrentExam = correctQcmSeries;
 window.resetQcmSeries = resetQcmSeries;
+window.resetCurrentExam = resetQcmSeries;
 window.setQcmYearFilter = setQcmYearFilter;
+window.setYearFilter = setQcmYearFilter;
 window.setQcmLessonFilter = setQcmLessonFilter;
+window.selectExam = setQcmLessonFilter;
 window.setQcmFilter = setQcmFilter;
+window.setQuestionFilter = setQcmFilter;
+window.setSommaireFilter = setSommaireFilter;
 window.renderQcmView = renderQcmView;
 window.renderDashboard = renderDashboard;
 window.toggleSommaireCheck = toggleSommaireCheck;
