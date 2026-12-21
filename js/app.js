@@ -270,6 +270,8 @@ function navigateTo(viewName) {
   } else if (targetView === "review") renderReviewView();
   else if (targetView === "simulation") renderSimulationView();
   else if (targetView === "sommaire") renderSommaireTabView();
+
+  updateScrollProgress();
 }
 
 function openModule(moduleName, section = "lessons") {
@@ -369,16 +371,40 @@ function syncGradingControls() {
   if (hint) hint.textContent = meta.hint;
 }
 
+function animateCounter(id, targetValue) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const target = Number(targetValue) || 0;
+  const prefersReduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (prefersReduced || target === 0) {
+    el.textContent = String(target);
+    return;
+  }
+  const start = Number(el.dataset.mqVal || 0);
+  const duration = 420;
+  const t0 = performance.now();
+  function step(now) {
+    const p = Math.min(1, (now - t0) / duration);
+    const eased = 1 - Math.pow(1 - p, 3);
+    const cur = Math.round(start + (target - start) * eased);
+    el.textContent = String(cur);
+    if (p < 1) requestAnimationFrame(step);
+    else el.dataset.mqVal = String(target);
+  }
+  requestAnimationFrame(step);
+}
+
 function renderDashboard() {
   const lessons = getLessonsData();
   const allQuestions = getFlattenedQuestions();
   const revCount = Object.keys(state.mistakes || {}).length;
 
-  const setText = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = String(v); };
-  setText("statLessonsCount", lessons.length);
-  setText("statExamsCount", allQuestions.length);
-  setText("statReviewCount", revCount);
-  setText("dashReviewCount", revCount);
+  animateCounter("statLessonsCount", lessons.length);
+  animateCounter("statExamsCount", allQuestions.length);
+  animateCounter("statReviewCount", revCount);
+  const badgeEl = document.getElementById("dashReviewCount");
+  if (badgeEl) badgeEl.textContent = String(revCount);
+
   syncGradingControls();
   syncSimulationNav();
 
@@ -552,7 +578,7 @@ function renderSommaireView(containerId = "moduleLessonsContainer") {
         <span class="badge">${doneChecks} / ${totalChecks} (${pct}%)</span>
       </div>
       <div style="height:8px;background:var(--surface-2);border-radius:99px;overflow:hidden;margin-top:9px;">
-        <div style="height:100%;width:${pct}%;background:var(--accent);transition:width .28s var(--ease-out);"></div>
+        <div style="height:100%;width:${pct}%;background:linear-gradient(90deg,var(--accent),var(--accent-teal));transition:width .32s var(--ease-out);"></div>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
         <button type="button" class="${filterMode === "all" ? "btn-primary-sm" : "btn-outline-sm"}" onclick="setSommaireFilter('all')">Tous</button>
@@ -780,7 +806,7 @@ function renderQcmView() {
         : "";
 
       return `
-        <article class="qcm-card panel" style="animation-delay:${Math.min(idx * 20, 260)}ms;">
+        <article class="qcm-card panel mq-reveal" style="animation-delay:${Math.min(idx * 18, 240)}ms;">
           <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12px;color:var(--text-muted);margin-bottom:6px;">
             <span><strong>Q${idx + 1}</strong></span>
             <span>• ${escapeAttr(q.year)} ${escapeAttr(q.session || "")}</span>
@@ -799,6 +825,8 @@ function renderQcmView() {
       `;
     })
     .join("");
+
+  observeReveals(listEl);
 }
 
 function renderMindMapsView() {
@@ -929,19 +957,80 @@ function renderReviewView() {
   el.innerHTML = mistakes
     .map(
       (m, i) => `
-      <article class="qcm-card panel">
+      <article class="qcm-card panel mq-reveal">
         <div style="font-size:12px;color:var(--text-muted);margin-bottom:4px;">#${i + 1} • ${escapeAttr(m.module || "")} • ${escapeAttr(m.year || "")} • ${escapeAttr(m.lesson || "")}</div>
         <p style="margin:6px 0;font-weight:600;">${escapeAttr(m.question || "")}</p>
         <div style="font-size:13px;">Votre réponse : <strong>${escapeAttr((m.userAnswers || []).join(", ") || "—")}</strong> | Corrigé : <strong>${escapeAttr((m.answers || []).join(", "))}</strong></div>
       </article>`
     )
     .join("");
+  observeReveals(el);
 }
 
 function clearSavedMistakes() { state.mistakes = {}; saveState(); renderReviewView(); renderDashboard(); }
 function renderSimulationView() {
   const c = document.getElementById("simulationContainer");
   if (c) c.innerHTML = `<div class="sim-locked-card"><span class="badge">🔒 Verrouillé</span><h2>Simulation d'examen</h2></div>`;
+}
+
+/* ==========================================================================
+   Unified Motion Helpers (Scroll Progress, Spotlight & Reveal)
+   ========================================================================== */
+function ensureScrollProgressBar() {
+  if (document.getElementById("mqScrollProgress")) return;
+  const bar = document.createElement("div");
+  bar.id = "mqScrollProgress";
+  bar.setAttribute("aria-hidden", "true");
+  bar.style.cssText =
+    "position:fixed;top:0;left:0;height:2px;width:0;z-index:60;pointer-events:none;" +
+    "background:linear-gradient(90deg,var(--accent),var(--accent-teal));" +
+    "transition:width 80ms linear;";
+  document.body.appendChild(bar);
+}
+
+function updateScrollProgress() {
+  const bar = document.getElementById("mqScrollProgress");
+  if (!bar) return;
+  const doc = document.documentElement;
+  const max = Math.max(1, doc.scrollHeight - doc.clientHeight);
+  const pct = Math.min(100, Math.max(0, (window.scrollY / max) * 100));
+  bar.style.width = `${pct}%`;
+}
+
+function observeReveals(root = document) {
+  const targets = root.querySelectorAll(".mq-reveal");
+  if (!targets.length) return;
+  if (!("IntersectionObserver" in window)) {
+    targets.forEach((el) => el.classList.add("is-visible"));
+    return;
+  }
+  const io = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("is-visible");
+          io.unobserve(entry.target);
+        }
+      });
+    },
+    { threshold: 0.08, rootMargin: "0px 0px -24px 0px" }
+  );
+  targets.forEach((el) => io.observe(el));
+}
+
+function initDesktopSpotlight() {
+  if (!window.matchMedia || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+  document.addEventListener(
+    "pointermove",
+    (e) => {
+      const card = e.target.closest(".stat-card, .panel, .qcm-card");
+      if (!card) return;
+      const rect = card.getBoundingClientRect();
+      card.style.setProperty("--mx", `${((e.clientX - rect.left) / rect.width) * 100}%`);
+      card.style.setProperty("--my", `${((e.clientY - rect.top) / rect.height) * 100}%`);
+    },
+    { passive: true }
+  );
 }
 
 window.registerMoonQBatch = registerMoonQBatch;
@@ -977,6 +1066,9 @@ window.renderSommaireTabView = renderSommaireTabView;
 
 function bootApp() {
   try { applyTheme(localStorage.getItem(STORAGE_KEYS.theme) || "light"); } catch { applyTheme("light"); }
+  ensureScrollProgressBar();
+  initDesktopSpotlight();
+  window.addEventListener("scroll", updateScrollProgress, { passive: true });
   renderModuleChips();
   renderDashboard();
   navigateTo(state.currentView || "dashboard");
