@@ -29,6 +29,9 @@
       <button type="button" class="nav-tab" data-view="simulation" onclick="navigateTo('simulation')">
         Simulation <span id="simBadge" class="badge">🔒</span>
       </button>
+      <button type="button" class="nav-tab" data-view="sommaire" onclick="navigateTo('sommaire')">
+        Sommaire
+      </button>
     </nav>
 
     <div class="topbar-actions">
@@ -181,6 +184,12 @@
     <section id="view-simulation" class="view">
       <div id="simulationContainer"></div>
     </section>
+
+    <!-- Sommaire -->
+    <section id="view-sommaire" class="view" style="display: none;">
+      <div id="sommaireModulesBar" class="modules-bar"></div>
+      <div id="sommaireContainer"></div>
+    </section>
   </main>
 
   <!-- Help Modal -->
@@ -194,10 +203,10 @@
 
   <!-- Scripts (ordre important : app.js puis les datasets) -->
   <script src="js/data-neuro.js"></script>
-<script src="js/data-hemato.js"></script>
-<script src="js/data-gastro.js"></script>
-<script src="js/data-hemato-qcm.js"></script>
-<script src="js/data-pneumo-sommaire.js"></script>
-<script src="js/app.js"></script>
+  <script src="js/data-hemato.js"></script>
+  <script src="js/data-gastro.js"></script>
+  <script src="js/data-hemato-qcm.js"></script>
+  <script src="js/data-pneumo-sommaire.js"></script>
+  <script src="js/app.js"></script>
 </body>
 </html>
