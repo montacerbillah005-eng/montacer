@@ -20,6 +20,33 @@ const MODULES_4TH_YEAR = [
   "Gastro"
 ];
 
+const MODULE_VISUALS = {
+  Cardio: {
+    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path class="mq-anim-heart" d="M12 21s-7-4.6-9.5-9.2C.7 8.3 3.1 4.5 7 4.5c2.1 0 3.8 1.1 5 2.7 1.2-1.6 2.9-2.7 5-2.7 3.9 0 6.3 3.8 4.5 7.3C19 16.4 12 21 12 21z"/></svg>',
+    redFlags: "Douleur thoracique, OAP, syncope, choc cardiogénique, troubles du rythme graves"
+  },
+  Pneumo: {
+    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path class="mq-anim-lungs" d="M12 4v7M9 11c-3.5 0-6 2.8-6 6.5V20h6v-9zm6 0c3.5 0 6 2.8 6 6.5V20h-6v-9z"/></svg>',
+    redFlags: "Détresse respiratoire, SpO2 < 90%, hémoptysie massive, EP grave, pneumothorax compressif"
+  },
+  Infectieux: {
+    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path class="mq-anim-pulse" d="M12 3l7 3v6c0 5-3.2 8.2-7 9-3.8-.8-7-4-7-9V6l7-3z"/></svg>',
+    redFlags: "Sepsis / choc septique, méningite bactérienne, purpura fulminans, neutropénie fébrile"
+  },
+  Neuro: {
+    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle class="mq-anim-pulse" cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>',
+    redFlags: "Déficit focal aigu (AVC), GCS ≤ 8, HTIC, état de mal épileptique, syndrome méningé"
+  },
+  "Hémato": {
+    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path class="mq-anim-pulse" d="M12 3C7.5 9 6 12.2 6 15a6 6 0 0 0 12 0c0-2.8-1.5-6-6-12z"/></svg>',
+    redFlags: "Pancytopénie fébrile, hémorragie grave / CIVD, hyperleucocytose > 100 G/L, syndrome de lyse"
+  },
+  Gastro: {
+    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path class="mq-anim-lungs" d="M5 12c0-4 3.5-7 8-7 4 0 6 2 6 4.5S16.5 14 12 14H9v5H5v-7z"/></svg>',
+    redFlags: "Hémorragie digestive haute/basse, péritonite, angiocholite, encéphalopathie hépatique"
+  }
+};
+
 const GRADING_META = {
   improved: { label: "Partiel amélioré", hint: "Pénalité équilibrée sans 0 brutal" },
   simple: { label: "Partiel simple", hint: "Points partiels avec pénalité modérée" },
@@ -44,7 +71,9 @@ const SIMULATION_CONFIG = {
 const STORAGE_KEYS = {
   state: "moonq_state_v1",
   theme: "moonq_theme_v1",
-  sommaire: "moonq_sommaire_progress_v1"
+  sommaire: "moonq_sommaire_progress_v1",
+  profiles: "moonq_profiles_v1",
+  activeProfile: "moonq_active_profile_v1"
 };
 
 function escapeAttr(value) {
@@ -78,6 +107,185 @@ function normalizeModuleName(mod) {
   return String(mod).trim();
 }
 
+function getModuleIconHtml(mod) {
+  const key = normalizeModuleName(mod);
+  const svg = MODULE_VISUALS[key]?.icon || MODULE_VISUALS.Cardio.icon;
+  return `<span class="mq-mod-icon" aria-hidden="true">${svg}</span>`;
+}
+
+function getModuleRedFlags(mod) {
+  const key = normalizeModuleName(mod);
+  return MODULE_VISUALS[key]?.redFlags || "";
+}
+
+/* ==========================================================================
+   Multi-User Profiles & Per-Profile Storage Isolation
+   ========================================================================== */
+function loadProfilesRegistry() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.profiles);
+    const list = raw ? JSON.parse(raw) : [];
+    return Array.isArray(list) ? list : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveProfilesRegistry(list) {
+  try {
+    localStorage.setItem(STORAGE_KEYS.profiles, JSON.stringify(list));
+  } catch {}
+}
+
+function getActiveProfileId() {
+  try {
+    return localStorage.getItem(STORAGE_KEYS.activeProfile) || "default";
+  } catch {
+    return "default";
+  }
+}
+
+function getActiveProfile() {
+  const activeId = getActiveProfileId();
+  const list = loadProfilesRegistry();
+  return (
+    list.find((p) => p && p.id === activeId) || {
+      id: activeId,
+      name: "Étudiant",
+      faculty: "Faculté de Médecine",
+      year: "4ème Année Médecine",
+      email: ""
+    }
+  );
+}
+
+function getScopedStateKey() {
+  const id = getActiveProfileId();
+  return id === "default" ? STORAGE_KEYS.state : `${STORAGE_KEYS.state}__${id}`;
+}
+
+function getScopedSommaireKey() {
+  const id = getActiveProfileId();
+  return id === "default" ? STORAGE_KEYS.sommaire : `${STORAGE_KEYS.sommaire}__${id}`;
+}
+
+function saveUserProfile({ id, name, faculty, year, email }) {
+  const cleanName = String(name || "").trim();
+  if (!cleanName) return null;
+  const profileId =
+    id || `user_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+  const list = loadProfilesRegistry();
+  const nextProfile = {
+    id: profileId,
+    name: cleanName,
+    faculty: String(faculty || "").trim(),
+    year: String(year || "").trim(),
+    email: String(email || "").trim(),
+    updatedAt: new Date().toISOString()
+  };
+  const idx = list.findIndex((p) => p && p.id === profileId);
+  if (idx >= 0) list[idx] = nextProfile;
+  else list.push(nextProfile);
+
+  saveProfilesRegistry(list);
+  try { localStorage.setItem(STORAGE_KEYS.activeProfile, profileId); } catch {}
+  renderProfileBadge();
+  return nextProfile;
+}
+
+function switchUserProfile(profileId) {
+  if (!profileId) return;
+  try { localStorage.setItem(STORAGE_KEYS.activeProfile, profileId); } catch {}
+  location.reload();
+}
+
+function openProfileModal() {
+  const modal = document.getElementById("profileModal");
+  const p = getActiveProfile();
+  const list = loadProfilesRegistry();
+  const sel = document.getElementById("profSwitchSelect");
+  if (sel) {
+    sel.innerHTML =
+      `<option value="">-- Comptes enregistrés --</option>` +
+      list
+        .map(
+          (item) =>
+            `<option value="${escapeAttr(item.id)}" ${item.id === p.id ? "selected" : ""}>${escapeAttr(item.name)} (${escapeAttr(item.email || "sans email")})</option>`
+        )
+        .join("");
+  }
+  const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ""; };
+  setVal("profName", p.name);
+  setVal("profFaculty", p.faculty);
+  setVal("profYear", p.year);
+  setVal("profEmail", p.email);
+  modal?.classList.add("open");
+}
+
+function saveProfileFromModal() {
+  const current = getActiveProfile();
+  const isNew = document.getElementById("profName")?.value?.trim() !== current.name && !current.email;
+  const saved = saveUserProfile({
+    id: !isNew && current.id && !current.id.startsWith("default") ? current.id : undefined,
+    name: document.getElementById("profName")?.value,
+    faculty: document.getElementById("profFaculty")?.value,
+    year: document.getElementById("profYear")?.value,
+    email: document.getElementById("profEmail")?.value
+  });
+  if (saved) {
+    document.getElementById("profileModal")?.classList.remove("open");
+    location.reload();
+  }
+}
+
+function exportMoonQBackup() {
+  const payload = {
+    exportedAt: new Date().toISOString(),
+    profile: getActiveProfile(),
+    state: JSON.parse(localStorage.getItem(getScopedStateKey()) || "{}"),
+    sommaire: JSON.parse(localStorage.getItem(getScopedSommaireKey()) || "{}")
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `moonq-backup-${(payload.profile.name || "user").replace(/\s+/g, "-").toLowerCase()}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function importMoonQBackup(file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const data = JSON.parse(String(reader.result || "{}"));
+      if (data.profile && data.profile.name) saveUserProfile(data.profile);
+      if (data.state && typeof data.state === "object") {
+        localStorage.setItem(getScopedStateKey(), JSON.stringify(data.state));
+      }
+      if (data.sommaire && typeof data.sommaire === "object") {
+        localStorage.setItem(getScopedSommaireKey(), JSON.stringify(data.sommaire));
+      }
+      location.reload();
+    } catch (err) {
+      console.error("Import backup failed:", err);
+    }
+  };
+  reader.readAsText(file);
+}
+
+function renderProfileBadge() {
+  const el = document.getElementById("activeProfileBadge");
+  if (!el) return;
+  const p = getActiveProfile();
+  el.textContent = `${p.name} • ${p.year || "Médecine"}`;
+}
+
+function toggleFocusMode() {
+  document.body.classList.toggle("mq-focus-mode");
+}
+
 function getLessonsData() {
   return Array.isArray(window.MOON_Q_DATA?.lessons) ? window.MOON_Q_DATA.lessons : [];
 }
@@ -105,6 +313,45 @@ function findSommaireForModule(mod) {
     const m = normalizeModuleName(s.module || s.id || s.title || "");
     return m === target || String(s.id || "").toLowerCase().includes(target.toLowerCase());
   });
+}
+
+function getModuleReadiness(mod) {
+  const normalized = normalizeModuleName(mod);
+  const som = findSommaireForModule(normalized);
+  const progress = loadSommaireProgress();
+  let somTotal = 0;
+  let somDone = 0;
+  if (som && Array.isArray(som.groups)) {
+    for (const g of som.groups) {
+      const cols = Array.isArray(g.columns) ? g.columns : [];
+      const items = Array.isArray(g.items) ? g.items : [];
+      for (const it of items) {
+        for (const c of cols) {
+          somTotal++;
+          if (progress[`${it.id}__${c}`]) somDone++;
+        }
+      }
+    }
+  }
+  const somPct = somTotal ? Math.round((somDone / somTotal) * 100) : 0;
+
+  const qs = getFlattenedQuestions(normalized);
+  const answered = qs.filter((q) => (state.answers[q.id] || []).length > 0).length;
+  const qcmPct = qs.length ? Math.round((answered / qs.length) * 100) : 0;
+
+  if (somTotal && qs.length) return Math.round((somPct + qcmPct) / 2);
+  return somTotal ? somPct : qcmPct;
+}
+
+function getTopMistakeLesson() {
+  const counts = {};
+  for (const m of Object.values(state.mistakes || {})) {
+    if (!m) continue;
+    const label = `${normalizeModuleName(m.module)} — ${m.lesson || "Général"}`;
+    counts[label] = (counts[label] || 0) + 1;
+  }
+  const entries = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+  return entries.length ? { label: entries[0][0], count: entries[0][1] } : null;
 }
 
 function getFlattenedQuestions(moduleFilter = null) {
@@ -198,7 +445,7 @@ function loadSavedState() {
     mistakes: {}
   };
   try {
-    const raw = localStorage.getItem(STORAGE_KEYS.state);
+    const raw = localStorage.getItem(getScopedStateKey());
     if (!raw) return fallback;
     const p = JSON.parse(raw);
     return {
@@ -218,7 +465,7 @@ window.state = state;
 
 function saveState() {
   try {
-    localStorage.setItem(STORAGE_KEYS.state, JSON.stringify(state));
+    localStorage.setItem(getScopedStateKey(), JSON.stringify(state));
   } catch {}
 }
 
@@ -337,15 +584,15 @@ function switchModuleSection(section) {
   const modName = state.selectedModule || "Cardio";
   if (next === "qcm") {
     const t = document.getElementById("moduleQcmTitle");
-    if (t) t.textContent = `Banque QCM — ${modName}`;
+    if (t) t.innerHTML = `${getModuleIconHtml(modName)} Banque QCM — ${escapeAttr(modName)}`;
     renderQcmView();
   } else if (next === "mindmaps") {
     const t = document.getElementById("moduleMindMapTitle");
-    if (t) t.textContent = `Mind Maps — ${modName}`;
+    if (t) t.innerHTML = `${getModuleIconHtml(modName)} Mind Maps — ${escapeAttr(modName)}`;
     renderMindMapsView();
   } else if (next === "cat") {
     const t = document.getElementById("moduleCatTitle");
-    if (t) t.textContent = `Conduite à tenir (ECOS) — ${modName}`;
+    if (t) t.innerHTML = `${getModuleIconHtml(modName)} Conduite à tenir (ECOS) — ${escapeAttr(modName)}`;
     renderCatView();
   } else {
     renderLessonsView();
@@ -357,7 +604,7 @@ function renderModuleChips() {
   if (!bar) return;
   bar.innerHTML = MODULES_4TH_YEAR.map((mod) => {
     const active = state.selectedModule === mod ? "active" : "";
-    return `<button type="button" class="module-chip ${active}" onclick="openModule('${escapeJsArg(mod)}', state.section || 'cat')">${escapeAttr(mod)}</button>`;
+    return `<button type="button" class="module-chip ${active}" onclick="openModule('${escapeJsArg(mod)}', state.section || 'cat')">${getModuleIconHtml(mod)}<span>${escapeAttr(mod)}</span></button>`;
   }).join("");
 }
 
@@ -378,9 +625,7 @@ function changeGradingMode(mode) {
   state.gradingMode = mode;
   saveState();
   syncGradingControls();
-  if (state.currentView === "lessons" && state.section === "qcm") {
-    renderQcmView();
-  }
+  if (state.currentView === "lessons" && state.section === "qcm") renderQcmView();
 }
 
 function syncGradingControls() {
@@ -429,19 +674,29 @@ function renderDashboard() {
 
   syncGradingControls();
   syncSimulationNav();
+  renderProfileBadge();
+
+  const topMistakeEl = document.getElementById("dashTopMistake");
+  if (topMistakeEl) {
+    const top = getTopMistakeLesson();
+    topMistakeEl.innerHTML = top
+      ? `<strong>Priorité révision :</strong> ${escapeAttr(top.label)} (${top.count} erreur${top.count > 1 ? "s" : ""})`
+      : `<strong>Priorité révision :</strong> Aucune erreur enregistrée`;
+  }
 
   const dl = document.getElementById("dashLessonsList");
   if (dl) {
     dl.innerHTML = MODULES_4TH_YEAR.map((mod) => {
       const c = lessons.filter((l) => normalizeModuleName(l?.module) === mod).length;
-      return `<button type="button" class="mini-item" onclick="openModule('${escapeJsArg(mod)}', 'lessons')"><strong>${escapeAttr(mod)}</strong><span>${c} résumé(s) →</span></button>`;
+      const ready = getModuleReadiness(mod);
+      return `<button type="button" class="mini-item" onclick="openModule('${escapeJsArg(mod)}', 'lessons')"><span>${getModuleIconHtml(mod)} <strong>${escapeAttr(mod)}</strong></span><span>${ready}% prêt • ${c} résumé(s) →</span></button>`;
     }).join("");
   }
   const de = document.getElementById("dashExamsList");
   if (de) {
     de.innerHTML = MODULES_4TH_YEAR.map((mod) => {
       const c = getFlattenedQuestions(mod).length;
-      return `<button type="button" class="mini-item" onclick="openModule('${escapeJsArg(mod)}', 'qcm')"><strong>${escapeAttr(mod)}</strong><span>${c} QCM →</span></button>`;
+      return `<button type="button" class="mini-item" onclick="openModule('${escapeJsArg(mod)}', 'qcm')"><span>${getModuleIconHtml(mod)} <strong>${escapeAttr(mod)}</strong></span><span>${c} QCM →</span></button>`;
     }).join("");
   }
 }
@@ -451,7 +706,7 @@ function renderDashboard() {
    ========================================================================== */
 function loadSommaireProgress() {
   try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEYS.sommaire) || "{}");
+    return JSON.parse(localStorage.getItem(getScopedSommaireKey()) || "{}");
   } catch {
     return {};
   }
@@ -459,7 +714,7 @@ function loadSommaireProgress() {
 
 function saveSommaireProgress(progress) {
   try {
-    localStorage.setItem(STORAGE_KEYS.sommaire, JSON.stringify(progress));
+    localStorage.setItem(getScopedSommaireKey(), JSON.stringify(progress));
   } catch {}
 }
 
@@ -493,7 +748,7 @@ function renderSommaireTabView() {
   const currentMod = normalizeModuleName(state.selectedModule);
   bar.innerHTML = MODULES_4TH_YEAR.map((mod) => {
     const active = currentMod === mod ? "active" : "";
-    return `<button type="button" class="module-chip ${active}" onclick="selectSommaireModule('${escapeJsArg(mod)}')">${escapeAttr(mod)}</button>`;
+    return `<button type="button" class="module-chip ${active}" onclick="selectSommaireModule('${escapeJsArg(mod)}')">${getModuleIconHtml(mod)}<span>${escapeAttr(mod)}</span></button>`;
   }).join("");
 
   const data = findSommaireForModule(currentMod);
@@ -609,7 +864,7 @@ function renderSommaireView(containerId = "moduleLessonsContainer") {
   container.innerHTML = `
     <div class="panel" style="margin-bottom:14px;">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
-        <h3 style="margin:0;">${escapeAttr(data.title || mod)}</h3>
+        <h3 style="margin:0;display:flex;align-items:center;gap:8px;">${getModuleIconHtml(mod)}<span>${escapeAttr(data.title || mod)}</span></h3>
         <span class="badge">${doneChecks} / ${totalChecks} (${pct}%)</span>
       </div>
       <div style="height:8px;background:color-mix(in srgb, var(--border) 70%, var(--surface-2));border-radius:99px;overflow:hidden;margin-top:9px;">
@@ -667,46 +922,23 @@ function getFilteredQcmQuestions() {
   const mod = normalizeModuleName(state.selectedModule);
   let list = getFlattenedQuestions(mod);
 
-  if (state.yearFilter && state.yearFilter !== "all") {
-    list = list.filter((q) => q.year === state.yearFilter);
-  }
-  if (state.lessonFilter && state.lessonFilter !== "all") {
-    list = list.filter((q) => q.lesson === state.lessonFilter);
-  }
-  if (state.questionFilter === "unanswered") {
-    list = list.filter((q) => !(state.answers[q.id] || []).length);
-  } else if (state.questionFilter === "wrong") {
-    list = list.filter((q) => Boolean(state.mistakes[q.id]));
-  }
+  if (state.yearFilter && state.yearFilter !== "all") list = list.filter((q) => q.year === state.yearFilter);
+  if (state.lessonFilter && state.lessonFilter !== "all") list = list.filter((q) => q.lesson === state.lessonFilter);
+  if (state.questionFilter === "unanswered") list = list.filter((q) => !(state.answers[q.id] || []).length);
+  else if (state.questionFilter === "wrong") list = list.filter((q) => Boolean(state.mistakes[q.id]));
   if (state.searchQuery) {
     const s = state.searchQuery;
     list = list.filter((q) => {
       const opts = Object.values(q.options || {}).join(" ");
-      return `${q.question || ""} ${q.lesson || ""} ${q.year || ""} ${q.session || ""} ${opts}`
-        .toLowerCase()
-        .includes(s);
+      return `${q.question || ""} ${q.lesson || ""} ${q.year || ""} ${q.session || ""} ${opts}`.toLowerCase().includes(s);
     });
   }
   return list;
 }
 
-function setQcmYearFilter(year) {
-  state.yearFilter = year || "all";
-  saveState();
-  renderQcmView();
-}
-
-function setQcmLessonFilter(lesson) {
-  state.lessonFilter = lesson || "all";
-  saveState();
-  renderQcmView();
-}
-
-function setQcmFilter(filterVal) {
-  state.questionFilter = filterVal || "all";
-  saveState();
-  renderQcmView();
-}
+function setQcmYearFilter(year) { state.yearFilter = year || "all"; saveState(); renderQcmView(); }
+function setQcmLessonFilter(lesson) { state.lessonFilter = lesson || "all"; saveState(); renderQcmView(); }
+function setQcmFilter(filterVal) { state.questionFilter = filterVal || "all"; saveState(); renderQcmView(); }
 
 function toggleQcmOption(questionId, optionKey, isMulti) {
   const current = Array.isArray(state.answers[questionId]) ? [...state.answers[questionId]] : [];
@@ -731,15 +963,8 @@ function correctQcmSeries() {
     const sc = scoreQuestion(userAns, q.answers || [], state.gradingMode);
     if (userAns.length > 0 && sc < 1) {
       state.mistakes[q.id] = {
-        id: q.id,
-        module: q.module,
-        year: q.year,
-        session: q.session,
-        lesson: q.lesson,
-        question: q.question,
-        options: q.options,
-        answers: q.answers,
-        userAnswers: userAns
+        id: q.id, module: q.module, year: q.year, session: q.session, lesson: q.lesson,
+        question: q.question, options: q.options, answers: q.answers, userAnswers: userAns
       };
     } else if (sc === 1 && state.mistakes[q.id]) {
       delete state.mistakes[q.id];
@@ -787,8 +1012,7 @@ function renderQcmView() {
   let totalScore = 0;
   if (state.qcmCorrected) {
     totalScore = questions.reduce(
-      (sum, q) => sum + scoreQuestion(state.answers[q.id] || [], q.answers || [], state.gradingMode),
-      0
+      (sum, q) => sum + scoreQuestion(state.answers[q.id] || [], q.answers || [], state.gradingMode), 0
     );
   }
 
@@ -812,55 +1036,45 @@ function renderQcmView() {
     return;
   }
 
-  listEl.innerHTML = questions
-    .map((q, idx) => {
-      const userAns = Array.isArray(state.answers[q.id]) ? state.answers[q.id] : [];
-      const correctAns = Array.isArray(q.answers) ? q.answers : [];
-      const sc = state.qcmCorrected ? scoreQuestion(userAns, correctAns, state.gradingMode) : null;
+  listEl.innerHTML = questions.map((q, idx) => {
+    const userAns = Array.isArray(state.answers[q.id]) ? state.answers[q.id] : [];
+    const correctAns = Array.isArray(q.answers) ? q.answers : [];
+    const sc = state.qcmCorrected ? scoreQuestion(userAns, correctAns, state.gradingMode) : null;
 
-      const optionsHtml = Object.entries(q.options || {})
-        .map(([key, text]) => {
-          const checked = userAns.includes(key);
-          const isCorrect = correctAns.includes(key);
-          let stateClass = "";
-          if (state.qcmCorrected) {
-            if (isCorrect) stateClass = "option-correct";
-            else if (checked && !isCorrect) stateClass = "option-wrong";
-          }
-          const inputType = q.multi ? "checkbox" : "radio";
-          return `
-            <label class="qcm-option ${checked ? "selected" : ""} ${stateClass}" style="display:flex;align-items:flex-start;gap:8px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;margin-top:6px;cursor:pointer;">
-              <input type="${inputType}" name="q-${escapeAttr(q.id)}" value="${escapeAttr(key)}" ${checked ? "checked" : ""} onchange="toggleQcmOption('${escapeJsArg(q.id)}','${escapeJsArg(key)}',${q.multi})" />
-              <span><strong>${escapeAttr(key)})</strong> ${escapeAttr(text)}</span>
-            </label>
-          `;
-        })
-        .join("");
-
-      const badge = state.qcmCorrected
-        ? `<span class="badge" style="margin-left:auto;">${sc.toFixed(2).replace(/\.00$/, "")} / 1</span>`
-        : "";
-
+    const optionsHtml = Object.entries(q.options || {}).map(([key, text]) => {
+      const checked = userAns.includes(key);
+      const isCorrect = correctAns.includes(key);
+      let stateClass = "";
+      if (state.qcmCorrected) {
+        if (isCorrect) stateClass = "option-correct";
+        else if (checked && !isCorrect) stateClass = "option-wrong";
+      }
+      const inputType = q.multi ? "checkbox" : "radio";
       return `
-        <article class="qcm-card panel mq-reveal" style="animation-delay:${Math.min(idx * 18, 240)}ms;">
-          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12px;color:var(--text-muted);margin-bottom:6px;">
-            <span><strong>Q${idx + 1}</strong></span>
-            <span>• ${escapeAttr(q.year)} ${escapeAttr(q.session || "")}</span>
-            <span>• ${escapeAttr(q.lesson || "")}</span>
-            ${q.multi ? `<span>• Choix multiples</span>` : ""}
-            ${badge}
-          </div>
-          <p style="margin:6px 0 8px 0;font-weight:600;">${escapeAttr(q.question)}</p>
-          <div class="qcm-options">${optionsHtml}</div>
-          ${
-            state.qcmCorrected
-              ? `<div style="margin-top:8px;font-size:13px;color:var(--text-muted);">Corrigé : <strong>${escapeAttr(correctAns.join(", "))}</strong></div>`
-              : ""
-          }
-        </article>
-      `;
-    })
-    .join("");
+        <label class="qcm-option ${checked ? "selected" : ""} ${stateClass}" style="display:flex;align-items:flex-start;gap:8px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;margin-top:6px;cursor:pointer;">
+          <input type="${inputType}" name="q-${escapeAttr(q.id)}" value="${escapeAttr(key)}" ${checked ? "checked" : ""} onchange="toggleQcmOption('${escapeJsArg(q.id)}','${escapeJsArg(key)}',${q.multi})" />
+          <span><strong>${escapeAttr(key)})</strong> ${escapeAttr(text)}</span>
+        </label>`;
+    }).join("");
+
+    const badge = state.qcmCorrected
+      ? `<span class="badge" style="margin-left:auto;">${sc.toFixed(2).replace(/\.00$/, "")} / 1</span>`
+      : "";
+
+    return `
+      <article class="qcm-card panel mq-reveal" style="animation-delay:${Math.min(idx * 18, 240)}ms;">
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12px;color:var(--text-muted);margin-bottom:6px;">
+          <span><strong>Q${idx + 1}</strong></span>
+          <span>• ${escapeAttr(q.year)} ${escapeAttr(q.session || "")}</span>
+          <span>• ${escapeAttr(q.lesson || "")}</span>
+          ${q.multi ? `<span>• Choix multiples</span>` : ""}
+          ${badge}
+        </div>
+        <p style="margin:6px 0 8px 0;font-weight:600;">${escapeAttr(q.question)}</p>
+        <div class="qcm-options">${optionsHtml}</div>
+        ${state.qcmCorrected ? `<div style="margin-top:8px;font-size:13px;color:var(--text-muted);">Corrigé : <strong>${escapeAttr(correctAns.join(", "))}</strong></div>` : ""}
+      </article>`;
+  }).join("");
 
   observeReveals(listEl);
 }
@@ -875,7 +1089,7 @@ function renderMindMapsView() {
   }
 }
 
-/* CAT (ECOS) — Lecture PDF Structurée */
+/* CAT (ECOS) — Lecture PDF Structurée + Red Flags Strip + Focus Mode */
 function getModuleCatItems() {
   const mod = normalizeModuleName(state.selectedModule);
   const items = getCatData().filter((c) => normalizeModuleName(c?.module) === mod);
@@ -911,10 +1125,15 @@ function renderCatView() {
   if (!contentEl) return;
 
   const modName = normalizeModuleName(state.selectedModule);
+  const modFlags = getModuleRedFlags(modName);
+  const flagsBanner = modFlags
+    ? `<div class="cat-pdf-alert" style="margin-bottom:12px;"><strong>Red Flags (${escapeAttr(modName)}) :</strong> ${escapeAttr(modFlags)}</div>`
+    : "";
+
   const items = getModuleCatItems();
   if (!items.length) {
     if (selectEl) selectEl.innerHTML = `<option value="">Aucune fiche CAT</option>`;
-    contentEl.innerHTML = `<div class="empty-state"><h3>Aucune fiche CAT (ECOS) pour ${escapeAttr(modName)}</h3></div>`;
+    contentEl.innerHTML = `${flagsBanner}<div class="empty-state"><h3>Aucune fiche CAT (ECOS) pour ${escapeAttr(modName)}</h3></div>`;
     return;
   }
 
@@ -928,7 +1147,6 @@ function renderCatView() {
   }
 
   const steps = Array.isArray(current.steps) ? current.steps : [];
-
   const tocHtml = steps.length > 1
     ? `<nav class="cat-pdf-toc" aria-label="Sommaire">${steps
         .map((s, i) => `<button type="button" class="cat-pdf-toc-link" onclick="jumpToCatStep(${i})">${escapeAttr(s.label || `Partie ${i + 1}`)}</button>`)
@@ -937,15 +1155,8 @@ function renderCatView() {
 
   const sectionsHtml = steps.map((step, sIdx) => {
     const pts = Array.isArray(step.points) ? step.points : [];
-    const linesHtml = pts
-      .map((pt) => `<p class="cat-pdf-line">${formatCatPointHtml(pt)}</p>`)
-      .join("");
-    return `
-      <section id="cat-sec-${sIdx}" class="cat-pdf-section">
-        <h4 class="cat-pdf-h4">${escapeAttr(step.label || `Partie ${sIdx + 1}`)}</h4>
-        <div class="cat-pdf-lines">${linesHtml}</div>
-      </section>
-    `;
+    const linesHtml = pts.map((pt) => `<p class="cat-pdf-line">${formatCatPointHtml(pt)}</p>`).join("");
+    return `<section id="cat-sec-${sIdx}" class="cat-pdf-section"><h4 class="cat-pdf-h4">${escapeAttr(step.label || `Partie ${sIdx + 1}`)}</h4><div class="cat-pdf-lines">${linesHtml}</div></section>`;
   }).join("");
 
   const redFlagsHtml = current.redFlags
@@ -961,11 +1172,15 @@ function renderCatView() {
   const next = idx < items.length - 1 ? items[idx + 1] : null;
 
   contentEl.innerHTML = `
+    ${flagsBanner}
     <article class="cat-pdf-sheet">
       <header class="cat-pdf-header">
         <div class="cat-pdf-meta">
-          <span class="cat-pdf-module">${escapeAttr(modName)}</span>
-          <span>Fiche ${idx + 1} / ${items.length}</span>
+          <span class="cat-pdf-module">${getModuleIconHtml(modName)} ${escapeAttr(modName)}</span>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <span>Fiche ${idx + 1} / ${items.length}</span>
+            <button type="button" class="btn-outline-sm" onclick="toggleFocusMode()">Focus</button>
+          </div>
         </div>
         <h3 class="cat-pdf-title">${escapeAttr(current.title || "")}</h3>
         ${current.context ? `<p class="cat-pdf-subtitle">${escapeAttr(current.context)}</p>` : ""}
@@ -978,8 +1193,7 @@ function renderCatView() {
         ${prev ? `<button type="button" class="btn-outline-sm" onclick="selectCatItem('${escapeJsArg(prev.id)}')">← ${escapeAttr(prev.title)}</button>` : `<span></span>`}
         ${next ? `<button type="button" class="btn-primary-sm" onclick="selectCatItem('${escapeJsArg(next.id)}')">${escapeAttr(next.title)} →</button>` : `<span></span>`}
       </footer>
-    </article>
-  `;
+    </article>`;
 }
 
 function renderReviewView() {
@@ -990,16 +1204,12 @@ function renderReviewView() {
     el.innerHTML = `<div class="empty-state">Aucune question enregistrée pour le moment.</div>`;
     return;
   }
-  el.innerHTML = mistakes
-    .map(
-      (m, i) => `
-      <article class="qcm-card panel mq-reveal">
-        <div style="font-size:12px;color:var(--text-muted);margin-bottom:4px;">#${i + 1} • ${escapeAttr(m.module || "")} • ${escapeAttr(m.year || "")} • ${escapeAttr(m.lesson || "")}</div>
-        <p style="margin:6px 0;font-weight:600;">${escapeAttr(m.question || "")}</p>
-        <div style="font-size:13px;">Votre réponse : <strong>${escapeAttr((m.userAnswers || []).join(", ") || "—")}</strong> | Corrigé : <strong>${escapeAttr((m.answers || []).join(", "))}</strong></div>
-      </article>`
-    )
-    .join("");
+  el.innerHTML = mistakes.map((m, i) => `
+    <article class="qcm-card panel mq-reveal">
+      <div style="font-size:12px;color:var(--text-muted);margin-bottom:4px;">#${i + 1} • ${escapeAttr(m.module || "")} • ${escapeAttr(m.year || "")} • ${escapeAttr(m.lesson || "")}</div>
+      <p style="margin:6px 0;font-weight:600;">${escapeAttr(m.question || "")}</p>
+      <div style="font-size:13px;">Votre réponse : <strong>${escapeAttr((m.userAnswers || []).join(", ") || "—")}</strong> | Corrigé : <strong>${escapeAttr((m.answers || []).join(", "))}</strong></div>
+    </article>`).join("");
   observeReveals(el);
 }
 
@@ -1040,33 +1250,26 @@ function observeReveals(root = document) {
     targets.forEach((el) => el.classList.add("is-visible"));
     return;
   }
-  const io = new IntersectionObserver(
-    (entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add("is-visible");
-          io.unobserve(entry.target);
-        }
-      });
-    },
-    { threshold: 0.08, rootMargin: "0px 0px -24px 0px" }
-  );
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add("is-visible");
+        io.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.08, rootMargin: "0px 0px -24px 0px" });
   targets.forEach((el) => io.observe(el));
 }
 
 function initDesktopSpotlight() {
   if (!window.matchMedia || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
-  document.addEventListener(
-    "pointermove",
-    (e) => {
-      const card = e.target.closest(".stat-card, .panel, .qcm-card");
-      if (!card) return;
-      const rect = card.getBoundingClientRect();
-      card.style.setProperty("--mx", `${((e.clientX - rect.left) / rect.width) * 100}%`);
-      card.style.setProperty("--my", `${((e.clientY - rect.top) / rect.height) * 100}%`);
-    },
-    { passive: true }
-  );
+  document.addEventListener("pointermove", (e) => {
+    const card = e.target.closest(".stat-card, .panel, .qcm-card");
+    if (!card) return;
+    const rect = card.getBoundingClientRect();
+    card.style.setProperty("--mx", `${((e.clientX - rect.left) / rect.width) * 100}%`);
+    card.style.setProperty("--my", `${((e.clientY - rect.top) / rect.height) * 100}%`);
+  }, { passive: true });
 }
 
 window.registerMoonQBatch = registerMoonQBatch;
@@ -1100,6 +1303,12 @@ window.toggleSommaireCheck = toggleSommaireCheck;
 window.renderSommaireView = renderSommaireView;
 window.selectSommaireModule = selectSommaireModule;
 window.renderSommaireTabView = renderSommaireTabView;
+window.openProfileModal = openProfileModal;
+window.saveProfileFromModal = saveProfileFromModal;
+window.switchUserProfile = switchUserProfile;
+window.exportMoonQBackup = exportMoonQBackup;
+window.importMoonQBackup = importMoonQBackup;
+window.toggleFocusMode = toggleFocusMode;
 
 function bootApp() {
   try { applyTheme(localStorage.getItem(STORAGE_KEYS.theme) || "light"); } catch { applyTheme("light"); }
