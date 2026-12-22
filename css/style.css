@@ -189,18 +189,26 @@ h1, h2, h3, h4, .brand strong, .cat-pdf-title {
 
 [data-theme="light"] .nav-tab.active { color: #ffffff; }
 
-.search-input {
+.search-input,
+#profileModal input[type="text"],
+#profileModal input[type="email"] {
   min-width: 190px;
   padding: 0.5rem 0.88rem;
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   background: var(--surface-2);
   color: var(--text);
   font-size: 0.9rem;
+  font-family: inherit;
   transition: border-color 0.2s var(--ease-out), box-shadow 0.2s var(--ease-out), background-color 0.2s var(--ease-out);
 }
 
-.search-input:focus, select:focus {
+.search-input { border-radius: 999px; }
+
+.search-input:focus,
+select:focus,
+#profileModal input[type="text"]:focus,
+#profileModal input[type="email"]:focus {
   outline: none;
   border-color: var(--accent);
   background: var(--surface);
@@ -219,6 +227,10 @@ select {
 }
 
 .btn-primary-sm, .btn-outline-sm {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
   padding: 0.5rem 0.94rem;
   border-radius: var(--radius-sm);
   font-weight: 600;
@@ -259,6 +271,7 @@ select {
 .badge {
   display: inline-flex;
   align-items: center;
+  gap: 0.3rem;
   padding: 0.22rem 0.64rem;
   border-radius: 999px;
   background: var(--accent-soft);
@@ -309,6 +322,13 @@ select {
   animation: mqStaggerIn 0.38s var(--ease-out) both;
 }
 
+.grading-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+}
+
 .stats-grid .stat-card:nth-child(2) { animation-delay: 60ms; }
 .stats-grid .stat-card:nth-child(3) { animation-delay: 120ms; }
 
@@ -342,6 +362,7 @@ select {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 0.5rem;
   width: 100%;
   padding: 0.74rem 0.92rem;
   border: 1px solid var(--border);
@@ -352,14 +373,23 @@ select {
   transition: transform 0.18s var(--ease-out), border-color 0.2s var(--ease-out), background-color 0.2s var(--ease-out);
 }
 
+.mini-item > span:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
 .mini-item:hover {
   transform: translateX(4px);
   border-color: color-mix(in srgb, var(--accent) 50%, var(--border));
   background: var(--surface);
 }
 
-/* Module chips */
+/* Module chips + Animated SVG Icons */
 .module-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
   padding: 0.5rem 0.96rem;
   border: 1px solid var(--border);
   border-radius: 999px;
@@ -383,6 +413,73 @@ select {
   border-color: transparent;
   color: #ffffff;
   box-shadow: 0 5px 16px color-mix(in srgb, var(--accent) 32%, transparent);
+}
+
+.mq-mod-icon {
+  width: 18px;
+  height: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+}
+.mq-mod-icon svg { width: 100%; height: 100%; overflow: visible; }
+
+.module-chip.active .mq-anim-heart,
+.cat-pdf-module .mq-anim-heart,
+#moduleQcmTitle .mq-anim-heart,
+#moduleCatTitle .mq-anim-heart {
+  animation: mqHeartBeat 1.15s ease-in-out infinite;
+  transform-origin: center;
+}
+
+.module-chip.active .mq-anim-lungs,
+.cat-pdf-module .mq-anim-lungs,
+#moduleQcmTitle .mq-anim-lungs,
+#moduleCatTitle .mq-anim-lungs {
+  animation: mqBreath 2.4s ease-in-out infinite;
+  transform-origin: center;
+}
+
+.module-chip.active .mq-anim-pulse,
+.cat-pdf-module .mq-anim-pulse,
+#moduleQcmTitle .mq-anim-pulse,
+#moduleCatTitle .mq-anim-pulse {
+  animation: mqFloat 2s ease-in-out infinite;
+}
+
+@keyframes mqHeartBeat {
+  0%, 100% { transform: scale(1); }
+  20% { transform: scale(1.18); }
+  40% { transform: scale(0.96); }
+  60% { transform: scale(1.12); }
+}
+
+@keyframes mqBreath {
+  0%, 100% { transform: scale(0.94); }
+  50% { transform: scale(1.08); }
+}
+
+@keyframes mqFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2px); }
+}
+
+/* Focus Mode (iPad & Mobile distraction-free reading) */
+body.mq-focus-mode .topbar,
+body.mq-focus-mode .modules-bar,
+body.mq-focus-mode .module-switch,
+body.mq-focus-mode .cat-toolbar {
+  display: none !important;
+}
+
+body.mq-focus-mode .main-content {
+  max-width: 100%;
+  padding: 0.75rem;
+}
+
+body.mq-focus-mode .cat-pdf-sheet {
+  max-width: 960px;
 }
 
 /* Lessons layout */
@@ -420,6 +517,30 @@ select {
   border-color: var(--accent);
   background: var(--accent-soft);
   font-weight: 600;
+}
+
+/* Sommaire responsive table */
+.sommaire-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-top: 0.75rem;
+}
+.sommaire-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 520px;
+}
+.sommaire-title-cell {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.9rem;
+}
+.sommaire-check {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+  cursor: pointer;
 }
 
 /* QCM Feedback Motion */
@@ -482,8 +603,8 @@ select {
 }
 
 .cat-pdf-header { padding-bottom: 0.9rem; margin-bottom: 1rem; border-bottom: 2px solid var(--accent); }
-.cat-pdf-meta { display: flex; justify-content: space-between; align-items: center; font-size: 0.82rem; color: var(--text-muted); margin-bottom: 0.35rem; font-variant-numeric: tabular-nums; }
-.cat-pdf-module { font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent); }
+.cat-pdf-meta { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; font-size: 0.82rem; color: var(--text-muted); margin-bottom: 0.35rem; font-variant-numeric: tabular-nums; }
+.cat-pdf-module { display: inline-flex; align-items: center; gap: 0.35rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent); }
 .cat-pdf-title { margin: 0; font-size: 1.3rem; line-height: 1.35; }
 .cat-pdf-subtitle { margin: 0.25rem 0 0; font-size: 0.88rem; color: var(--text-muted); }
 .cat-pdf-toc { margin-bottom: 1rem; }
@@ -580,6 +701,7 @@ select {
 @media (max-width: 768px) {
   body::before { animation: none; opacity: 0.7; }
   .topbar { backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+  .search-input { min-width: 140px; width: 100%; }
 }
 
 @media (prefers-reduced-motion: reduce) {
