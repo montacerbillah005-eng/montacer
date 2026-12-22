@@ -34,19 +34,19 @@
 }
 
 [data-theme="dark"] {
-  /* كحلي عميق + أزرق كهربائي + تركواز */
-  --bg: #070d19;
-  --surface: #0d172a;
-  --surface-2: #13223b;
-  --text: #e8f1ff;
-  --text-muted: #93a9c6;
-  --border: #1e3252;
+  /* كحلي أردوازي مريح بدل الأسود الصارخ */
+  --bg: #0f172a;
+  --surface: #162033;
+  --surface-2: #1d2b44;
+  --text: #e6eef8;
+  --text-muted: #9fb2c8;
+  --border: #273955;
 
   --accent: #38bdf8;
   --accent-hover: #0ea5e9;
   --accent-teal: #2dd4bf;
-  --accent-soft: rgba(56, 189, 248, 0.15);
-  --accent-glow: rgba(45, 212, 191, 0.16);
+  --accent-soft: rgba(56, 189, 248, 0.14);
+  --accent-glow: rgba(45, 212, 191, 0.1);
 
   --danger: #f87171;
   --danger-soft: rgba(248, 113, 113, 0.14);
@@ -72,24 +72,43 @@ html, body {
   overflow-x: hidden;
 }
 
-/* خلفية متدرجة سينمائية هادئة (لا تعيق النقر أو الأداء) */
+/* إلغاء التبقّع القديم وتعويضه بطبقة أدوية وأدوات طبية هادئة */
 body::before {
-  content: "";
+  content: none;
+}
+
+.mq-medical-bg {
   position: fixed;
-  inset: -18%;
+  inset: 0;
   z-index: -1;
   pointer-events: none;
-  background:
-    radial-gradient(620px circle at 14% 12%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 60%),
-    radial-gradient(560px circle at 88% 18%, color-mix(in srgb, var(--accent-teal) 13%, transparent), transparent 58%),
-    radial-gradient(700px circle at 50% 95%, rgba(37, 99, 235, 0.09), transparent 65%);
-  animation: mqAmbientShift 22s ease-in-out infinite alternate;
+  overflow: hidden;
+  opacity: 0.085;
+  background-color: var(--bg);
+  transition: opacity 0.25s var(--ease-out);
+}
+
+[data-theme="dark"] .mq-medical-bg {
+  opacity: 0.065;
+}
+
+.mq-medical-bg__layer {
+  position: absolute;
+  inset: -12%;
+  background-repeat: repeat;
+  background-size: 320px 320px;
+  animation: mqMedDrift 48s linear infinite;
   will-change: transform;
 }
 
-@keyframes mqAmbientShift {
-  0% { transform: translate3d(0, 0, 0) scale(1); }
-  100% { transform: translate3d(-1.5%, 2%, 0) scale(1.04); }
+body.mq-focus-mode .mq-medical-bg,
+.view#view-sommaire.active .mq-medical-bg {
+  opacity: 0.03;
+}
+
+@keyframes mqMedDrift {
+  0% { transform: translate3d(0, 0, 0); }
+  100% { transform: translate3d(-80px, -60px, 0); }
 }
 
 h1, h2, h3, h4, .brand strong, .cat-pdf-title {
@@ -312,7 +331,7 @@ select {
   padding: 1.1rem 1.25rem;
   border-radius: var(--radius-md);
   background:
-    radial-gradient(360px circle at var(--mx) var(--my), color-mix(in srgb, var(--accent) 11%, transparent), transparent 65%),
+    radial-gradient(360px circle at var(--mx) var(--my), color-mix(in srgb, var(--accent) 9%, transparent), transparent 65%),
     var(--surface);
   border: 1px solid var(--border);
   margin-bottom: 1rem;
@@ -531,6 +550,9 @@ body.mq-focus-mode .cat-pdf-sheet {
   border-collapse: collapse;
   min-width: 520px;
 }
+.sommaire-table tbody tr:nth-child(even) td:not([colspan]) {
+  background: color-mix(in srgb, var(--surface-2) 45%, transparent);
+}
 .sommaire-title-cell {
   padding: 8px 10px;
   border-bottom: 1px solid var(--border);
@@ -699,7 +721,7 @@ body.mq-focus-mode .cat-pdf-sheet {
 
 /* تحسين الأداء على الهواتف والأجهزة الضعيفة */
 @media (max-width: 768px) {
-  body::before { animation: none; opacity: 0.7; }
+  .mq-medical-bg__layer { animation: none; inset: 0; }
   .topbar { backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
   .search-input { min-width: 140px; width: 100%; }
 }
