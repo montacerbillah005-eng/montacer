@@ -478,9 +478,70 @@ function resetSommaireFilters() {
   renderSommaireTabView();
 }
 
+/* ==========================================================================
+   Medical Blueprint Background (Médicaments & Instruments, sans lune)
+   ========================================================================== */
+function buildMedicalPatternDataUri(strokeHex) {
+  const svgPattern = `
+    <svg xmlns="http://www.w3.org/2000/svg" width="320" height="320" viewBox="0 0 320 320" fill="none" stroke="${strokeHex}" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">
+      <g transform="translate(36 38) rotate(-28)">
+        <rect x="0" y="0" width="44" height="18" rx="9"/>
+        <line x1="22" y1="0" x2="22" y2="18"/>
+      </g>
+      <g transform="translate(155 34)">
+        <path d="M8 6v10a10 10 0 0 0 20 0V6"/>
+        <path d="M18 26v6a10 10 0 0 0 20 0v-5"/>
+        <circle cx="38" cy="23" r="4"/>
+      </g>
+      <g transform="translate(245 72) rotate(35)">
+        <rect x="0" y="5" width="34" height="10" rx="2"/>
+        <line x1="34" y1="10" x2="48" y2="10"/>
+        <line x1="-12" y1="10" x2="0" y2="10"/>
+        <line x1="-12" y1="5" x2="-12" y2="15"/>
+      </g>
+      <path d="M24 165h38l7-16 11 32 9-21h36" opacity="0.85"/>
+      <g transform="translate(175 142)">
+        <rect x="6" y="0" width="14" height="6" rx="1"/>
+        <rect x="2" y="6" width="22" height="32" rx="4"/>
+        <line x1="2" y1="18" x2="24" y2="18"/>
+      </g>
+      <g transform="translate(65 238) rotate(18)">
+        <rect x="0" y="0" width="48" height="16" rx="6"/>
+        <rect x="16" y="0" x2="16" y2="16"/>
+        <circle cx="24" cy="8" r="1.2" fill="${strokeHex}"/>
+      </g>
+      <g transform="translate(228 220) rotate(-18)">
+        <path d="M8 0h12M10 0v32a4 4 0 0 0 8 0V0"/>
+        <line x1="10" y1="14" x2="18" y2="14"/>
+      </g>
+    </svg>
+  `.trim();
+  return `data:image/svg+xml,${encodeURIComponent(svgPattern)}`;
+}
+
+function updateMedicalBackgroundTheme(theme) {
+  const layer = document.querySelector("#mqMedicalBg .mq-medical-bg__layer");
+  if (!layer) return;
+  const strokeHex = theme === "dark" ? "%239fb2c8" : "%235a6d87";
+  layer.style.backgroundImage = `url('${buildMedicalPatternDataUri(strokeHex)}')`;
+}
+
+function ensureMedicalBackground() {
+  if (document.getElementById("mqMedicalBg")) return;
+  const wrap = document.createElement("div");
+  wrap.id = "mqMedicalBg";
+  wrap.className = "mq-medical-bg";
+  wrap.setAttribute("aria-hidden", "true");
+  wrap.innerHTML = `<div class="mq-medical-bg__layer"></div>`;
+  document.body.prepend(wrap);
+  const currentTheme = document.documentElement.getAttribute("data-theme") || "light";
+  updateMedicalBackgroundTheme(currentTheme);
+}
+
 function applyTheme(theme) {
   const t = theme === "dark" ? "dark" : "light";
   document.documentElement.setAttribute("data-theme", t);
+  updateMedicalBackgroundTheme(t);
   try { localStorage.setItem(STORAGE_KEYS.theme, t); } catch {}
 }
 function toggleTheme() {
@@ -1311,6 +1372,7 @@ window.importMoonQBackup = importMoonQBackup;
 window.toggleFocusMode = toggleFocusMode;
 
 function bootApp() {
+  ensureMedicalBackground();
   try { applyTheme(localStorage.getItem(STORAGE_KEYS.theme) || "light"); } catch { applyTheme("light"); }
   ensureScrollProgressBar();
   initDesktopSpotlight();
