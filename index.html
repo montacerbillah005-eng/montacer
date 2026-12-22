@@ -49,6 +49,8 @@
         aria-label="Rechercher dans Moon Q"
         oninput="setSearchQuery(this.value)"
       />
+      <span id="activeProfileBadge" class="badge" role="status">Étudiant • Médecine</span>
+      <button type="button" class="btn-outline-sm" onclick="openProfileModal()">Compte</button>
       <button type="button" class="btn-outline-sm" onclick="toggleTheme()">Thème</button>
       <button type="button" class="btn-outline-sm" onclick="openQuickHelp()">Aide</button>
     </div>
@@ -80,6 +82,7 @@
           <option value="strict">Tout ou rien</option>
         </select>
         <small id="dashGradingHint"></small>
+        <span id="dashTopMistake" class="badge" style="margin-left:auto;">Priorité révision : Aucune erreur enregistrée</span>
       </div>
 
       <div class="dashboard-grid">
@@ -162,6 +165,7 @@
             <span id="mindMapZoomLabel" class="badge">100%</span>
             <button type="button" class="btn-outline-sm" onclick="zoomMindMap(0.15)">+</button>
             <button type="button" class="btn-outline-sm" onclick="resetMindMapZoom()">Reset</button>
+            <button type="button" class="btn-outline-sm" onclick="toggleFocusMode()">Focus</button>
           </div>
         </div>
         <div id="mindMapCanvas" class="mindmap-canvas"></div>
@@ -198,6 +202,29 @@
       <div id="sommaireContainer"></div>
     </section>
   </main>
+
+  <!-- Profile Modal -->
+  <div id="profileModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="profileModalTitle" onclick="if(event.target===this)this.classList.remove('open')">
+    <div class="modal-card panel" onclick="event.stopPropagation()" style="max-width:460px;width:100%;">
+      <h3 id="profileModalTitle" style="margin-top:0;">Compte étudiant</h3>
+      <div style="display:grid;gap:10px;">
+        <input id="profName" type="text" placeholder="Nom complet" />
+        <input id="profFaculty" type="text" placeholder="Faculté / Université" />
+        <input id="profYear" type="text" placeholder="Année d'études (ex: 4ème Année Médecine)" />
+        <input id="profEmail" type="email" placeholder="Email" />
+        <select id="profSwitchSelect" aria-label="Comptes enregistrés" onchange="switchUserProfile(this.value)"></select>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">
+          <button type="button" class="btn-primary-sm" onclick="saveProfileFromModal()">Enregistrer</button>
+          <button type="button" class="btn-outline-sm" onclick="exportMoonQBackup()">Exporter JSON</button>
+          <label class="btn-outline-sm" style="cursor:pointer;">
+            Importer JSON
+            <input type="file" accept="application/json" hidden onchange="importMoonQBackup(this.files[0])" />
+          </label>
+          <button type="button" class="btn-outline-sm" onclick="document.getElementById('profileModal').classList.remove('open')">Fermer</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- Help Modal -->
   <div id="helpModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="helpModalTitle" onclick="closeQuickHelp(event)">
