@@ -10,15 +10,15 @@ import {
   onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
-// الصق هنا كائن firebaseConfig الذي نسخته من Firebase
+// For Firebase JS SDK v7.20.0 and later, measurementId is optional
 const firebaseConfig = {
-  apiKey: "...",
+  apiKey: "AIzaSyBW2tmYXl-CT6pHML-tieTZxm2LULoxQkU",
   authDomain: "moonq-9a10e.firebaseapp.com",
   projectId: "moonq-9a10e",
-  storageBucket: "...",
-  messagingSenderId: "...",
-  appId: "...",
-  measurementId: "..."
+  storageBucket: "moonq-9a10e.firebasestorage.app",
+  messagingSenderId: "595117258791",
+  appId: "1:595117258791:web:d7edceadd5142fc69c3602",
+  measurementId: "G-15XT1LZ13Q"
 };
 
 const app = initializeApp(firebaseConfig);
