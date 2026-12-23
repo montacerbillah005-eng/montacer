@@ -49,7 +49,9 @@
         aria-label="Rechercher dans Moon Q"
         oninput="setSearchQuery(this.value)"
       />
-      <span id="activeProfileBadge" class="badge" role="status">Étudiant • Médecine</span>
+      <span id="activeProfileBadge" class="badge" role="status">
+        <span id="auth-user-badge">Étudiant • Médecine</span>
+      </span>
       <button type="button" class="btn-outline-sm" onclick="openProfileModal()">Compte</button>
       <button type="button" class="btn-outline-sm" onclick="toggleTheme()">Thème</button>
       <button type="button" class="btn-outline-sm" onclick="openQuickHelp()">Aide</button>
@@ -203,23 +205,44 @@
     </section>
   </main>
 
-  <!-- Profile Modal -->
+  <!-- Profile / Firebase Auth Modal -->
   <div id="profileModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="profileModalTitle" onclick="if(event.target===this)this.classList.remove('open')">
     <div class="modal-card panel" onclick="event.stopPropagation()" style="max-width:460px;width:100%;">
-      <h3 id="profileModalTitle" style="margin-top:0;">Compte étudiant</h3>
+      <h3 id="profileModalTitle" style="margin-top:0;">Connexion — Moon Q</h3>
+      <p style="margin:0 0 10px;opacity:.75;font-size:.9rem;">4ème Année Médecine</p>
+
       <div style="display:grid;gap:10px;">
+        <button type="button" id="google-login-btn" class="btn-primary-sm" style="width:100%;">
+          Continuer avec Google
+        </button>
+
+        <div style="text-align:center;font-size:.82rem;opacity:.7;">OU</div>
+
+        <input id="auth-email" type="email" placeholder="Email" autocomplete="email" />
+        <input id="auth-password" type="password" placeholder="Mot de passe" autocomplete="current-password" />
+
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <button type="button" id="reset-password-btn" class="btn-outline-sm">Mot de passe oublié ?</button>
+          <button type="button" id="toggle-signup-btn" class="btn-outline-sm">Créer un compte</button>
+        </div>
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" id="email-login-btn" class="btn-primary-sm" style="flex:1;">SE CONNECTER</button>
+          <button type="button" id="logout-btn" class="btn-outline-sm">Déconnexion</button>
+        </div>
+
+        <p id="auth-status" style="margin:0;font-size:.88rem;min-height:18px;"></p>
+
+        <hr style="border:none;border-top:1px solid rgba(128,128,128,.2);margin:4px 0;" />
+
         <input id="profName" type="text" placeholder="Nom complet" />
         <input id="profFaculty" type="text" placeholder="Faculté / Université" />
         <input id="profYear" type="text" placeholder="Année d'études (ex: 4ème Année Médecine)" />
         <input id="profEmail" type="email" placeholder="Email" />
         <select id="profSwitchSelect" aria-label="Comptes enregistrés" onchange="switchUserProfile(this.value)"></select>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">
           <button type="button" class="btn-primary-sm" onclick="saveProfileFromModal()">Enregistrer</button>
-          <button type="button" class="btn-outline-sm" onclick="exportMoonQBackup()">Exporter JSON</button>
-          <label class="btn-outline-sm" style="cursor:pointer;">
-            Importer JSON
-            <input type="file" accept="application/json" hidden onchange="importMoonQBackup(this.files[0])" />
-          </label>
           <button type="button" class="btn-outline-sm" onclick="document.getElementById('profileModal').classList.remove('open')">Fermer</button>
         </div>
       </div>
@@ -246,11 +269,11 @@
   <script src="js/data-cardio-sommaire.js"></script>
   <script src="js/data-neuro-sommaire.js"></script>
   <script src="js/data-hemato-sommaire.js"></script>
-     <script src="js/app.js"></script>
+  <script src="js/app.js"></script>
   <script src="js/qcm-infectieux.js"></script>
   <script src="js/qcm-infectieux-part2.js"></script>
   <script src="js/qcm-infectieux-part3.js"></script>
   <script src="js/qcm-infectieux-part4.js"></script>
-
+  <script type="module" src="js/firebase-auth.js"></script>
 </body>
 </html>
