@@ -88,7 +88,9 @@ function escapeAttr(value) {
 function escapeJsArg(value) {
   return String(value ?? "")
     .replace(/\\/g, "\\\\")
-    .replace(/'/g, "\\'");
+    .replace(/'/g, "\\'")
+    .replace(/\n/g, "\\n")
+    .replace(/\r/g, "\\r");
 }
 
 function normalizeModuleName(mod) {
@@ -97,6 +99,7 @@ function normalizeModuleName(mod) {
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .trim();
+
   if (!s) return "Cardio";
   if (s.includes("cardio")) return "Cardio";
   if (s.includes("pneumo") || s.includes("respir")) return "Pneumo";
@@ -104,6 +107,7 @@ function normalizeModuleName(mod) {
   if (s.includes("neuro")) return "Neuro";
   if (s.includes("hemato") || s.includes("onco")) return "Hémato";
   if (s.includes("gastro") || s.includes("hepato")) return "Gastro";
+
   return String(mod).trim();
 }
 
@@ -121,6 +125,7 @@ function getModuleRedFlags(mod) {
 /* ==========================================================================
    Multi-User Profiles & Per-Profile Storage Isolation
    ========================================================================== */
+
 function loadProfilesRegistry() {
   try {
     const raw = localStorage.getItem(STORAGE_KEYS.profiles);
@@ -148,6 +153,7 @@ function getActiveProfileId() {
 function getActiveProfile() {
   const activeId = getActiveProfileId();
   const list = loadProfilesRegistry();
+
   return (
     list.find((p) => p && p.id === activeId) || {
       id: activeId,
@@ -172,9 +178,12 @@ function getScopedSommaireKey() {
 function saveUserProfile({ id, name, faculty, year, email }) {
   const cleanName = String(name || "").trim();
   if (!cleanName) return null;
+
   const profileId =
     id || `user_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+
   const list = loadProfilesRegistry();
+
   const nextProfile = {
     id: profileId,
     name: cleanName,
@@ -183,19 +192,29 @@ function saveUserProfile({ id, name, faculty, year, email }) {
     email: String(email || "").trim(),
     updatedAt: new Date().toISOString()
   };
+
   const idx = list.findIndex((p) => p && p.id === profileId);
+
   if (idx >= 0) list[idx] = nextProfile;
   else list.push(nextProfile);
 
   saveProfilesRegistry(list);
-  try { localStorage.setItem(STORAGE_KEYS.activeProfile, profileId); } catch {}
+
+  try {
+    localStorage.setItem(STORAGE_KEYS.activeProfile, profileId);
+  } catch {}
+
   renderProfileBadge();
   return nextProfile;
 }
 
 function switchUserProfile(profileId) {
   if (!profileId) return;
-  try { localStorage.setItem(STORAGE_KEYS.activeProfile, profileId); } catch {}
+
+  try {
+    localStorage.setItem(STORAGE_KEYS.activeProfile, profileId);
+  } catch {}
+
   location.reload();
 }
 
@@ -204,6 +223,7 @@ function openProfileModal() {
   const p = getActiveProfile();
   const list = loadProfilesRegistry();
   const sel = document.getElementById("profSwitchSelect");
+
   if (sel) {
     sel.innerHTML =
       `<option value="">-- Comptes enregistrés --</option>` +
@@ -214,24 +234,37 @@ function openProfileModal() {
         )
         .join("");
   }
-  const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ""; };
+
+  const setVal = (id, value) => {
+    const el = document.getElementById(id);
+    if (el) el.value = value || "";
+  };
+
   setVal("profName", p.name);
   setVal("profFaculty", p.faculty);
   setVal("profYear", p.year);
   setVal("profEmail", p.email);
+
   modal?.classList.add("open");
 }
 
 function saveProfileFromModal() {
   const current = getActiveProfile();
-  const isNew = document.getElementById("profName")?.value?.trim() !== current.name && !current.email;
+
+  const isNew =
+    document.getElementById("profName")?.value?.trim() !== current.name &&
+    !current.email;
+
   const saved = saveUserProfile({
-    id: !isNew && current.id && !current.id.startsWith("default") ? current.id : undefined,
+    id: !isNew && current.id && !current.id.startsWith("default")
+      ? current.id
+      : undefined,
     name: document.getElementById("profName")?.value,
     faculty: document.getElementById("profFaculty")?.value,
     year: document.getElementById("profYear")?.value,
     email: document.getElementById("profEmail")?.value
   });
+
   if (saved) {
     document.getElementById("profileModal")?.classList.remove("open");
     location.reload();
@@ -245,39 +278,65 @@ function exportMoonQBackup() {
     state: JSON.parse(localStorage.getItem(getScopedStateKey()) || "{}"),
     sommaire: JSON.parse(localStorage.getItem(getScopedSommaireKey()) || "{}")
   };
-  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+
+  const blob = new Blob(
+    [JSON.stringify(payload, null, 2)],
+    { type: "application/json" }
+  );
+
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
+
   a.href = url;
-  a.download = `moonq-backup-${(payload.profile.name || "user").replace(/\s+/g, "-").toLowerCase()}.json`;
+  a.download = `moonq-backup-${(payload.profile.name || "user")
+    .replace(/\s+/g, "-")
+    .toLowerCase()}.json`;
+
   a.click();
   URL.revokeObjectURL(url);
 }
 
 function importMoonQBackup(file) {
   if (!file) return;
+
   const reader = new FileReader();
+
   reader.onload = () => {
     try {
       const data = JSON.parse(String(reader.result || "{}"));
-      if (data.profile && data.profile.name) saveUserProfile(data.profile);
+
+      if (data.profile && data.profile.name) {
+        saveUserProfile(data.profile);
+      }
+
       if (data.state && typeof data.state === "object") {
-        localStorage.setItem(getScopedStateKey(), JSON.stringify(data.state));
+        localStorage.setItem(
+          getScopedStateKey(),
+          JSON.stringify(data.state)
+        );
       }
+
       if (data.sommaire && typeof data.sommaire === "object") {
-        localStorage.setItem(getScopedSommaireKey(), JSON.stringify(data.sommaire));
+        localStorage.setItem(
+          getScopedSommaireKey(),
+          JSON.stringify(data.sommaire)
+        );
       }
+
       location.reload();
     } catch (err) {
       console.error("Import backup failed:", err);
+      alert("Impossible d'importer cette sauvegarde. Vérifie le fichier JSON.");
     }
   };
+
   reader.readAsText(file);
 }
 
 function renderProfileBadge() {
   const el = document.getElementById("activeProfileBadge");
   if (!el) return;
+
   const p = getActiveProfile();
   el.textContent = `${p.name} • ${p.year || "Médecine"}`;
 }
@@ -287,31 +346,51 @@ function toggleFocusMode() {
 }
 
 function getLessonsData() {
-  return Array.isArray(window.MOON_Q_DATA?.lessons) ? window.MOON_Q_DATA.lessons : [];
+  return Array.isArray(window.MOON_Q_DATA?.lessons)
+    ? window.MOON_Q_DATA.lessons
+    : [];
 }
+
 function getExamsData() {
-  return Array.isArray(window.MOON_Q_DATA?.exams) ? window.MOON_Q_DATA.exams : [];
+  return Array.isArray(window.MOON_Q_DATA?.exams)
+    ? window.MOON_Q_DATA.exams
+    : [];
 }
+
 function getMindMapsData() {
-  return Array.isArray(window.MOON_Q_DATA?.mindMaps) ? window.MOON_Q_DATA.mindMaps : [];
+  return Array.isArray(window.MOON_Q_DATA?.mindMaps)
+    ? window.MOON_Q_DATA.mindMaps
+    : [];
 }
+
 function getCatData() {
-  return Array.isArray(window.MOON_Q_DATA?.cat) ? window.MOON_Q_DATA.cat : [];
+  return Array.isArray(window.MOON_Q_DATA?.cat)
+    ? window.MOON_Q_DATA.cat
+    : [];
 }
+
 function getSommaireData() {
   const raw = window.MOON_Q_DATA?.sommaire;
+
   if (Array.isArray(raw)) return raw;
   if (raw && typeof raw === "object") return Object.values(raw);
+
   return [];
 }
 
 function findSommaireForModule(mod) {
   const target = normalizeModuleName(mod);
   const list = getSommaireData();
+
   return list.find((s) => {
     if (!s || typeof s !== "object") return false;
+
     const m = normalizeModuleName(s.module || s.id || s.title || "");
-    return m === target || String(s.id || "").toLowerCase().includes(target.toLowerCase());
+
+    return (
+      m === target ||
+      String(s.id || "").toLowerCase().includes(target.toLowerCase())
+    );
   });
 }
 
@@ -319,57 +398,92 @@ function getModuleReadiness(mod) {
   const normalized = normalizeModuleName(mod);
   const som = findSommaireForModule(normalized);
   const progress = loadSommaireProgress();
+
   let somTotal = 0;
   let somDone = 0;
+
   if (som && Array.isArray(som.groups)) {
-    for (const g of som.groups) {
-      const cols = Array.isArray(g.columns) ? g.columns : [];
-      const items = Array.isArray(g.items) ? g.items : [];
-      for (const it of items) {
-        for (const c of cols) {
+    for (const group of som.groups) {
+      const cols = Array.isArray(group.columns) ? group.columns : [];
+      const items = Array.isArray(group.items) ? group.items : [];
+
+      for (const item of items) {
+        for (const col of cols) {
           somTotal++;
-          if (progress[`${it.id}__${c}`]) somDone++;
+
+          if (progress[`${item.id}__${col}`]) {
+            somDone++;
+          }
         }
       }
     }
   }
-  const somPct = somTotal ? Math.round((somDone / somTotal) * 100) : 0;
 
-  const qs = getFlattenedQuestions(normalized);
-  const answered = qs.filter((q) => (state.answers[q.id] || []).length > 0).length;
-  const qcmPct = qs.length ? Math.round((answered / qs.length) * 100) : 0;
+  const somPct = somTotal
+    ? Math.round((somDone / somTotal) * 100)
+    : 0;
 
-  if (somTotal && qs.length) return Math.round((somPct + qcmPct) / 2);
+  const questions = getFlattenedQuestions(normalized);
+
+  const answered = questions.filter(
+    (q) => (state.answers[q.id] || []).length > 0
+  ).length;
+
+  const qcmPct = questions.length
+    ? Math.round((answered / questions.length) * 100)
+    : 0;
+
+  if (somTotal && questions.length) {
+    return Math.round((somPct + qcmPct) / 2);
+  }
+
   return somTotal ? somPct : qcmPct;
 }
 
 function getTopMistakeLesson() {
   const counts = {};
-  for (const m of Object.values(state.mistakes || {})) {
-    if (!m) continue;
-    const label = `${normalizeModuleName(m.module)} — ${m.lesson || "Général"}`;
+
+  for (const mistake of Object.values(state.mistakes || {})) {
+    if (!mistake) continue;
+
+    const label =
+      `${normalizeModuleName(mistake.module)} — ${mistake.lesson || "Général"}`;
+
     counts[label] = (counts[label] || 0) + 1;
   }
-  const entries = Object.entries(counts).sort((a, b) => b[1] - a[1]);
-  return entries.length ? { label: entries[0][0], count: entries[0][1] } : null;
+
+  const entries = Object.entries(counts)
+    .sort((a, b) => b[1] - a[1]);
+
+  return entries.length
+    ? { label: entries[0][0], count: entries[0][1] }
+    : null;
 }
 
 function getFlattenedQuestions(moduleFilter = null) {
-  const targetMod = moduleFilter ? normalizeModuleName(moduleFilter) : null;
+  const targetMod = moduleFilter
+    ? normalizeModuleName(moduleFilter)
+    : null;
+
   const out = [];
   const seen = new Set();
 
   for (const item of getExamsData()) {
     if (!item || typeof item !== "object") continue;
+
     const itemMod = normalizeModuleName(item.module);
+
     if (targetMod && itemMod !== targetMod) continue;
 
     if (Array.isArray(item.questions)) {
       item.questions.forEach((q, idx) => {
         if (!q || typeof q !== "object") return;
+
         const qId = q.id || `${item.id || "exam"}-q${idx + 1}`;
+
         if (seen.has(qId)) return;
         seen.add(qId);
+
         out.push({
           ...q,
           id: qId,
@@ -377,13 +491,18 @@ function getFlattenedQuestions(moduleFilter = null) {
           year: q.year || item.year || "Autre",
           session: q.session || item.session || item.title || "Série",
           lesson: q.lesson || item.lesson || "Général",
-          multi: Boolean(q.multi || (Array.isArray(q.answers) && q.answers.length > 1))
+          multi: Boolean(
+            q.multi ||
+            (Array.isArray(q.answers) && q.answers.length > 1)
+          )
         });
       });
     } else if (item.question && item.options) {
       const qId = item.id || `q-${out.length + 1}`;
+
       if (seen.has(qId)) continue;
       seen.add(qId);
+
       out.push({
         ...item,
         id: qId,
@@ -391,29 +510,52 @@ function getFlattenedQuestions(moduleFilter = null) {
         year: item.year || "Autre",
         session: item.session || "Série",
         lesson: item.lesson || "Général",
-        multi: Boolean(item.multi || (Array.isArray(item.answers) && item.answers.length > 1))
+        multi: Boolean(
+          item.multi ||
+          (Array.isArray(item.answers) && item.answers.length > 1)
+        )
       });
     }
   }
+
   return out;
 }
 
 function registerMoonQBatch(kind, items) {
   try {
     if (!Array.isArray(items) || !items.length) return;
-    window.MOON_Q_DATA = window.MOON_Q_DATA || { lessons: [], exams: [], mindMaps: [], cat: [], sommaire: [] };
-    if (!Array.isArray(window.MOON_Q_DATA[kind])) window.MOON_Q_DATA[kind] = [];
+
+    window.MOON_Q_DATA = window.MOON_Q_DATA || {
+      lessons: [],
+      exams: [],
+      mindMaps: [],
+      cat: [],
+      sommaire: []
+    };
+
+    if (!Array.isArray(window.MOON_Q_DATA[kind])) {
+      window.MOON_Q_DATA[kind] = [];
+    }
+
     const bucket = window.MOON_Q_DATA[kind];
-    const seen = new Set(bucket.map((x) => x && x.id).filter(Boolean));
+    const seen = new Set(
+      bucket.map((item) => item && item.id).filter(Boolean)
+    );
+
     for (const item of items) {
       if (!item || typeof item !== "object") continue;
       if (item.id && seen.has(item.id)) continue;
+
       bucket.push(item);
+
       if (item.id) seen.add(item.id);
     }
+
     renderDashboard();
-    if (state.currentView === "sommaire") renderSommaireTabView();
-    else if (state.currentView === "lessons") {
+
+    if (state.currentView === "sommaire") {
+      renderSommaireTabView();
+    } else if (state.currentView === "lessons") {
       if (state.section === "cat") renderCatView();
       else if (state.section === "mindmaps") renderMindMapsView();
       else if (state.section === "qcm") renderQcmView();
@@ -422,9 +564,7 @@ function registerMoonQBatch(kind, items) {
   } catch (err) {
     console.error("registerMoonQBatch error:", err);
   }
-}
-
-function loadSavedState() {
+}function loadSavedState() {
   const fallback = {
     currentView: "dashboard",
     selectedModule: "Neuro",
@@ -444,16 +584,30 @@ function loadSavedState() {
     answers: {},
     mistakes: {}
   };
+
   try {
     const raw = localStorage.getItem(getScopedStateKey());
     if (!raw) return fallback;
+
     const p = JSON.parse(raw);
+
     return {
       ...fallback,
       ...p,
-      selectedModule: normalizeModuleName(p.selectedModule || fallback.selectedModule),
-      answers: p.answers && typeof p.answers === "object" ? p.answers : {},
-      mistakes: p.mistakes && typeof p.mistakes === "object" ? p.mistakes : {}
+      selectedModule: normalizeModuleName(
+        p.selectedModule || fallback.selectedModule
+      ),
+      answers:
+        p.answers && typeof p.answers === "object"
+          ? p.answers
+          : {},
+      mistakes:
+        p.mistakes && typeof p.mistakes === "object"
+          ? p.mistakes
+          : {},
+      mindMapZoom: Number.isFinite(Number(p.mindMapZoom))
+        ? Math.min(2.5, Math.max(0.5, Number(p.mindMapZoom)))
+        : 1
     };
   } catch {
     return fallback;
@@ -465,163 +619,294 @@ window.state = state;
 
 function saveState() {
   try {
-    localStorage.setItem(getScopedStateKey(), JSON.stringify(state));
+    localStorage.setItem(
+      getScopedStateKey(),
+      JSON.stringify(state)
+    );
   } catch {}
 }
 
 function resetSommaireFilters() {
   state.searchQuery = "";
   state.sommaireFilter = "all";
+
   const searchEl = document.getElementById("globalSearch");
   if (searchEl) searchEl.value = "";
+
   saveState();
   renderSommaireTabView();
 }
 
 /* ==========================================================================
-   Medical Blueprint Background (Médicaments & Instruments, sans lune)
+   Medical Blueprint Background
    ========================================================================== */
+
 function buildMedicalPatternDataUri(strokeHex) {
   const svgPattern = `
-    <svg xmlns="http://www.w3.org/2000/svg" width="320" height="320" viewBox="0 0 320 320" fill="none" stroke="${strokeHex}" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">
+    <svg xmlns="http://www.w3.org/2000/svg"
+         width="320" height="320"
+         viewBox="0 0 320 320"
+         fill="none"
+         stroke="${strokeHex}"
+         stroke-width="1.35"
+         stroke-linecap="round"
+         stroke-linejoin="round">
+
       <g transform="translate(36 38) rotate(-28)">
         <rect x="0" y="0" width="44" height="18" rx="9"/>
         <line x1="22" y1="0" x2="22" y2="18"/>
       </g>
+
       <g transform="translate(155 34)">
         <path d="M8 6v10a10 10 0 0 0 20 0V6"/>
         <path d="M18 26v6a10 10 0 0 0 20 0v-5"/>
         <circle cx="38" cy="23" r="4"/>
       </g>
+
       <g transform="translate(245 72) rotate(35)">
         <rect x="0" y="5" width="34" height="10" rx="2"/>
         <line x1="34" y1="10" x2="48" y2="10"/>
         <line x1="-12" y1="10" x2="0" y2="10"/>
         <line x1="-12" y1="5" x2="-12" y2="15"/>
       </g>
+
       <path d="M24 165h38l7-16 11 32 9-21h36" opacity="0.85"/>
+
       <g transform="translate(175 142)">
         <rect x="6" y="0" width="14" height="6" rx="1"/>
         <rect x="2" y="6" width="22" height="32" rx="4"/>
         <line x1="2" y1="18" x2="24" y2="18"/>
       </g>
+
       <g transform="translate(65 238) rotate(18)">
         <rect x="0" y="0" width="48" height="16" rx="6"/>
-        <rect x="16" y="0" x2="16" y2="16"/>
+        <line x1="16" y1="0" x2="16" y2="16"/>
         <circle cx="24" cy="8" r="1.2" fill="${strokeHex}"/>
       </g>
+
       <g transform="translate(228 220) rotate(-18)">
         <path d="M8 0h12M10 0v32a4 4 0 0 0 8 0V0"/>
         <line x1="10" y1="14" x2="18" y2="14"/>
       </g>
     </svg>
   `.trim();
-  return `data:image/svg+xml,${encodeURIComponent(svgPattern)}`;
+
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgPattern)}`;
 }
 
 function updateMedicalBackgroundTheme(theme) {
-  const layer = document.querySelector("#mqMedicalBg .mq-medical-bg__layer");
+  const layer = document.querySelector(
+    "#mqMedicalBg .mq-medical-bg__layer"
+  );
+
   if (!layer) return;
-  const strokeHex = theme === "dark" ? "%239fb2c8" : "%235a6d87";
-  layer.style.backgroundImage = `url('${buildMedicalPatternDataUri(strokeHex)}')`;
+
+  const strokeHex = theme === "dark" ? "#9fb2c8" : "#5a6d87";
+
+  layer.style.backgroundImage =
+    `url("${buildMedicalPatternDataUri(strokeHex)}")`;
 }
 
 function ensureMedicalBackground() {
-  if (document.getElementById("mqMedicalBg")) return;
+  if (document.getElementById("mqMedicalBg")) {
+    updateMedicalBackgroundTheme(
+      document.documentElement.getAttribute("data-theme") || "dark"
+    );
+    return;
+  }
+
   const wrap = document.createElement("div");
   wrap.id = "mqMedicalBg";
   wrap.className = "mq-medical-bg";
   wrap.setAttribute("aria-hidden", "true");
   wrap.innerHTML = `<div class="mq-medical-bg__layer"></div>`;
+
   document.body.prepend(wrap);
-  const currentTheme = document.documentElement.getAttribute("data-theme") || "light";
+
+  const currentTheme =
+    document.documentElement.getAttribute("data-theme") || "dark";
+
   updateMedicalBackgroundTheme(currentTheme);
 }
 
 function applyTheme(theme) {
   const t = theme === "dark" ? "dark" : "light";
+
   document.documentElement.setAttribute("data-theme", t);
   updateMedicalBackgroundTheme(t);
-  try { localStorage.setItem(STORAGE_KEYS.theme, t); } catch {}
+
+  try {
+    localStorage.setItem(STORAGE_KEYS.theme, t);
+  } catch {}
 }
+
 function toggleTheme() {
-  const cur = document.documentElement.getAttribute("data-theme") || "light";
+  const cur =
+    document.documentElement.getAttribute("data-theme") || "dark";
+
   applyTheme(cur === "light" ? "dark" : "light");
 }
+
 function openQuickHelp() {
   document.getElementById("helpModal")?.classList.add("open");
 }
+
 function closeQuickHelp(e) {
-  if (e && e.target && e.currentTarget && e.target !== e.currentTarget) return;
+  if (
+    e &&
+    e.target &&
+    e.currentTarget &&
+    e.target !== e.currentTarget
+  ) return;
+
   document.getElementById("helpModal")?.classList.remove("open");
 }
 
+/* ==========================================================================
+   Simulation Countdown & Navigation
+   ========================================================================== */
+
 function getExamCountdown(moduleName = state.selectedModule) {
   const mod = normalizeModuleName(moduleName || "Cardio");
-  const iso = SIMULATION_CONFIG.examDatesByModule?.[mod] || SIMULATION_CONFIG.defaultExamDate;
+
+  const iso =
+    SIMULATION_CONFIG.examDatesByModule?.[mod] ||
+    SIMULATION_CONFIG.defaultExamDate;
+
   const target = new Date(iso).getTime();
-  if (Number.isNaN(target)) return { diffMs: 0, daysLeft: 0, isUnlocked: false, examDateIso: iso };
+
+  if (Number.isNaN(target)) {
+    return {
+      diffMs: 0,
+      daysLeft: 0,
+      isUnlocked: false,
+      examDateIso: iso
+    };
+  }
+
   const diffMs = target - Date.now();
   const daysLeft = Math.ceil(diffMs / 86400000);
-  const isUnlocked = diffMs > 0 && daysLeft <= SIMULATION_CONFIG.windowDays;
-  return { diffMs, daysLeft, isUnlocked, examDateIso: iso };
+
+  const isUnlocked =
+    diffMs > 0 &&
+    daysLeft <= SIMULATION_CONFIG.windowDays;
+
+  return {
+    diffMs,
+    daysLeft,
+    isUnlocked,
+    examDateIso: iso
+  };
 }
 
 function syncSimulationNav() {
-  const { daysLeft, isUnlocked } = getExamCountdown(state.selectedModule);
-  const tab = document.querySelector('.nav-tab[data-view="simulation"]');
+  const { daysLeft, isUnlocked } =
+    getExamCountdown(state.selectedModule);
+
+  const tab = document.querySelector(
+    '.nav-tab[data-view="simulation"]'
+  );
+
   const badge = document.getElementById("simBadge");
+
   if (tab) {
     tab.classList.toggle("locked", !isUnlocked);
     tab.setAttribute("aria-disabled", String(!isUnlocked));
   }
-  if (badge) badge.textContent = isUnlocked ? `J-${Math.max(daysLeft, 0)}` : "🔒";
+
+  if (badge) {
+    badge.textContent = isUnlocked
+      ? `J-${Math.max(daysLeft, 0)}`
+      : "🔒";
+  }
 }
 
 function navigateTo(viewName) {
-  const allowed = ["dashboard", "lessons", "review", "simulation", "sommaire"];
-  const targetView = allowed.includes(viewName) ? viewName : "dashboard";
+  const allowed = [
+    "dashboard",
+    "lessons",
+    "review",
+    "simulation",
+    "sommaire"
+  ];
+
+  const targetView = allowed.includes(viewName)
+    ? viewName
+    : "dashboard";
+
   state.currentView = targetView;
   saveState();
 
   document.querySelectorAll(".main-content > .view").forEach((sec) => {
     const match = sec.id === `view-${targetView}`;
+
     sec.classList.toggle("active", match);
     sec.style.display = match ? "block" : "none";
   });
+
   document.querySelectorAll(".nav-tab").forEach((btn) => {
-    btn.classList.toggle("active", btn.dataset.view === targetView);
+    btn.classList.toggle(
+      "active",
+      btn.dataset.view === targetView
+    );
   });
 
-  if (targetView === "dashboard") renderDashboard();
-  else if (targetView === "lessons") {
+  if (targetView === "dashboard") {
+    renderDashboard();
+  } else if (targetView === "lessons") {
     renderModuleChips();
     switchModuleSection(state.section || "cat");
-  } else if (targetView === "review") renderReviewView();
-  else if (targetView === "simulation") renderSimulationView();
-  else if (targetView === "sommaire") renderSommaireTabView();
+  } else if (targetView === "review") {
+    renderReviewView();
+  } else if (targetView === "simulation") {
+    renderSimulationView();
+  } else if (targetView === "sommaire") {
+    renderSommaireTabView();
+  }
 
   updateScrollProgress();
 }
 
 function openModule(moduleName, section = "lessons") {
   const mod = normalizeModuleName(moduleName);
-  state.selectedModule = MODULES_4TH_YEAR.includes(mod) ? mod : "Cardio";
-  state.section = ["qcm", "mindmaps", "cat"].includes(section) ? section : "lessons";
+
+  state.selectedModule = MODULES_4TH_YEAR.includes(mod)
+    ? mod
+    : "Cardio";
+
+  state.section = [
+    "qcm",
+    "mindmaps",
+    "cat"
+  ].includes(section)
+    ? section
+    : "lessons";
+
   state.selectedCatId = null;
   state.yearFilter = "all";
   state.lessonFilter = "all";
   state.qcmCorrected = false;
+
   saveState();
   navigateTo("lessons");
 }
 
 function switchModuleSection(section) {
-  const next = ["qcm", "mindmaps", "cat"].includes(section) ? section : "lessons";
+  const next = [
+    "qcm",
+    "mindmaps",
+    "cat"
+  ].includes(section)
+    ? section
+    : "lessons";
+
   state.section = next;
   saveState();
 
-  const lessonsBox = document.getElementById("moduleLessonsContainer");
+  const lessonsBox = document.getElementById(
+    "moduleLessonsContainer"
+  );
+
   const qcmBox = document.getElementById("view-qcm");
   const mindMapsBox = document.getElementById("view-mindmaps");
   const catBox = document.getElementById("view-cat");
@@ -629,31 +914,64 @@ function switchModuleSection(section) {
   const setBtn = (id, active) => {
     const el = document.getElementById(id);
     if (!el) return;
+
     el.classList.toggle("btn-primary-sm", active);
     el.classList.toggle("btn-outline-sm", !active);
   };
+
   setBtn("btnModuleLessons", next === "lessons");
   setBtn("btnModuleQcm", next === "qcm");
   setBtn("btnModuleMindMaps", next === "mindmaps");
   setBtn("btnModuleCat", next === "cat");
 
-  if (lessonsBox) lessonsBox.style.display = next === "lessons" ? "grid" : "none";
-  if (qcmBox) qcmBox.style.display = next === "qcm" ? "block" : "none";
-  if (mindMapsBox) mindMapsBox.style.display = next === "mindmaps" ? "block" : "none";
-  if (catBox) catBox.style.display = next === "cat" ? "block" : "none";
+  if (lessonsBox) {
+    lessonsBox.style.display =
+      next === "lessons" ? "grid" : "none";
+  }
+
+  if (qcmBox) {
+    qcmBox.style.display =
+      next === "qcm" ? "block" : "none";
+  }
+
+  if (mindMapsBox) {
+    mindMapsBox.style.display =
+      next === "mindmaps" ? "block" : "none";
+  }
+
+  if (catBox) {
+    catBox.style.display =
+      next === "cat" ? "block" : "none";
+  }
 
   const modName = state.selectedModule || "Cardio";
+
   if (next === "qcm") {
-    const t = document.getElementById("moduleQcmTitle");
-    if (t) t.innerHTML = `${getModuleIconHtml(modName)} Banque QCM — ${escapeAttr(modName)}`;
+    const title = document.getElementById("moduleQcmTitle");
+
+    if (title) {
+      title.innerHTML =
+        `${getModuleIconHtml(modName)} Banque QCM — ${escapeAttr(modName)}`;
+    }
+
     renderQcmView();
   } else if (next === "mindmaps") {
-    const t = document.getElementById("moduleMindMapTitle");
-    if (t) t.innerHTML = `${getModuleIconHtml(modName)} Mind Maps — ${escapeAttr(modName)}`;
+    const title = document.getElementById("moduleMindMapTitle");
+
+    if (title) {
+      title.innerHTML =
+        `${getModuleIconHtml(modName)} Mind Maps — ${escapeAttr(modName)}`;
+    }
+
     renderMindMapsView();
   } else if (next === "cat") {
-    const t = document.getElementById("moduleCatTitle");
-    if (t) t.innerHTML = `${getModuleIconHtml(modName)} Conduite à tenir (ECOS) — ${escapeAttr(modName)}`;
+    const title = document.getElementById("moduleCatTitle");
+
+    if (title) {
+      title.innerHTML =
+        `${getModuleIconHtml(modName)} Conduite à tenir (ECOS) — ${escapeAttr(modName)}`;
+    }
+
     renderCatView();
   } else {
     renderLessonsView();
@@ -663,37 +981,65 @@ function switchModuleSection(section) {
 function renderModuleChips() {
   const bar = document.getElementById("fourthYearModulesBar");
   if (!bar) return;
+
   bar.innerHTML = MODULES_4TH_YEAR.map((mod) => {
     const active = state.selectedModule === mod ? "active" : "";
-    return `<button type="button" class="module-chip ${active}" onclick="openModule('${escapeJsArg(mod)}', state.section || 'cat')">${getModuleIconHtml(mod)}<span>${escapeAttr(mod)}</span></button>`;
+
+    return `
+      <button
+        type="button"
+        class="module-chip ${active}"
+        onclick="openModule('${escapeJsArg(mod)}', state.section || 'cat')">
+        ${getModuleIconHtml(mod)}
+        <span>${escapeAttr(mod)}</span>
+      </button>
+    `;
   }).join("");
 }
 
 function setSearchQuery(value) {
   state.searchQuery = (value || "").trim().toLowerCase();
   saveState();
+
   if (state.currentView === "lessons") {
     if (state.section === "cat") renderCatView();
     else if (state.section === "mindmaps") renderMindMapsView();
     else if (state.section === "qcm") renderQcmView();
     else renderLessonsView();
-  } else if (state.currentView === "review") renderReviewView();
-  else if (state.currentView === "sommaire") renderSommaireTabView();
+  } else if (state.currentView === "review") {
+    renderReviewView();
+  } else if (state.currentView === "sommaire") {
+    renderSommaireTabView();
+  }
 }
 
 function changeGradingMode(mode) {
   if (!GRADING_META[mode]) return;
+
   state.gradingMode = mode;
   saveState();
+
   syncGradingControls();
-  if (state.currentView === "lessons" && state.section === "qcm") renderQcmView();
+
+  if (
+    state.currentView === "lessons" &&
+    state.section === "qcm"
+  ) {
+    renderQcmView();
+  }
 }
 
 function syncGradingControls() {
-  const meta = GRADING_META[state.gradingMode] || GRADING_META.improved;
-  const dashSel = document.getElementById("dashboardGradingSelect");
+  const meta =
+    GRADING_META[state.gradingMode] || GRADING_META.improved;
+
+  const dashSel = document.getElementById(
+    "dashboardGradingSelect"
+  );
+
   const qcmSel = document.getElementById("gradingModeSelect");
   const hint = document.getElementById("dashGradingHint");
+
   if (dashSel) dashSel.value = state.gradingMode;
   if (qcmSel) qcmSel.value = state.gradingMode;
   if (hint) hint.textContent = meta.hint;
@@ -702,23 +1048,37 @@ function syncGradingControls() {
 function animateCounter(id, targetValue) {
   const el = document.getElementById(id);
   if (!el) return;
+
   const target = Number(targetValue) || 0;
-  const prefersReduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  const prefersReduced =
+    window.matchMedia &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
   if (prefersReduced || target === 0) {
     el.textContent = String(target);
+    el.dataset.mqVal = String(target);
     return;
   }
+
   const start = Number(el.dataset.mqVal || 0);
   const duration = 420;
   const t0 = performance.now();
+
   function step(now) {
     const p = Math.min(1, (now - t0) / duration);
     const eased = 1 - Math.pow(1 - p, 3);
     const cur = Math.round(start + (target - start) * eased);
+
     el.textContent = String(cur);
-    if (p < 1) requestAnimationFrame(step);
-    else el.dataset.mqVal = String(target);
+
+    if (p < 1) {
+      requestAnimationFrame(step);
+    } else {
+      el.dataset.mqVal = String(target);
+    }
   }
+
   requestAnimationFrame(step);
 }
 
@@ -730,6 +1090,7 @@ function renderDashboard() {
   animateCounter("statLessonsCount", lessons.length);
   animateCounter("statExamsCount", allQuestions.length);
   animateCounter("statReviewCount", revCount);
+
   const badgeEl = document.getElementById("dashReviewCount");
   if (badgeEl) badgeEl.textContent = String(revCount);
 
@@ -738,36 +1099,71 @@ function renderDashboard() {
   renderProfileBadge();
 
   const topMistakeEl = document.getElementById("dashTopMistake");
+
   if (topMistakeEl) {
     const top = getTopMistakeLesson();
+
     topMistakeEl.innerHTML = top
       ? `<strong>Priorité révision :</strong> ${escapeAttr(top.label)} (${top.count} erreur${top.count > 1 ? "s" : ""})`
       : `<strong>Priorité révision :</strong> Aucune erreur enregistrée`;
   }
 
-  const dl = document.getElementById("dashLessonsList");
-  if (dl) {
-    dl.innerHTML = MODULES_4TH_YEAR.map((mod) => {
-      const c = lessons.filter((l) => normalizeModuleName(l?.module) === mod).length;
-      const ready = getModuleReadiness(mod);
-      return `<button type="button" class="mini-item" onclick="openModule('${escapeJsArg(mod)}', 'lessons')"><span>${getModuleIconHtml(mod)} <strong>${escapeAttr(mod)}</strong></span><span>${ready}% prêt • ${c} résumé(s) →</span></button>`;
+  const dashboardLessons = document.getElementById("dashLessonsList");
+
+  if (dashboardLessons) {
+    dashboardLessons.innerHTML = MODULES_4TH_YEAR.map((mod) => {
+      const count = lessons.filter(
+        (lesson) => normalizeModuleName(lesson?.module) === mod
+      ).length;
+
+      const readiness = getModuleReadiness(mod);
+
+      return `
+        <button
+          type="button"
+          class="mini-item"
+          onclick="openModule('${escapeJsArg(mod)}', 'lessons')">
+          <span>
+            ${getModuleIconHtml(mod)}
+            <strong>${escapeAttr(mod)}</strong>
+          </span>
+          <span>${readiness}% prêt • ${count} résumé(s) →</span>
+        </button>
+      `;
     }).join("");
   }
-  const de = document.getElementById("dashExamsList");
-  if (de) {
-    de.innerHTML = MODULES_4TH_YEAR.map((mod) => {
-      const c = getFlattenedQuestions(mod).length;
-      return `<button type="button" class="mini-item" onclick="openModule('${escapeJsArg(mod)}', 'qcm')"><span>${getModuleIconHtml(mod)} <strong>${escapeAttr(mod)}</strong></span><span>${c} QCM →</span></button>`;
+
+  const dashboardExams = document.getElementById("dashExamsList");
+
+  if (dashboardExams) {
+    dashboardExams.innerHTML = MODULES_4TH_YEAR.map((mod) => {
+      const count = getFlattenedQuestions(mod).length;
+
+      return `
+        <button
+          type="button"
+          class="mini-item"
+          onclick="openModule('${escapeJsArg(mod)}', 'qcm')">
+          <span>
+            ${getModuleIconHtml(mod)}
+            <strong>${escapeAttr(mod)}</strong>
+          </span>
+          <span>${count} QCM →</span>
+        </button>
+      `;
     }).join("");
   }
 }
 
 /* ==========================================================================
-   Sommaire (To-Do List) — Notion/AMBOSS Filters + Mobile Polish + localStorage
+   Sommaire (To-Do List)
    ========================================================================== */
+
 function loadSommaireProgress() {
   try {
-    return JSON.parse(localStorage.getItem(getScopedSommaireKey()) || "{}");
+    return JSON.parse(
+      localStorage.getItem(getScopedSommaireKey()) || "{}"
+    );
   } catch {
     return {};
   }
@@ -775,23 +1171,45 @@ function loadSommaireProgress() {
 
 function saveSommaireProgress(progress) {
   try {
-    localStorage.setItem(getScopedSommaireKey(), JSON.stringify(progress));
+    localStorage.setItem(
+      getScopedSommaireKey(),
+      JSON.stringify(progress)
+    );
   } catch {}
 }
 
 function toggleSommaireCheck(itemId, colName) {
   const progress = loadSommaireProgress();
   const key = `${itemId}__${colName}`;
+
   progress[key] = !progress[key];
+
   saveSommaireProgress(progress);
-  const targetId = state.currentView === "sommaire" ? "sommaireContainer" : "moduleLessonsContainer";
+
+  const targetId =
+    state.currentView === "sommaire"
+      ? "sommaireContainer"
+      : "moduleLessonsContainer";
+
   renderSommaireView(targetId);
 }
 
 function setSommaireFilter(filterVal) {
-  state.sommaireFilter = ["all", "incomplete", "missing_qcm"].includes(filterVal) ? filterVal : "all";
+  state.sommaireFilter = [
+    "all",
+    "incomplete",
+    "missing_qcm"
+  ].includes(filterVal)
+    ? filterVal
+    : "all";
+
   saveState();
-  const targetId = state.currentView === "sommaire" ? "sommaireContainer" : "moduleLessonsContainer";
+
+  const targetId =
+    state.currentView === "sommaire"
+      ? "sommaireContainer"
+      : "moduleLessonsContainer";
+
   renderSommaireView(targetId);
 }
 
@@ -804,20 +1222,37 @@ function selectSommaireModule(modName) {
 function renderSommaireTabView() {
   const bar = document.getElementById("sommaireModulesBar");
   const box = document.getElementById("sommaireContainer");
+
   if (!bar || !box) return;
 
   const currentMod = normalizeModuleName(state.selectedModule);
+
   bar.innerHTML = MODULES_4TH_YEAR.map((mod) => {
     const active = currentMod === mod ? "active" : "";
-    return `<button type="button" class="module-chip ${active}" onclick="selectSommaireModule('${escapeJsArg(mod)}')">${getModuleIconHtml(mod)}<span>${escapeAttr(mod)}</span></button>`;
+
+    return `
+      <button
+        type="button"
+        class="module-chip ${active}"
+        onclick="selectSommaireModule('${escapeJsArg(mod)}')">
+        ${getModuleIconHtml(mod)}
+        <span>${escapeAttr(mod)}</span>
+      </button>
+    `;
   }).join("");
 
   const data = findSommaireForModule(currentMod);
+
   if (!data) {
     box.style.display = "block";
-    box.innerHTML = `<div class="empty-state"><h3>Aucun sommaire chargé pour ${escapeAttr(currentMod)}</h3></div>`;
+    box.innerHTML = `
+      <div class="empty-state">
+        <h3>Aucun sommaire chargé pour ${escapeAttr(currentMod)}</h3>
+      </div>
+    `;
     return;
   }
+
   renderSommaireView("sommaireContainer");
 }
 
@@ -827,6 +1262,7 @@ function renderSommaireView(containerId = "moduleLessonsContainer") {
 
   const mod = normalizeModuleName(state.selectedModule);
   const data = findSommaireForModule(mod);
+
   if (!data) return;
 
   const progress = loadSommaireProgress();
@@ -838,199 +1274,561 @@ function renderSommaireView(containerId = "moduleLessonsContainer") {
   let rawItemsCount = 0;
 
   const groupsHtml = (data.groups || []).map((group) => {
-    const cols = Array.isArray(group.columns) ? group.columns : [];
-    const rawItems = Array.isArray(group.items) ? group.items : [];
+    const cols = Array.isArray(group.columns)
+      ? group.columns
+      : [];
+
+    const rawItems = Array.isArray(group.items)
+      ? group.items
+      : [];
+
     rawItemsCount += rawItems.length;
 
     let groupTotal = 0;
     let groupDone = 0;
 
-    const headerCols = cols
-      .map((c) => `<th style="text-align:center;padding:8px 6px;font-size:12px;position:sticky;top:0;background:var(--surface-2);">${escapeAttr(c)}</th>`)
-      .join("");
+    const headerCols = cols.map((col) => `
+      <th style="
+        text-align:center;
+        padding:8px 6px;
+        font-size:12px;
+        position:sticky;
+        top:0;
+        background:var(--surface-2);
+      ">${escapeAttr(col)}</th>
+    `).join("");
 
     let lastWeek = "";
+
     const rowsHtml = rawItems
       .filter((item) => {
         if (!item || typeof item !== "object") return false;
-        const titleText = String(item.title || item.label || item.name || "");
-        if (query && !titleText.toLowerCase().includes(query)) return false;
-        const statuses = cols.map((col) => Boolean(progress[`${item.id}__${col}`]));
-        const allDone = cols.length > 0 && statuses.every(Boolean);
-        if (filterMode === "incomplete" && allDone) return false;
-        if (filterMode === "missing_qcm") {
-          const qcmCols = cols.filter((c) => /qcm/i.test(c));
-          if (qcmCols.length && qcmCols.every((c) => Boolean(progress[`${item.id}__${c}`]))) return false;
+
+        const titleText = String(
+          item.title || item.label || item.name || ""
+        );
+
+        if (query && !titleText.toLowerCase().includes(query)) {
+          return false;
         }
+
+        const statuses = cols.map(
+          (col) => Boolean(progress[`${item.id}__${col}`])
+        );
+
+        const allDone =
+          cols.length > 0 && statuses.every(Boolean);
+
+        if (filterMode === "incomplete" && allDone) {
+          return false;
+        }
+
+        if (filterMode === "missing_qcm") {
+          const qcmCols = cols.filter((col) => /qcm/i.test(col));
+
+          if (
+            qcmCols.length &&
+            qcmCols.every(
+              (col) => Boolean(progress[`${item.id}__${col}`])
+            )
+          ) {
+            return false;
+          }
+        }
+
         return true;
       })
       .map((item) => {
-        const titleText = item.title || item.label || item.name || "Sans titre";
-        const weekRow = item.week && item.week !== lastWeek
-          ? `<tr><td colspan="${cols.length + 1}" style="padding:8px 8px;font-weight:700;font-size:12px;color:var(--accent);background:var(--accent-soft);">${escapeAttr(item.week)}</td></tr>`
-          : "";
+        const titleText =
+          item.title || item.label || item.name || "Sans titre";
+
+        const weekRow =
+          item.week && item.week !== lastWeek
+            ? `
+              <tr>
+                <td
+                  colspan="${cols.length + 1}"
+                  style="
+                    padding:8px;
+                    font-weight:700;
+                    font-size:12px;
+                    color:var(--accent);
+                    background:var(--accent-soft);
+                  ">
+                  ${escapeAttr(item.week)}
+                </td>
+              </tr>
+            `
+            : "";
+
         lastWeek = item.week;
 
         const checksHtml = cols.map((col) => {
           const key = `${item.id}__${col}`;
           const checked = Boolean(progress[key]);
+
           totalChecks++;
           groupTotal++;
+
           if (checked) {
             doneChecks++;
             groupDone++;
           }
+
           return `
-            <td style="text-align:center;padding:7px 5px;border-bottom:1px solid var(--border);">
-              <input type="checkbox" class="sommaire-check" ${checked ? "checked" : ""}
-                onchange="toggleSommaireCheck('${escapeJsArg(item.id)}', '${escapeJsArg(col)}')" />
-            </td>`;
+            <td style="
+              text-align:center;
+              padding:7px 5px;
+              border-bottom:1px solid var(--border);
+            ">
+              <input
+                type="checkbox"
+                class="sommaire-check"
+                ${checked ? "checked" : ""}
+                onchange="toggleSommaireCheck(
+                  '${escapeJsArg(item.id)}',
+                  '${escapeJsArg(col)}'
+                )"
+              />
+            </td>
+          `;
         }).join("");
 
-        return `${weekRow}<tr><td class="sommaire-title-cell">${escapeAttr(titleText)}</td>${checksHtml}</tr>`;
+        return `
+          ${weekRow}
+          <tr>
+            <td class="sommaire-title-cell">
+              ${escapeAttr(titleText)}
+            </td>
+            ${checksHtml}
+          </tr>
+        `;
       }).join("");
 
-    const groupPct = groupTotal ? Math.round((groupDone / groupTotal) * 100) : 0;
+    const groupPct = groupTotal
+      ? Math.round((groupDone / groupTotal) * 100)
+      : 0;
 
     return `
-      <section class="panel" style="padding:0;overflow:hidden;margin-bottom:16px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:var(--surface-2);border-bottom:1px solid var(--border);gap:8px;flex-wrap:wrap;">
-          <h4 style="margin:0;font-size:15px;">${escapeAttr(group.label || "Groupe")}</h4>
-          <span class="badge">${groupDone} / ${groupTotal} (${groupPct}%)</span>
+      <section class="panel" style="
+        padding:0;
+        overflow:hidden;
+        margin-bottom:16px;
+      ">
+        <div style="
+          display:flex;
+          justify-content:space-between;
+          align-items:center;
+          padding:10px 14px;
+          background:var(--surface-2);
+          border-bottom:1px solid var(--border);
+          gap:8px;
+          flex-wrap:wrap;
+        ">
+          <h4 style="margin:0;font-size:15px;">
+            ${escapeAttr(group.label || "Groupe")}
+          </h4>
+          <span class="badge">
+            ${groupDone} / ${groupTotal} (${groupPct}%)
+          </span>
         </div>
+
         <div style="overflow-x:auto;">
           <table class="sommaire-table">
             <thead>
               <tr style="border-bottom:1px solid var(--border);">
-                <th style="text-align:left;padding:8px 10px;font-size:12px;position:sticky;top:0;background:var(--surface-2);">Intitulé</th>
+                <th style="
+                  text-align:left;
+                  padding:8px 10px;
+                  font-size:12px;
+                  position:sticky;
+                  top:0;
+                  background:var(--surface-2);
+                ">Intitulé</th>
                 ${headerCols}
               </tr>
             </thead>
-            <tbody>${rowsHtml || `<tr><td colspan="${cols.length + 1}" style="padding:14px;text-align:center;color:var(--text-muted);">Aucun élément selon le filtre actuel.</td></tr>`}</tbody>
+
+            <tbody>
+              ${rowsHtml || `
+                <tr>
+                  <td
+                    colspan="${cols.length + 1}"
+                    style="
+                      padding:14px;
+                      text-align:center;
+                      color:var(--text-muted);
+                    ">
+                    Aucun élément selon le filtre actuel.
+                  </td>
+                </tr>
+              `}
+            </tbody>
           </table>
         </div>
-      </section>`;
+      </section>
+    `;
   }).join("");
 
-  const pct = totalChecks ? Math.round((doneChecks / totalChecks) * 100) : 0;
-  const hasActiveFilter = Boolean(query) || filterMode !== "all";
-  const filterNotice = (rawItemsCount > 0 && totalChecks === 0 && hasActiveFilter)
-    ? `<div class="panel" style="margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
-         <span>Filtre ou recherche actif (${query ? `"${escapeAttr(query)}"` : escapeAttr(filterMode)}) a masqué tous les éléments.</span>
-         <button type="button" class="btn-primary-sm" onclick="resetSommaireFilters()">Réinitialiser les filtres</button>
-       </div>`
-    : "";
+  const pct = totalChecks
+    ? Math.round((doneChecks / totalChecks) * 100)
+    : 0;
+
+  const hasActiveFilter =
+    Boolean(query) || filterMode !== "all";
+
+  const filterNotice =
+    rawItemsCount > 0 &&
+    totalChecks === 0 &&
+    hasActiveFilter
+      ? `
+        <div class="panel" style="
+          margin-bottom:14px;
+          display:flex;
+          justify-content:space-between;
+          align-items:center;
+          gap:10px;
+          flex-wrap:wrap;
+        ">
+          <span>
+            Filtre ou recherche actif :
+            ${query ? `"${escapeAttr(query)}"` : escapeAttr(filterMode)}
+          </span>
+
+          <button
+            type="button"
+            class="btn-primary-sm"
+            onclick="resetSommaireFilters()">
+            Réinitialiser les filtres
+          </button>
+        </div>
+      `
+      : "";
 
   container.style.display = "block";
+
   container.innerHTML = `
     <div class="panel" style="margin-bottom:14px;">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
-        <h3 style="margin:0;display:flex;align-items:center;gap:8px;">${getModuleIconHtml(mod)}<span>${escapeAttr(data.title || mod)}</span></h3>
-        <span class="badge">${doneChecks} / ${totalChecks} (${pct}%)</span>
+      <div style="
+        display:flex;
+        justify-content:space-between;
+        align-items:center;
+        gap:10px;
+        flex-wrap:wrap;
+      ">
+        <h3 style="
+          margin:0;
+          display:flex;
+          align-items:center;
+          gap:8px;
+        ">
+          ${getModuleIconHtml(mod)}
+          <span>${escapeAttr(data.title || mod)}</span>
+        </h3>
+
+        <span class="badge">
+          ${doneChecks} / ${totalChecks} (${pct}%)
+        </span>
       </div>
-      <div style="height:8px;background:color-mix(in srgb, var(--border) 70%, var(--surface-2));border-radius:99px;overflow:hidden;margin-top:9px;">
-        <div style="height:100%;width:${pct}%;background:linear-gradient(90deg,var(--accent),var(--accent-teal));transition:width .32s var(--ease-out);"></div>
+
+      <div style="
+        height:8px;
+        background:color-mix(in srgb, var(--border) 70%, var(--surface-2));
+        border-radius:99px;
+        overflow:hidden;
+        margin-top:9px;
+      ">
+        <div style="
+          height:100%;
+          width:${pct}%;
+          background:linear-gradient(90deg,var(--accent),var(--accent-teal));
+          transition:width .32s var(--ease-out);
+        "></div>
       </div>
+
       <div class="sommaire-filter-row">
-        <button type="button" class="${filterMode === "all" ? "btn-primary-sm" : "btn-outline-sm"}" onclick="setSommaireFilter('all')">Tous</button>
-        <button type="button" class="${filterMode === "incomplete" ? "btn-primary-sm" : "btn-outline-sm"}" onclick="setSommaireFilter('incomplete')">Non terminés</button>
-        <button type="button" class="${filterMode === "missing_qcm" ? "btn-primary-sm" : "btn-outline-sm"}" onclick="setSommaireFilter('missing_qcm')">QCM à compléter</button>
+        <button
+          type="button"
+          class="${filterMode === "all" ? "btn-primary-sm" : "btn-outline-sm"}"
+          onclick="setSommaireFilter('all')">
+          Tous
+        </button>
+
+        <button
+          type="button"
+          class="${filterMode === "incomplete" ? "btn-primary-sm" : "btn-outline-sm"}"
+          onclick="setSommaireFilter('incomplete')">
+          Non terminés
+        </button>
+
+        <button
+          type="button"
+          class="${filterMode === "missing_qcm" ? "btn-primary-sm" : "btn-outline-sm"}"
+          onclick="setSommaireFilter('missing_qcm')">
+          QCM à compléter
+        </button>
       </div>
     </div>
+
     ${filterNotice}
     ${groupsHtml}
   `;
 }
 
+/* ==========================================================================
+   Lessons Reader — Select, Remember & Continue Learning
+   ========================================================================== */
+
+function selectLesson(lessonId) {
+  state.selectedLessonId = String(lessonId);
+  saveState();
+  renderLessonsView();
+
+  const reader = document.getElementById("lessonReader");
+
+  if (reader) {
+    reader.scrollIntoView({
+      behavior: window.matchMedia &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "auto"
+        : "smooth",
+      block: "start"
+    });
+  }
+}
+
 function renderLessonsView() {
   const catalogEl = document.getElementById("lessonsCatalog");
   const readerEl = document.getElementById("lessonReader");
+
   if (!catalogEl || !readerEl) return;
+
   const mod = normalizeModuleName(state.selectedModule);
-  const list = getLessonsData().filter((l) => normalizeModuleName(l?.module) === mod);
+
+  const list = getLessonsData().filter(
+    (lesson) => normalizeModuleName(lesson?.module) === mod
+  );
+
   if (!list.length) {
-    catalogEl.innerHTML = `<div class="empty-state">Aucun résumé pour ${escapeAttr(mod)}.</div>`;
-    readerEl.innerHTML = `<div class="empty-state">Contenu en préparation.</div>`;
+    state.selectedLessonId = null;
+    saveState();
+
+    catalogEl.innerHTML = `
+      <div class="empty-state">
+        Aucun résumé pour ${escapeAttr(mod)}.
+      </div>
+    `;
+
+    readerEl.innerHTML = `
+      <div class="empty-state">
+        Contenu en préparation.
+      </div>
+    `;
+
     return;
   }
-  catalogEl.innerHTML = list.map((l, i) => `<button type="button" class="lesson-item ${i === 0 ? "active" : ""}"><strong>${escapeAttr(l.title || `Cours ${i + 1}`)}</strong></button>`).join("");
-  readerEl.innerHTML = `<h2>${escapeAttr(list[0].title || "")}</h2><div>${list[0].content || ""}</div>`;
-}
 
-/* ==========================================================================
+  let current = list.find(
+    (lesson) =>
+      String(lesson.id) === String(state.selectedLessonId)
+  );
+
+  if (!current) {
+    current = list[0];
+    state.selectedLessonId = current.id ?? null;
+    saveState();
+  }
+
+  catalogEl.innerHTML = list.map((lesson, index) => {
+    const lessonId = lesson.id ?? `lesson-${index}`;
+    const active =
+      String(lessonId) === String(state.selectedLessonId);
+
+    return `
+      <button
+        type="button"
+        class="lesson-item ${active ? "active" : ""}"
+        aria-current="${active ? "true" : "false"}"
+        onclick="selectLesson('${escapeJsArg(lessonId)}')">
+        <strong>
+          ${escapeAttr(lesson.title || `Cours ${index + 1}`)}
+        </strong>
+      </button>
+    `;
+  }).join("");
+
+  const title = current.title || "Cours";
+  const content =
+    current.content ||
+    current.text ||
+    current.description ||
+    "Contenu en préparation.";
+
+  readerEl.innerHTML = `
+    <div class="lesson-reader-content">
+      <div class="lesson-reader-heading">
+        <span class="badge">${escapeAttr(mod)}</span>
+        <h2>${escapeAttr(title)}</h2>
+      </div>
+
+      <div class="lesson-content">
+        ${content}
+      </div>
+    </div>
+  `;
+
+  observeReveals(readerEl);
+}/* ==========================================================================
    QCM BANK — Filtrage, Réponses, Correction, Score & Review
    ========================================================================== */
+
 function scoreQuestion(userChoices, correctAnswers, mode = "improved") {
   const chosen = Array.from(new Set(userChoices || [])).sort();
   const correct = Array.from(new Set(correctAnswers || [])).sort();
+
   if (!correct.length || !chosen.length) return 0;
 
-  const isExact = chosen.length === correct.length && chosen.every((v, i) => v === correct[i]);
+  const isExact =
+    chosen.length === correct.length &&
+    chosen.every((value, index) => value === correct[index]);
+
   if (mode === "strict") return isExact ? 1 : 0;
 
-  const goodPicked = chosen.filter((v) => correct.includes(v)).length;
-  const wrongPicked = chosen.filter((v) => !correct.includes(v)).length;
+  const goodPicked = chosen.filter(
+    (value) => correct.includes(value)
+  ).length;
+
+  const wrongPicked = chosen.filter(
+    (value) => !correct.includes(value)
+  ).length;
 
   if (mode === "simple") {
-    return Math.max(0, Math.min(1, (goodPicked - wrongPicked) / correct.length));
+    return Math.max(
+      0,
+      Math.min(1, (goodPicked - wrongPicked) / correct.length)
+    );
   }
+
   if (isExact) return 1;
+
   const penalty = wrongPicked * (0.5 / correct.length);
-  return Math.max(0, Math.min(1, goodPicked / correct.length - penalty));
+
+  return Math.max(
+    0,
+    Math.min(1, goodPicked / correct.length - penalty)
+  );
 }
 
 function getFilteredQcmQuestions() {
   const mod = normalizeModuleName(state.selectedModule);
   let list = getFlattenedQuestions(mod);
 
-  if (state.yearFilter && state.yearFilter !== "all") list = list.filter((q) => q.year === state.yearFilter);
-  if (state.lessonFilter && state.lessonFilter !== "all") list = list.filter((q) => q.lesson === state.lessonFilter);
-  if (state.questionFilter === "unanswered") list = list.filter((q) => !(state.answers[q.id] || []).length);
-  else if (state.questionFilter === "wrong") list = list.filter((q) => Boolean(state.mistakes[q.id]));
+  if (state.yearFilter && state.yearFilter !== "all") {
+    list = list.filter((q) => q.year === state.yearFilter);
+  }
+
+  if (state.lessonFilter && state.lessonFilter !== "all") {
+    list = list.filter((q) => q.lesson === state.lessonFilter);
+  }
+
+  if (state.questionFilter === "unanswered") {
+    list = list.filter(
+      (q) => !(state.answers[q.id] || []).length
+    );
+  } else if (state.questionFilter === "wrong") {
+    list = list.filter(
+      (q) => Boolean(state.mistakes[q.id])
+    );
+  }
+
   if (state.searchQuery) {
-    const s = state.searchQuery;
+    const search = state.searchQuery;
+
     list = list.filter((q) => {
-      const opts = Object.values(q.options || {}).join(" ");
-      return `${q.question || ""} ${q.lesson || ""} ${q.year || ""} ${q.session || ""} ${opts}`.toLowerCase().includes(s);
+      const options = Object.values(q.options || {}).join(" ");
+
+      return `
+        ${q.question || ""}
+        ${q.lesson || ""}
+        ${q.year || ""}
+        ${q.session || ""}
+        ${options}
+      `.toLowerCase().includes(search);
     });
   }
+
   return list;
 }
 
-function setQcmYearFilter(year) { state.yearFilter = year || "all"; saveState(); renderQcmView(); }
-function setQcmLessonFilter(lesson) { state.lessonFilter = lesson || "all"; saveState(); renderQcmView(); }
-function setQcmFilter(filterVal) { state.questionFilter = filterVal || "all"; saveState(); renderQcmView(); }
+function setQcmYearFilter(year) {
+  state.yearFilter = year || "all";
+  saveState();
+  renderQcmView();
+}
+
+function setQcmLessonFilter(lesson) {
+  state.lessonFilter = lesson || "all";
+  saveState();
+  renderQcmView();
+}
+
+function setQcmFilter(filterVal) {
+  state.questionFilter = filterVal || "all";
+  saveState();
+  renderQcmView();
+}
 
 function toggleQcmOption(questionId, optionKey, isMulti) {
-  const current = Array.isArray(state.answers[questionId]) ? [...state.answers[questionId]] : [];
+  const current = Array.isArray(state.answers[questionId])
+    ? [...state.answers[questionId]]
+    : [];
+
   if (isMulti) {
     const idx = current.indexOf(optionKey);
+
     if (idx >= 0) current.splice(idx, 1);
     else current.push(optionKey);
+
     state.answers[questionId] = current;
   } else {
     state.answers[questionId] = [optionKey];
   }
+
   saveState();
   renderQcmView();
 }
 
 function correctQcmSeries() {
   const questions = getFilteredQcmQuestions();
+
   state.qcmCorrected = true;
 
   for (const q of questions) {
     const userAns = state.answers[q.id] || [];
-    const sc = scoreQuestion(userAns, q.answers || [], state.gradingMode);
-    if (userAns.length > 0 && sc < 1) {
+
+    const score = scoreQuestion(
+      userAns,
+      q.answers || [],
+      state.gradingMode
+    );
+
+    if (userAns.length > 0 && score < 1) {
       state.mistakes[q.id] = {
-        id: q.id, module: q.module, year: q.year, session: q.session, lesson: q.lesson,
-        question: q.question, options: q.options, answers: q.answers, userAnswers: userAns
+        id: q.id,
+        module: q.module,
+        year: q.year,
+        session: q.session,
+        lesson: q.lesson,
+        question: q.question,
+        options: q.options,
+        answers: q.answers,
+        userAnswers: userAns
       };
-    } else if (sc === 1 && state.mistakes[q.id]) {
+    } else if (score === 1 && state.mistakes[q.id]) {
       delete state.mistakes[q.id];
     }
   }
+
   saveState();
   renderDashboard();
   renderQcmView();
@@ -1038,8 +1836,13 @@ function correctQcmSeries() {
 
 function resetQcmSeries() {
   const questions = getFilteredQcmQuestions();
-  for (const q of questions) delete state.answers[q.id];
+
+  for (const q of questions) {
+    delete state.answers[q.id];
+  }
+
   state.qcmCorrected = false;
+
   saveState();
   renderQcmView();
 }
@@ -1052,125 +1855,538 @@ function renderQcmView() {
   const allModQuestions = getFlattenedQuestions(mod);
 
   const yearSelect = document.getElementById("yearFilterSelect");
+
   if (yearSelect) {
-    const years = Array.from(new Set(allModQuestions.map((q) => q.year).filter(Boolean))).sort().reverse();
+    const years = Array.from(
+      new Set(
+        allModQuestions
+          .map((q) => q.year)
+          .filter(Boolean)
+      )
+    ).sort().reverse();
+
     yearSelect.innerHTML =
       `<option value="all" ${state.yearFilter === "all" ? "selected" : ""}>Toutes années</option>` +
-      years.map((y) => `<option value="${escapeAttr(y)}" ${state.yearFilter === y ? "selected" : ""}>${escapeAttr(y)}</option>`).join("");
+      years.map((year) => `
+        <option
+          value="${escapeAttr(year)}"
+          ${state.yearFilter === year ? "selected" : ""}>
+          ${escapeAttr(year)}
+        </option>
+      `).join("");
   }
 
-  const lessonSelect = document.getElementById("examSelect") || document.getElementById("lessonFilterSelect");
+  const lessonSelect =
+    document.getElementById("examSelect") ||
+    document.getElementById("lessonFilterSelect");
+
   if (lessonSelect) {
-    const lessons = Array.from(new Set(allModQuestions.map((q) => q.lesson).filter(Boolean)));
+    const lessons = Array.from(
+      new Set(
+        allModQuestions
+          .map((q) => q.lesson)
+          .filter(Boolean)
+      )
+    );
+
     lessonSelect.innerHTML =
       `<option value="all" ${state.lessonFilter === "all" ? "selected" : ""}>Tous les cours</option>` +
-      lessons.map((l) => `<option value="${escapeAttr(l)}" ${state.lessonFilter === l ? "selected" : ""}>${escapeAttr(l)}</option>`).join("");
+      lessons.map((lesson) => `
+        <option
+          value="${escapeAttr(lesson)}"
+          ${state.lessonFilter === lesson ? "selected" : ""}>
+          ${escapeAttr(lesson)}
+        </option>
+      `).join("");
   }
 
   const questions = getFilteredQcmQuestions();
-  const answeredCount = questions.filter((q) => (state.answers[q.id] || []).length > 0).length;
+
+  const answeredCount = questions.filter(
+    (q) => (state.answers[q.id] || []).length > 0
+  ).length;
 
   let totalScore = 0;
+
   if (state.qcmCorrected) {
     totalScore = questions.reduce(
-      (sum, q) => sum + scoreQuestion(state.answers[q.id] || [], q.answers || [], state.gradingMode), 0
+      (sum, q) =>
+        sum + scoreQuestion(
+          state.answers[q.id] || [],
+          q.answers || [],
+          state.gradingMode
+        ),
+      0
     );
   }
 
-  const setText = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = String(v); };
+  const setText = (id, value) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = String(value);
+  };
+
   setText("answeredCount", answeredCount);
   setText("totalQuestionsCount", questions.length);
-  setText("scoreDisplay", `${totalScore.toFixed(2).replace(/\.00$/, "")} / ${questions.length}`);
-  setText("qcmProgressPill", `Répondu : ${answeredCount} / ${questions.length}`);
-  setText("qcmLiveScorePill", `Score : ${totalScore.toFixed(2).replace(/\.00$/, "")} / ${questions.length}`);
+
+  setText(
+    "scoreDisplay",
+    `${totalScore.toFixed(2).replace(/\.00$/, "")} / ${questions.length}`
+  );
+
+  setText(
+    "qcmProgressPill",
+    `Répondu : ${answeredCount} / ${questions.length}`
+  );
+
+  setText(
+    "qcmLiveScorePill",
+    `Score : ${totalScore.toFixed(2).replace(/\.00$/, "")} / ${questions.length}`
+  );
 
   const scoreCard = document.getElementById("finalScoreCard");
+
   if (scoreCard) {
-    scoreCard.style.display = state.qcmCorrected && questions.length ? "flex" : "none";
-    const sur20 = questions.length ? ((totalScore / questions.length) * 20).toFixed(2) : "0.00";
+    scoreCard.style.display =
+      state.qcmCorrected && questions.length
+        ? "flex"
+        : "none";
+
+    const sur20 = questions.length
+      ? ((totalScore / questions.length) * 20).toFixed(2)
+      : "0.00";
+
     setText("finalScoreValue", `${sur20} / 20`);
-    setText("finalScoreDesc", `${totalScore.toFixed(2).replace(/\.00$/, "")} / ${questions.length} (${GRADING_META[state.gradingMode]?.label || ""})`);
+
+    setText(
+      "finalScoreDesc",
+      `${totalScore.toFixed(2).replace(/\.00$/, "")} / ${questions.length} (${GRADING_META[state.gradingMode]?.label || ""})`
+    );
   }
 
   if (!questions.length) {
-    listEl.innerHTML = `<div class="empty-state"><h3>Aucune série QCM pour ${escapeAttr(mod)}</h3></div>`;
+    listEl.innerHTML = `
+      <div class="empty-state">
+        <h3>Aucune série QCM pour ${escapeAttr(mod)}</h3>
+      </div>
+    `;
     return;
   }
 
   listEl.innerHTML = questions.map((q, idx) => {
-    const userAns = Array.isArray(state.answers[q.id]) ? state.answers[q.id] : [];
-    const correctAns = Array.isArray(q.answers) ? q.answers : [];
-    const sc = state.qcmCorrected ? scoreQuestion(userAns, correctAns, state.gradingMode) : null;
+    const userAns = Array.isArray(state.answers[q.id])
+      ? state.answers[q.id]
+      : [];
 
-    const optionsHtml = Object.entries(q.options || {}).map(([key, text]) => {
-      const checked = userAns.includes(key);
-      const isCorrect = correctAns.includes(key);
-      let stateClass = "";
-      if (state.qcmCorrected) {
-        if (isCorrect) stateClass = "option-correct";
-        else if (checked && !isCorrect) stateClass = "option-wrong";
-      }
-      const inputType = q.multi ? "checkbox" : "radio";
-      return `
-        <label class="qcm-option ${checked ? "selected" : ""} ${stateClass}" style="display:flex;align-items:flex-start;gap:8px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;margin-top:6px;cursor:pointer;">
-          <input type="${inputType}" name="q-${escapeAttr(q.id)}" value="${escapeAttr(key)}" ${checked ? "checked" : ""} onchange="toggleQcmOption('${escapeJsArg(q.id)}','${escapeJsArg(key)}',${q.multi})" />
-          <span><strong>${escapeAttr(key)})</strong> ${escapeAttr(text)}</span>
-        </label>`;
-    }).join("");
+    const correctAns = Array.isArray(q.answers)
+      ? q.answers
+      : [];
+
+    const score = state.qcmCorrected
+      ? scoreQuestion(userAns, correctAns, state.gradingMode)
+      : null;
+
+    const optionsHtml = Object.entries(q.options || {})
+      .map(([key, optionText]) => {
+        const checked = userAns.includes(key);
+        const isCorrect = correctAns.includes(key);
+
+        let stateClass = "";
+
+        if (state.qcmCorrected) {
+          if (isCorrect) stateClass = "option-correct";
+          else if (checked && !isCorrect) stateClass = "option-wrong";
+        }
+
+        const inputType = q.multi ? "checkbox" : "radio";
+
+        return `
+          <label class="
+            qcm-option
+            ${checked ? "selected" : ""}
+            ${stateClass}
+          " style="
+            display:flex;
+            align-items:flex-start;
+            gap:8px;
+            padding:8px 10px;
+            border:1px solid var(--border);
+            border-radius:8px;
+            margin-top:6px;
+            cursor:pointer;
+          ">
+            <input
+              type="${inputType}"
+              name="q-${escapeAttr(q.id)}"
+              value="${escapeAttr(key)}"
+              ${checked ? "checked" : ""}
+              ${state.qcmCorrected ? "disabled" : ""}
+              onchange="toggleQcmOption(
+                '${escapeJsArg(q.id)}',
+                '${escapeJsArg(key)}',
+                ${q.multi}
+              )"
+            />
+
+            <span>
+              <strong>${escapeAttr(key)})</strong>
+              ${escapeAttr(optionText)}
+            </span>
+          </label>
+        `;
+      }).join("");
 
     const badge = state.qcmCorrected
-      ? `<span class="badge" style="margin-left:auto;">${sc.toFixed(2).replace(/\.00$/, "")} / 1</span>`
+      ? `
+        <span class="badge" style="margin-left:auto;">
+          ${score.toFixed(2).replace(/\.00$/, "")} / 1
+        </span>
+      `
       : "";
 
     return `
-      <article class="qcm-card panel mq-reveal" style="animation-delay:${Math.min(idx * 18, 240)}ms;">
-        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12px;color:var(--text-muted);margin-bottom:6px;">
+      <article
+        class="qcm-card panel mq-reveal"
+        style="animation-delay:${Math.min(idx * 18, 240)}ms;">
+
+        <div style="
+          display:flex;
+          flex-wrap:wrap;
+          gap:8px;
+          align-items:center;
+          font-size:12px;
+          color:var(--text-muted);
+          margin-bottom:6px;
+        ">
           <span><strong>Q${idx + 1}</strong></span>
           <span>• ${escapeAttr(q.year)} ${escapeAttr(q.session || "")}</span>
           <span>• ${escapeAttr(q.lesson || "")}</span>
           ${q.multi ? `<span>• Choix multiples</span>` : ""}
           ${badge}
         </div>
-        <p style="margin:6px 0 8px 0;font-weight:600;">${escapeAttr(q.question)}</p>
-        <div class="qcm-options">${optionsHtml}</div>
-        ${state.qcmCorrected ? `<div style="margin-top:8px;font-size:13px;color:var(--text-muted);">Corrigé : <strong>${escapeAttr(correctAns.join(", "))}</strong></div>` : ""}
-      </article>`;
+
+        <p style="margin:6px 0 8px;font-weight:600;">
+          ${escapeAttr(q.question)}
+        </p>
+
+        <div class="qcm-options">
+          ${optionsHtml}
+        </div>
+
+        ${
+          state.qcmCorrected
+            ? `
+              <div style="
+                margin-top:8px;
+                font-size:13px;
+                color:var(--text-muted);
+              ">
+                Corrigé :
+                <strong>${escapeAttr(correctAns.join(", "))}</strong>
+              </div>
+            `
+            : ""
+        }
+      </article>
+    `;
   }).join("");
 
   observeReveals(listEl);
 }
 
-function renderMindMapsView() {
-  const canvasEl = document.getElementById("mindMapCanvas");
-  if (!canvasEl) return;
-  const mod = normalizeModuleName(state.selectedModule);
-  const maps = getMindMapsData().filter((m) => normalizeModuleName(m?.module) === mod);
-  if (!maps.length) {
-    canvasEl.innerHTML = `<div class="empty-state"><h3>Aucune Mind Map pour ${escapeAttr(mod)}</h3></div>`;
+/* ==========================================================================
+   Mind Maps — Selection, Display & Zoom
+   ========================================================================== */
+
+function getMindMapIdentifier(map, index) {
+  return String(map?.id ?? `mindmap-${index}`);
+}
+
+function selectMindMap(mapId) {
+  state.selectedMindMapId = String(mapId);
+  saveState();
+  renderMindMapsView();
+}
+
+function zoomMindMap(direction) {
+  const current = Number(state.mindMapZoom) || 1;
+
+  state.mindMapZoom = Math.min(
+    2.5,
+    Math.max(0.5, current + Number(direction || 0.1))
+  );
+
+  state.mindMapZoom = Math.round(state.mindMapZoom * 100) / 100;
+
+  saveState();
+  applyMindMapZoom();
+}
+
+function resetMindMapZoom() {
+  state.mindMapZoom = 1;
+  saveState();
+  applyMindMapZoom();
+}
+
+function applyMindMapZoom() {
+  const canvas = document.getElementById("mindMapCanvas");
+  if (!canvas) return;
+
+  const content = canvas.querySelector(".mq-mindmap-zoom-content");
+
+  if (content) {
+    content.style.transform = `scale(${state.mindMapZoom || 1})`;
+    content.style.transformOrigin = "top center";
+  }
+
+  const label = document.getElementById("mindMapZoomLabel");
+
+  if (label) {
+    label.textContent =
+      `${Math.round((state.mindMapZoom || 1) * 100)}%`;
   }
 }
 
-/* CAT (ECOS) — Lecture PDF Structurée + Red Flags Strip + Focus Mode */
+function renderMindMapsView() {
+  const canvasEl = document.getElementById("mindMapCanvas");
+  if (!canvasEl) return;
+
+  const mod = normalizeModuleName(state.selectedModule);
+
+  const maps = getMindMapsData().filter(
+    (map) => normalizeModuleName(map?.module) === mod
+  );
+
+  const selectEl = document.getElementById("mindMapSelect");
+
+  if (!maps.length) {
+    if (selectEl) {
+      selectEl.innerHTML = `<option value="">Aucune Mind Map</option>`;
+    }
+
+    canvasEl.innerHTML = `
+      <div class="empty-state">
+        <h3>Aucune Mind Map pour ${escapeAttr(mod)}</h3>
+        <p>Les cartes mentales de ce module seront affichées ici dès leur ajout.</p>
+      </div>
+    `;
+
+    return;
+  }
+
+  let currentIndex = maps.findIndex(
+    (map, index) =>
+      getMindMapIdentifier(map, index) ===
+      String(state.selectedMindMapId)
+  );
+
+  if (currentIndex < 0) {
+    currentIndex = 0;
+    state.selectedMindMapId =
+      getMindMapIdentifier(maps[0], 0);
+    saveState();
+  }
+
+  const current = maps[currentIndex];
+
+  if (selectEl) {
+    selectEl.innerHTML = maps.map((map, index) => {
+      const id = getMindMapIdentifier(map, index);
+      const title = map.title || map.name || `Mind Map ${index + 1}`;
+
+      return `
+        <option
+          value="${escapeAttr(id)}"
+          ${id === String(state.selectedMindMapId) ? "selected" : ""}>
+          ${escapeAttr(title)}
+        </option>
+      `;
+    }).join("");
+  }
+
+  const title = current.title || current.name || "Mind Map";
+
+  const imageUrl =
+    current.image ||
+    current.src ||
+    current.url ||
+    current.imageUrl ||
+    "";
+
+  let contentHtml = "";
+
+  if (imageUrl && typeof imageUrl === "string") {
+    const safeUrl = escapeAttr(imageUrl);
+
+    contentHtml = `
+      <img
+        src="${safeUrl}"
+        alt="${escapeAttr(title)}"
+        loading="lazy"
+        style="
+          display:block;
+          max-width:100%;
+          height:auto;
+          margin:0 auto;
+          border-radius:14px;
+        "
+      />
+    `;
+  } else if (current.content || current.description) {
+    contentHtml = `
+      <div class="mq-mindmap-text">
+        ${current.content || escapeAttr(current.description || "")}
+      </div>
+    `;
+  } else if (Array.isArray(current.nodes) && current.nodes.length) {
+    contentHtml = `
+      <div class="mq-mindmap-nodes">
+        ${current.nodes.map((node, index) => {
+          const nodeTitle =
+            typeof node === "string"
+              ? node
+              : node.title || node.label || node.name || `Élément ${index + 1}`;
+
+          const nodeDescription =
+            typeof node === "object"
+              ? node.description || node.content || ""
+              : "";
+
+          return `
+            <article class="panel" style="margin:10px 0;">
+              <h4>${escapeAttr(nodeTitle)}</h4>
+              ${
+                nodeDescription
+                  ? `<p>${escapeAttr(nodeDescription)}</p>`
+                  : ""
+              }
+            </article>
+          `;
+        }).join("")}
+      </div>
+    `;
+  } else {
+    contentHtml = `
+      <div class="empty-state">
+        <h3>Contenu indisponible</h3>
+        <p>Cette Mind Map ne contient pas encore d'image ou de contenu affichable.</p>
+      </div>
+    `;
+  }
+
+  canvasEl.innerHTML = `
+    <div style="
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      flex-wrap:wrap;
+      margin-bottom:14px;
+    ">
+      <h3 style="margin:0;">${escapeAttr(title)}</h3>
+
+      <div style="
+        display:flex;
+        align-items:center;
+        gap:8px;
+        flex-wrap:wrap;
+      ">
+        <button
+          type="button"
+          class="btn-outline-sm"
+          onclick="zoomMindMap(-0.1)"
+          aria-label="Zoom arrière">
+          −
+        </button>
+
+        <span id="mindMapZoomLabel">100%</span>
+
+        <button
+          type="button"
+          class="btn-outline-sm"
+          onclick="zoomMindMap(0.1)"
+          aria-label="Zoom avant">
+          +
+        </button>
+
+        <button
+          type="button"
+          class="btn-outline-sm"
+          onclick="resetMindMapZoom()">
+          Réinitialiser
+        </button>
+      </div>
+    </div>
+
+    <div style="
+      overflow:auto;
+      max-width:100%;
+      padding:12px;
+      border-radius:14px;
+    ">
+      <div
+        class="mq-mindmap-zoom-content"
+        style="
+          transform:scale(${state.mindMapZoom || 1});
+          transform-origin:top center;
+          transition:transform .2s ease;
+          min-width:min-content;
+        ">
+        ${contentHtml}
+      </div>
+    </div>
+  `;
+
+  applyMindMapZoom();
+}
+
+/* ==========================================================================
+   CAT (ECOS)
+   ========================================================================== */
+
 function getModuleCatItems() {
   const mod = normalizeModuleName(state.selectedModule);
-  const items = getCatData().filter((c) => normalizeModuleName(c?.module) === mod);
-  const q = state.searchQuery || "";
-  if (!q) return items;
-  return items.filter((c) => {
-    const stepsText = (c.steps || []).map((s) => `${s.label || ""} ${(s.points || []).join(" ")}`).join(" ");
-    return `${c.title || ""} ${c.redFlags || ""} ${c.rawText || ""} ${stepsText}`.toLowerCase().includes(q);
+
+  const items = getCatData().filter(
+    (cat) => normalizeModuleName(cat?.module) === mod
+  );
+
+  const query = state.searchQuery || "";
+
+  if (!query) return items;
+
+  return items.filter((cat) => {
+    const stepsText = (cat.steps || [])
+      .map((step) =>
+        `${step.label || ""} ${(step.points || []).join(" ")}`
+      )
+      .join(" ");
+
+    return `
+      ${cat.title || ""}
+      ${cat.redFlags || ""}
+      ${cat.rawText || ""}
+      ${stepsText}
+    `.toLowerCase().includes(query);
   });
 }
 
 function selectCatItem(catId) {
   state.selectedCatId = catId;
+
   saveState();
   renderCatView();
-  document.querySelector(".cat-pdf-sheet")?.scrollIntoView({ behavior: "smooth", block: "start" });
+
+  document.querySelector(".cat-pdf-sheet")?.scrollIntoView({
+    behavior: "smooth",
+    block: "start"
+  });
 }
 
 function jumpToCatStep(stepIndex) {
-  document.getElementById(`cat-sec-${stepIndex}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  document.getElementById(`cat-sec-${stepIndex}`)?.scrollIntoView({
+    behavior: "smooth",
+    block: "start"
+  });
 }
 
 function formatCatPointHtml(text) {
@@ -1183,210 +2399,500 @@ function formatCatPointHtml(text) {
 function renderCatView() {
   const selectEl = document.getElementById("catSelect");
   const contentEl = document.getElementById("catContent");
+
   if (!contentEl) return;
 
   const modName = normalizeModuleName(state.selectedModule);
   const modFlags = getModuleRedFlags(modName);
+
   const flagsBanner = modFlags
-    ? `<div class="cat-pdf-alert" style="margin-bottom:12px;"><strong>Red Flags (${escapeAttr(modName)}) :</strong> ${escapeAttr(modFlags)}</div>`
+    ? `
+      <div class="cat-pdf-alert" style="margin-bottom:12px;">
+        <strong>Red Flags (${escapeAttr(modName)}) :</strong>
+        ${escapeAttr(modFlags)}
+      </div>
+    `
     : "";
 
   const items = getModuleCatItems();
+
   if (!items.length) {
-    if (selectEl) selectEl.innerHTML = `<option value="">Aucune fiche CAT</option>`;
-    contentEl.innerHTML = `${flagsBanner}<div class="empty-state"><h3>Aucune fiche CAT (ECOS) pour ${escapeAttr(modName)}</h3></div>`;
+    if (selectEl) {
+      selectEl.innerHTML = `<option value="">Aucune fiche CAT</option>`;
+    }
+
+    contentEl.innerHTML = `
+      ${flagsBanner}
+      <div class="empty-state">
+        <h3>Aucune fiche CAT (ECOS) pour ${escapeAttr(modName)}</h3>
+      </div>
+    `;
+
     return;
   }
 
-  const current = items.find((c) => String(c.id) === String(state.selectedCatId)) || items[0];
+  const current =
+    items.find(
+      (cat) => String(cat.id) === String(state.selectedCatId)
+    ) || items[0];
+
   state.selectedCatId = current.id;
 
   if (selectEl) {
-    selectEl.innerHTML = items
-      .map((c, i) => `<option value="${escapeAttr(c.id)}" ${c.id === current.id ? "selected" : ""}>${i + 1}. ${escapeAttr(c.title || c.id)}</option>`)
-      .join("");
+    selectEl.innerHTML = items.map((cat, index) => `
+      <option
+        value="${escapeAttr(cat.id)}"
+        ${cat.id === current.id ? "selected" : ""}>
+        ${index + 1}. ${escapeAttr(cat.title || cat.id)}
+      </option>
+    `).join("");
   }
 
-  const steps = Array.isArray(current.steps) ? current.steps : [];
+  const steps = Array.isArray(current.steps)
+    ? current.steps
+    : [];
+
   const tocHtml = steps.length > 1
-    ? `<nav class="cat-pdf-toc" aria-label="Sommaire">${steps
-        .map((s, i) => `<button type="button" class="cat-pdf-toc-link" onclick="jumpToCatStep(${i})">${escapeAttr(s.label || `Partie ${i + 1}`)}</button>`)
-        .join("")}</nav>`
+    ? `
+      <nav class="cat-pdf-toc" aria-label="Sommaire">
+        ${steps.map((step, index) => `
+          <button
+            type="button"
+            class="cat-pdf-toc-link"
+            onclick="jumpToCatStep(${index})">
+            ${escapeAttr(step.label || `Partie ${index + 1}`)}
+          </button>
+        `).join("")}
+      </nav>
+    `
     : "";
 
-  const sectionsHtml = steps.map((step, sIdx) => {
-    const pts = Array.isArray(step.points) ? step.points : [];
-    const linesHtml = pts.map((pt) => `<p class="cat-pdf-line">${formatCatPointHtml(pt)}</p>`).join("");
-    return `<section id="cat-sec-${sIdx}" class="cat-pdf-section"><h4 class="cat-pdf-h4">${escapeAttr(step.label || `Partie ${sIdx + 1}`)}</h4><div class="cat-pdf-lines">${linesHtml}</div></section>`;
+  const sectionsHtml = steps.map((step, index) => {
+    const points = Array.isArray(step.points)
+      ? step.points
+      : [];
+
+    const linesHtml = points.map((point) => `
+      <p class="cat-pdf-line">
+        ${formatCatPointHtml(point)}
+      </p>
+    `).join("");
+
+    return `
+      <section
+        id="cat-sec-${index}"
+        class="cat-pdf-section">
+
+        <h4 class="cat-pdf-h4">
+          ${escapeAttr(step.label || `Partie ${index + 1}`)}
+        </h4>
+
+        <div class="cat-pdf-lines">
+          ${linesHtml}
+        </div>
+      </section>
+    `;
   }).join("");
 
   const redFlagsHtml = current.redFlags
-    ? `<div class="cat-pdf-alert"><strong>Repères / Urgence :</strong> ${escapeAttr(current.redFlags)}</div>`
+    ? `
+      <div class="cat-pdf-alert">
+        <strong>Repères / Urgence :</strong>
+        ${escapeAttr(current.redFlags)}
+      </div>
+    `
     : "";
 
   const rawTextHtml = current.rawText
-    ? `<details class="cat-pdf-raw"><summary>Texte brut original (PDF)</summary><pre class="cat-pdf-pre">${escapeAttr(current.rawText)}</pre></details>`
+    ? `
+      <details class="cat-pdf-raw">
+        <summary>Texte brut original (PDF)</summary>
+        <pre class="cat-pdf-pre">${escapeAttr(current.rawText)}</pre>
+      </details>
+    `
     : "";
 
-  const idx = items.findIndex((c) => c.id === current.id);
+  const idx = items.findIndex(
+    (cat) => cat.id === current.id
+  );
+
   const prev = idx > 0 ? items[idx - 1] : null;
   const next = idx < items.length - 1 ? items[idx + 1] : null;
 
   contentEl.innerHTML = `
     ${flagsBanner}
+
     <article class="cat-pdf-sheet">
       <header class="cat-pdf-header">
         <div class="cat-pdf-meta">
-          <span class="cat-pdf-module">${getModuleIconHtml(modName)} ${escapeAttr(modName)}</span>
+          <span class="cat-pdf-module">
+            ${getModuleIconHtml(modName)}
+            ${escapeAttr(modName)}
+          </span>
+
           <div style="display:flex;gap:8px;align-items:center;">
             <span>Fiche ${idx + 1} / ${items.length}</span>
-            <button type="button" class="btn-outline-sm" onclick="toggleFocusMode()">Focus</button>
+
+            <button
+              type="button"
+              class="btn-outline-sm"
+              onclick="toggleFocusMode()">
+              Focus
+            </button>
           </div>
         </div>
-        <h3 class="cat-pdf-title">${escapeAttr(current.title || "")}</h3>
-        ${current.context ? `<p class="cat-pdf-subtitle">${escapeAttr(current.context)}</p>` : ""}
+
+        <h3 class="cat-pdf-title">
+          ${escapeAttr(current.title || "")}
+        </h3>
+
+        ${
+          current.context
+            ? `<p class="cat-pdf-subtitle">${escapeAttr(current.context)}</p>`
+            : ""
+        }
       </header>
+
       ${tocHtml}
       ${redFlagsHtml}
-      <div class="cat-pdf-body">${sectionsHtml}</div>
+
+      <div class="cat-pdf-body">
+        ${sectionsHtml}
+      </div>
+
       ${rawTextHtml}
+
       <footer class="cat-pdf-footer">
-        ${prev ? `<button type="button" class="btn-outline-sm" onclick="selectCatItem('${escapeJsArg(prev.id)}')">← ${escapeAttr(prev.title)}</button>` : `<span></span>`}
-        ${next ? `<button type="button" class="btn-primary-sm" onclick="selectCatItem('${escapeJsArg(next.id)}')">${escapeAttr(next.title)} →</button>` : `<span></span>`}
+        ${
+          prev
+            ? `
+              <button
+                type="button"
+                class="btn-outline-sm"
+                onclick="selectCatItem('${escapeJsArg(prev.id)}')">
+                ← ${escapeAttr(prev.title)}
+              </button>
+            `
+            : "<span></span>"
+        }
+
+        ${
+          next
+            ? `
+              <button
+                type="button"
+                class="btn-primary-sm"
+                onclick="selectCatItem('${escapeJsArg(next.id)}')">
+                ${escapeAttr(next.title)} →
+              </button>
+            `
+            : "<span></span>"
+        }
       </footer>
-    </article>`;
+    </article>
+  `;
 }
+
+/* ==========================================================================
+   Review & Simulation
+   ========================================================================== */
 
 function renderReviewView() {
   const el = document.getElementById("reviewList");
   if (!el) return;
+
   const mistakes = Object.values(state.mistakes || {});
+
   if (!mistakes.length) {
-    el.innerHTML = `<div class="empty-state">Aucune question enregistrée pour le moment.</div>`;
+    el.innerHTML = `
+      <div class="empty-state">
+        Aucune question enregistrée pour le moment.
+      </div>
+    `;
     return;
   }
-  el.innerHTML = mistakes.map((m, i) => `
+
+  el.innerHTML = mistakes.map((mistake, index) => `
     <article class="qcm-card panel mq-reveal">
-      <div style="font-size:12px;color:var(--text-muted);margin-bottom:4px;">#${i + 1} • ${escapeAttr(m.module || "")} • ${escapeAttr(m.year || "")} • ${escapeAttr(m.lesson || "")}</div>
-      <p style="margin:6px 0;font-weight:600;">${escapeAttr(m.question || "")}</p>
-      <div style="font-size:13px;">Votre réponse : <strong>${escapeAttr((m.userAnswers || []).join(", ") || "—")}</strong> | Corrigé : <strong>${escapeAttr((m.answers || []).join(", "))}</strong></div>
-    </article>`).join("");
+      <div style="
+        font-size:12px;
+        color:var(--text-muted);
+        margin-bottom:4px;
+      ">
+        #${index + 1}
+        • ${escapeAttr(mistake.module || "")}
+        • ${escapeAttr(mistake.year || "")}
+        • ${escapeAttr(mistake.lesson || "")}
+      </div>
+
+      <p style="margin:6px 0;font-weight:600;">
+        ${escapeAttr(mistake.question || "")}
+      </p>
+
+      <div style="font-size:13px;">
+        Votre réponse :
+        <strong>${escapeAttr((mistake.userAnswers || []).join(", ") || "—")}</strong>
+
+        | Corrigé :
+        <strong>${escapeAttr((mistake.answers || []).join(", "))}</strong>
+      </div>
+    </article>
+  `).join("");
+
   observeReveals(el);
 }
 
-function clearSavedMistakes() { state.mistakes = {}; saveState(); renderReviewView(); renderDashboard(); }
+function clearSavedMistakes() {
+  state.mistakes = {};
+
+  saveState();
+  renderReviewView();
+  renderDashboard();
+}
+
 function renderSimulationView() {
-  const c = document.getElementById("simulationContainer");
-  if (c) c.innerHTML = `<div class="sim-locked-card"><span class="badge">🔒 Verrouillé</span><h2>Simulation d'examen</h2></div>`;
+  const container = document.getElementById("simulationContainer");
+
+  if (!container) return;
+
+  const countdown = getExamCountdown(state.selectedModule);
+
+  if (!countdown.isUnlocked) {
+    container.innerHTML = `
+      <div class="sim-locked-card">
+        <span class="badge">🔒 Verrouillé</span>
+        <h2>Simulation d'examen</h2>
+        <p>
+          La simulation sera disponible dans les 14 derniers jours
+          avant la date prévue de l'examen.
+        </p>
+      </div>
+    `;
+
+    return;
+  }
+
+  container.innerHTML = `
+    <div class="sim-locked-card">
+      <span class="badge">Disponible</span>
+      <h2>Simulation d'examen</h2>
+      <p>La période de simulation est ouverte.</p>
+      <p>
+        Banque de questions :
+        ${getFlattenedQuestions(state.selectedModule).length}
+      </p>
+      <button
+        type="button"
+        class="btn-primary-sm"
+        onclick="openModule('${escapeJsArg(state.selectedModule)}','qcm')">
+        Commencer la révision QCM
+      </button>
+    </div>
+  `;
 }
 
 /* ==========================================================================
-   Unified Motion Helpers (Scroll Progress, Spotlight & Reveal)
+   Unified Motion Helpers
    ========================================================================== */
+
 function ensureScrollProgressBar() {
   if (document.getElementById("mqScrollProgress")) return;
+
   const bar = document.createElement("div");
+
   bar.id = "mqScrollProgress";
   bar.setAttribute("aria-hidden", "true");
+
   bar.style.cssText =
     "position:fixed;top:0;left:0;height:2px;width:0;z-index:60;pointer-events:none;" +
     "background:linear-gradient(90deg,var(--accent),var(--accent-teal));" +
     "transition:width 80ms linear;";
+
   document.body.appendChild(bar);
 }
 
 function updateScrollProgress() {
   const bar = document.getElementById("mqScrollProgress");
   if (!bar) return;
+
   const doc = document.documentElement;
-  const max = Math.max(1, doc.scrollHeight - doc.clientHeight);
-  const pct = Math.min(100, Math.max(0, (window.scrollY / max) * 100));
+
+  const max = Math.max(
+    1,
+    doc.scrollHeight - doc.clientHeight
+  );
+
+  const pct = Math.min(
+    100,
+    Math.max(0, (window.scrollY / max) * 100)
+  );
+
   bar.style.width = `${pct}%`;
 }
 
 function observeReveals(root = document) {
   const targets = root.querySelectorAll(".mq-reveal");
+
   if (!targets.length) return;
+
   if (!("IntersectionObserver" in window)) {
     targets.forEach((el) => el.classList.add("is-visible"));
     return;
   }
-  const io = new IntersectionObserver((entries) => {
-    entries.forEach((entry) => {
-      if (entry.isIntersecting) {
-        entry.target.classList.add("is-visible");
-        io.unobserve(entry.target);
-      }
-    });
-  }, { threshold: 0.08, rootMargin: "0px 0px -24px 0px" });
+
+  const io = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("is-visible");
+          io.unobserve(entry.target);
+        }
+      });
+    },
+    {
+      threshold: 0.08,
+      rootMargin: "0px 0px -24px 0px"
+    }
+  );
+
   targets.forEach((el) => io.observe(el));
 }
 
 function initDesktopSpotlight() {
-  if (!window.matchMedia || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+  if (
+    !window.matchMedia ||
+    !window.matchMedia("(hover: hover) and (pointer: fine)").matches
+  ) {
+    return;
+  }
+
   document.addEventListener("pointermove", (e) => {
-    const card = e.target.closest(".stat-card, .panel, .qcm-card");
+    const card = e.target.closest(
+      ".stat-card, .panel, .qcm-card"
+    );
+
     if (!card) return;
+
     const rect = card.getBoundingClientRect();
-    card.style.setProperty("--mx", `${((e.clientX - rect.left) / rect.width) * 100}%`);
-    card.style.setProperty("--my", `${((e.clientY - rect.top) / rect.height) * 100}%`);
+
+    card.style.setProperty(
+      "--mx",
+      `${((e.clientX - rect.left) / rect.width) * 100}%`
+    );
+
+    card.style.setProperty(
+      "--my",
+      `${((e.clientY - rect.top) / rect.height) * 100}%`
+    );
   }, { passive: true });
 }
+
+/* ==========================================================================
+   Global Functions
+   ========================================================================== */
 
 window.registerMoonQBatch = registerMoonQBatch;
 window.navigateTo = navigateTo;
 window.openModule = openModule;
 window.switchModuleSection = switchModuleSection;
+
 window.setSearchQuery = setSearchQuery;
 window.changeGradingMode = changeGradingMode;
+
 window.toggleTheme = toggleTheme;
 window.openQuickHelp = openQuickHelp;
 window.closeQuickHelp = closeQuickHelp;
+
+window.selectLesson = selectLesson;
+
+window.selectMindMap = selectMindMap;
+window.zoomMindMap = zoomMindMap;
+window.resetMindMapZoom = resetMindMapZoom;
+
 window.selectCatItem = selectCatItem;
 window.jumpToCatStep = jumpToCatStep;
+
 window.clearSavedMistakes = clearSavedMistakes;
+
 window.toggleQcmOption = toggleQcmOption;
 window.correctQcmSeries = correctQcmSeries;
 window.gradeCurrentExam = correctQcmSeries;
 window.resetQcmSeries = resetQcmSeries;
 window.resetCurrentExam = resetQcmSeries;
+
 window.setQcmYearFilter = setQcmYearFilter;
 window.setYearFilter = setQcmYearFilter;
+
 window.setQcmLessonFilter = setQcmLessonFilter;
 window.selectExam = setQcmLessonFilter;
+
 window.setQcmFilter = setQcmFilter;
 window.setQuestionFilter = setQcmFilter;
+
 window.setSommaireFilter = setSommaireFilter;
 window.resetSommaireFilters = resetSommaireFilters;
+
 window.renderQcmView = renderQcmView;
 window.renderDashboard = renderDashboard;
+
 window.toggleSommaireCheck = toggleSommaireCheck;
 window.renderSommaireView = renderSommaireView;
 window.selectSommaireModule = selectSommaireModule;
 window.renderSommaireTabView = renderSommaireTabView;
+
 window.openProfileModal = openProfileModal;
 window.saveProfileFromModal = saveProfileFromModal;
 window.switchUserProfile = switchUserProfile;
+
 window.exportMoonQBackup = exportMoonQBackup;
 window.importMoonQBackup = importMoonQBackup;
+
 window.toggleFocusMode = toggleFocusMode;
+
+/* ==========================================================================
+   App Initialization
+   ========================================================================== */
 
 function bootApp() {
   ensureMedicalBackground();
-  try { applyTheme(localStorage.getItem(STORAGE_KEYS.theme) || "light"); } catch { applyTheme("light"); }
+
+  let savedTheme = "dark";
+
+  try {
+    savedTheme =
+      localStorage.getItem(STORAGE_KEYS.theme) || "dark";
+  } catch {
+    savedTheme = "dark";
+  }
+
+  applyTheme(savedTheme);
+
   ensureScrollProgressBar();
   initDesktopSpotlight();
-  window.addEventListener("scroll", updateScrollProgress, { passive: true });
+
+  window.addEventListener(
+    "scroll",
+    updateScrollProgress,
+    { passive: true }
+  );
+
   renderModuleChips();
   renderDashboard();
   navigateTo(state.currentView || "dashboard");
+
+  updateScrollProgress();
 }
 
 window.addEventListener("load", () => {
   try {
     renderDashboard();
-    if (state.currentView === "sommaire") renderSommaireTabView();
-  } catch {}
+
+    if (state.currentView === "sommaire") {
+      renderSommaireTabView();
+    }
+  } catch (error) {
+    console.error("Moon Q initialization error:", error);
+  }
 });
 
 if (document.readyState === "loading") {
