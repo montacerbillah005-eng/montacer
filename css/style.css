@@ -866,3 +866,482 @@ button:disabled { cursor:not-allowed; opacity:.55; }
 @media (prefers-reduced-motion: reduce) {
   .dashboard-hero { animation:none; }
 }
+
+/* ==========================================================
+   MOON Q 2.0 — PREMIUM DESIGN SYSTEM
+   Midnight Navy + Electric Purple + Cyan
+   Progressive visual upgrade — no JS logic changes
+   ========================================================== */
+
+/* 1. PREMIUM COLOR SYSTEM */
+:root,
+html[data-theme="light"] {
+  --accent: #795cff;
+  --accent-hover: #6345e8;
+  --accent-teal: #24c8e5;
+  --accent-soft: rgba(121, 92, 255, .11);
+  --accent-glow: rgba(36, 200, 229, .16);
+
+  --radius-sm: 12px;
+  --radius-md: 18px;
+  --radius-lg: 25px;
+
+  --shadow-sm: 0 8px 28px rgba(30, 30, 70, .07);
+  --shadow-md: 0 22px 60px rgba(30, 30, 70, .13);
+}
+
+html[data-theme="dark"] {
+  --bg: #080d1b;
+  --surface: #10182a;
+  --surface-2: #172238;
+  --text: #edf2ff;
+  --text-muted: #99a8c2;
+  --border: rgba(148, 163, 184, .14);
+
+  --accent: #947cff;
+  --accent-hover: #a895ff;
+  --accent-teal: #35d5ed;
+  --accent-soft: rgba(148, 124, 255, .15);
+  --accent-glow: rgba(53, 213, 237, .12);
+
+  --success: #35d6a0;
+  --danger: #ff718b;
+
+  --shadow-sm: 0 8px 30px rgba(0, 0, 0, .22);
+  --shadow-md: 0 25px 70px rgba(0, 0, 0, .4);
+}
+
+/* 2. ANIMATED AMBIENT BACKGROUND */
+
+body {
+  position: relative;
+  background: var(--bg);
+  transition: background .35s ease, color .35s ease;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      circle at 8% 12%,
+      rgba(121, 92, 255, .09),
+      transparent 32%
+    ),
+    radial-gradient(
+      circle at 90% 75%,
+      rgba(36, 200, 229, .07),
+      transparent 34%
+    );
+  animation: mqAmbient 12s ease-in-out infinite alternate;
+}
+
+@keyframes mqAmbient {
+  from { opacity: .65; }
+  to { opacity: 1; }
+}
+
+html[data-theme="dark"] body::before {
+  background:
+    radial-gradient(
+      circle at 10% 10%,
+      rgba(121, 92, 255, .13),
+      transparent 34%
+    ),
+    radial-gradient(
+      circle at 90% 70%,
+      rgba(36, 200, 229, .09),
+      transparent 36%
+    );
+}
+
+/* 3. PREMIUM TOPBAR */
+
+.topbar {
+  background: color-mix(in srgb, var(--surface) 78%, transparent);
+  backdrop-filter: blur(24px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  border-bottom: 1px solid var(--border);
+  box-shadow: 0 8px 35px rgba(0, 0, 0, .045);
+}
+
+.brand-logo {
+  background: linear-gradient(135deg, #795cff, #24c8e5);
+  box-shadow: 0 5px 25px rgba(121, 92, 255, .3);
+  border-radius: 15px;
+}
+
+.brand-logo:hover {
+  box-shadow: 0 0 30px rgba(121, 92, 255, .5);
+}
+
+.nav-tab {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid transparent;
+  transition: all .3s cubic-bezier(.2, .8, .2, 1);
+}
+
+.nav-tab.active {
+  background: linear-gradient(120deg, #795cff, #24aee5);
+  color: #fff !important;
+  box-shadow: 0 5px 22px rgba(121, 92, 255, .3);
+}
+
+.nav-tab:hover:not(.active) {
+  background: var(--accent-soft);
+  border-color: var(--accent-soft);
+  color: var(--accent);
+}
+
+/* 4. PREMIUM BUTTONS */
+
+.btn-primary-sm,
+.hero-primary {
+  background: linear-gradient(120deg, #795cff, #5e8cff);
+  color: white;
+  border: none;
+  box-shadow: 0 6px 20px rgba(121, 92, 255, .22);
+  transition: transform .25s ease, box-shadow .25s ease;
+}
+
+.btn-primary-sm:hover,
+.hero-primary:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 10px 30px rgba(121, 92, 255, .4);
+}
+
+.btn-outline-sm {
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  transition: all .25s ease;
+}
+
+.btn-outline-sm:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-soft);
+  transform: translateY(-2px);
+}
+
+button:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 4px;
+}
+
+/* 5. PREMIUM HERO */
+
+.dashboard-hero {
+  background:
+    radial-gradient(
+      ellipse at 80% 15%,
+      rgba(121, 92, 255, .38),
+      transparent 38%
+    ),
+    radial-gradient(
+      ellipse at 5% 100%,
+      rgba(36, 200, 229, .25),
+      transparent 40%
+    ),
+    linear-gradient(125deg, #090e20, #171d42 55%, #12364c);
+  border: 1px solid rgba(255, 255, 255, .1);
+  box-shadow:
+    0 25px 70px rgba(15, 20, 60, .22),
+    inset 0 1px rgba(255, 255, 255, .08);
+}
+
+.hero-copy h1 span {
+  background: linear-gradient(90deg, #a995ff, #54dcf0);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.hero-glass-card {
+  background: linear-gradient(
+    145deg,
+    rgba(255,255,255,.18),
+    rgba(255,255,255,.035)
+  );
+  border: 1px solid rgba(255,255,255,.23);
+  box-shadow: 0 25px 70px rgba(0,0,0,.28);
+  animation: mqCardFloat 5s ease-in-out infinite;
+}
+
+@keyframes mqCardFloat {
+  0%, 100% { transform: translateY(0) rotate(6deg); }
+  50% { transform: translateY(-10px) rotate(4deg); }
+}
+
+.hero-orbit-one {
+  animation: mqOrbit 18s linear infinite;
+}
+
+.hero-orbit-two {
+  animation: mqOrbit 25s linear infinite reverse;
+}
+
+@keyframes mqOrbit {
+  from { rotate: 0deg; }
+  to { rotate: 360deg; }
+}
+
+/* 6. PREMIUM DASHBOARD CARDS */
+
+.stat-card,
+.panel,
+.grading-bar,
+.qcm-toolbar,
+.review-header,
+.mindmap-toolbar,
+.sim-topbar {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  box-shadow: var(--shadow-sm);
+  transition:
+    transform .3s ease,
+    border-color .3s ease,
+    box-shadow .3s ease;
+}
+
+.stat-card {
+  overflow: hidden;
+}
+
+.stat-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #795cff, #24c8e5);
+  opacity: .8;
+}
+
+.stat-card strong {
+  background: linear-gradient(120deg, #795cff, #24bfe5);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@media (hover: hover) {
+  .stat-card:hover,
+  .panel:hover {
+    transform: translateY(-5px);
+    border-color: color-mix(in srgb, var(--accent) 50%, var(--border));
+    box-shadow: var(--shadow-md);
+  }
+}
+
+/* 7. GLASSMORPHISM MODULES */
+
+.module-chip,
+.mini-item,
+.lesson-item {
+  border-radius: 13px;
+  transition: all .25s cubic-bezier(.2, .8, .2, 1);
+}
+
+.module-chip.active {
+  background: linear-gradient(120deg, #795cff, #24bfe5);
+  color: white;
+  border-color: transparent;
+  box-shadow: 0 7px 22px rgba(121, 92, 255, .25);
+}
+
+.module-chip:hover,
+.lesson-item:hover,
+.mini-item:hover {
+  transform: translateY(-3px);
+  border-color: var(--accent);
+}
+
+/* 8. QCM PROFESSIONAL EXPERIENCE */
+
+.qcm-option {
+  position: relative;
+  overflow: hidden;
+  border-radius: 15px;
+  transition: all .25s ease;
+}
+
+.qcm-option:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  transform: translateX(3px);
+}
+
+.qcm-option.selected {
+  border-color: var(--accent) !important;
+  background: var(--accent-soft);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.qcm-option.option-correct {
+  background: var(--success-soft);
+  box-shadow: inset 3px 0 0 var(--success);
+}
+
+.qcm-option.option-wrong {
+  background: var(--danger-soft);
+  box-shadow: inset 3px 0 0 var(--danger);
+}
+
+/* 9. PROFESSIONAL CONTENT AREAS */
+
+.lessons-catalog,
+.lesson-reader,
+.mindmap-canvas,
+.cat-pdf-sheet {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  box-shadow: var(--shadow-sm);
+}
+
+.cat-pdf-h4 {
+  border-radius: 10px;
+  background: var(--accent-soft);
+  border-left-color: var(--accent);
+}
+
+.cat-pdf-header {
+  border-bottom-color: var(--accent);
+}
+
+/* 10. INPUTS & SEARCH */
+
+input,
+select,
+textarea {
+  accent-color: var(--accent);
+}
+
+.search-input,
+select,
+#profileModal input {
+  border-radius: 12px;
+  transition: all .25s ease;
+}
+
+.search-input:focus,
+select:focus,
+input:focus,
+textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px var(--accent-soft);
+}
+
+/* 11. MODALS */
+
+.modal-backdrop {
+  background: rgba(5, 9, 24, .78);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.modal-card {
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  box-shadow: 0 30px 100px rgba(0, 0, 0, .3);
+}
+
+/* 12. CUSTOM SCROLLBAR */
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg);
+}
+
+::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--accent) 55%, var(--surface-2));
+  border-radius: 20px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--accent);
+}
+
+/* 13. SMOOTH VIEW TRANSITIONS */
+
+.view.active {
+  animation: mqViewPremium .45s cubic-bezier(.2, .8, .2, 1) both;
+}
+
+@keyframes mqViewPremium {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* 14. MOBILE OPTIMIZATION */
+
+@media (max-width: 768px) {
+  .dashboard-hero {
+    overflow: hidden;
+  }
+
+  .topbar {
+    backdrop-filter: blur(16px);
+  }
+
+  .panel,
+  .stat-card {
+    border-radius: 16px;
+  }
+
+  .hero-primary,
+  .hero-secondary {
+    min-height: 46px;
+  }
+
+  .hero-glass-card {
+    animation: none;
+  }
+}
+
+@media (max-width: 420px) {
+  .hero-copy h1 {
+    font-size: 2rem;
+  }
+
+  .hero-actions {
+    flex-direction: column;
+  }
+
+  .hero-primary,
+  .hero-secondary {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .topbar-actions {
+    gap: 6px;
+  }
+}
+
+/* 15. ACCESSIBILITY & PERFORMANCE */
+
+@media (prefers-reduced-motion: reduce) {
+  body::before,
+  .hero-glass-card,
+  .hero-orbit-one,
+  .hero-orbit-two {
+    animation: none !important;
+  }
+}
