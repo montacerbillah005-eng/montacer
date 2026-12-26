@@ -2900,3 +2900,188 @@ if (document.readyState === "loading") {
 } else {
   bootApp();
 }
+
+/* ==========================================================================
+   MOON Q — CONTINUE LEARNING
+   ========================================================================== */
+
+(function initContinueLearning() {
+  const originalSelectLesson = selectLesson;
+  const originalRenderDashboard = renderDashboard;
+
+  function getLastLesson() {
+    try {
+      const saved = JSON.parse(
+        localStorage.getItem(getScopedStateKey()) || "{}"
+      );
+
+      if (saved.lastLesson) return saved.lastLesson;
+
+      // Compatibility with the previously saved lesson selection
+      if (saved.selectedLessonId) {
+        return {
+          id: saved.selectedLessonId,
+          module: saved.selectedModule || state.selectedModule
+        };
+      }
+    } catch (error) {
+      console.warn("Continue Learning:", error);
+    }
+
+    return null;
+  }
+
+  function saveLastLesson(lessonId) {
+    const lesson = getLessonsData().find(
+      (item, index) =>
+        String(item.id ?? `lesson-${index}`) === String(lessonId)
+    );
+
+    if (!lesson) return;
+
+    state.lastLesson = {
+      id: String(lesson.id ?? lessonId),
+      module: normalizeModuleName(lesson.module),
+      title: lesson.title || "Cours",
+      updatedAt: new Date().toISOString()
+    };
+
+    saveState();
+  }
+
+  function renderContinueLearning() {
+    const dashboard = document.getElementById("view-dashboard");
+    const stats = dashboard?.querySelector(".stats-grid");
+
+    if (!dashboard || !stats) return;
+
+    let card = document.getElementById("mqContinueLearning");
+
+    if (!card) {
+      card = document.createElement("section");
+      card.id = "mqContinueLearning";
+      card.className = "panel";
+      card.style.cssText = `
+        margin: 18px 0;
+        padding: 22px;
+        position: relative;
+        overflow: hidden;
+        border: 1px solid var(--border);
+        border-radius: 18px;
+      `;
+
+      stats.insertAdjacentElement("afterend", card);
+    }
+
+    const last = getLastLesson();
+
+    if (!last) {
+      card.innerHTML = `
+        <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+          <div style="
+            width:48px;height:48px;display:grid;place-items:center;
+            border-radius:14px;background:var(--accent-soft);
+            color:var(--accent);font-size:23px;">
+            ▶
+          </div>
+          <div style="flex:1;min-width:180px;">
+            <span class="section-kicker">CONTINUE LEARNING</span>
+            <h3 style="margin:5px 0;">Commence ton apprentissage</h3>
+            <p style="margin:0;color:var(--text-muted);font-size:13px;">
+              Ton dernier cours consulté apparaîtra ici.
+            </p>
+          </div>
+          <button class="btn-primary-sm"
+            onclick="navigateTo('lessons')">
+            Découvrir les cours →
+          </button>
+        </div>
+      `;
+      return;
+    }
+
+    const moduleName = normalizeModuleName(last.module);
+
+    const lesson = getLessonsData().find(
+      (item, index) =>
+        String(item.id ?? `lesson-${index}`) === String(last.id) &&
+        normalizeModuleName(item.module) === moduleName
+    );
+
+    if (!lesson) {
+      card.innerHTML = `
+        <h3>Continue Learning</h3>
+        <p>Le dernier cours n'est plus disponible.</p>
+        <button class="btn-primary-sm"
+          onclick="navigateTo('lessons')">
+          Voir les cours →
+        </button>
+      `;
+      return;
+    }
+
+    card.innerHTML = `
+      <div style="
+        display:flex;justify-content:space-between;
+        align-items:center;gap:15px;flex-wrap:wrap;">
+        <div style="display:flex;align-items:center;gap:14px;flex:1;">
+          <div style="
+            width:50px;height:50px;display:grid;place-items:center;
+            border-radius:15px;background:var(--accent-soft);
+            color:var(--accent);font-size:24px;">
+            ▶
+          </div>
+          <div>
+            <span class="section-kicker">CONTINUE LEARNING</span>
+            <h3 style="margin:5px 0;">
+              ${escapeAttr(lesson.title || "Cours")}
+            </h3>
+            <span style="font-size:13px;color:var(--text-muted);">
+              ${escapeAttr(moduleName)} · Dernier cours consulté
+            </span>
+          </div>
+        </div>
+
+        <button class="btn-primary-sm" id="mqContinueButton">
+          Continuer →
+        </button>
+      </div>
+    `;
+
+    document.getElementById("mqContinueButton")?.addEventListener(
+      "click",
+      () => {
+        state.selectedModule = moduleName;
+        state.selectedLessonId = String(last.id);
+        state.section = "lessons";
+        saveState();
+
+        navigateTo("lessons");
+      }
+    );
+  }
+
+  // Remember every lesson opened by the student.
+  window.selectLesson = function(lessonId) {
+    originalSelectLesson(lessonId);
+    saveLastLesson(lessonId);
+  };
+
+  // Add the Continue Learning card whenever the dashboard renders.
+  renderDashboard = function() {
+    originalRenderDashboard();
+    renderContinueLearning();
+  };
+
+  window.renderContinueLearning = renderContinueLearning;
+
+  // Render the feature on initial page load.
+  if (document.readyState === "loading") {
+    document.addEventListener(
+      "DOMContentLoaded",
+      renderContinueLearning
+    );
+  } else {
+    renderContinueLearning();
+  }
+})();
