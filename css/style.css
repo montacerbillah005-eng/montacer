@@ -1345,3 +1345,71 @@ textarea:focus {
     animation: none !important;
   }
 }
+
+
+/* ==========================================================
+   PHONE LAYOUT — compact header, bottom navigation
+   ========================================================== */
+.menu-toggle { display: none; }
+
+@media (max-width: 640px) {
+  /* no blur/animation here: either one would stop the bottom bar from staying fixed */
+  .topbar {
+    animation: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: var(--surface);
+    padding: .55rem .85rem;
+    gap: .55rem;
+  }
+  .brand-logo { width: 36px; height: 36px; }
+  .menu-toggle {
+    display: grid; place-items: center;
+    width: 42px; height: 42px;
+    border: 1px solid var(--border); border-radius: 12px;
+    background: var(--surface-2); color: var(--text);
+    font-size: 1.25rem; cursor: pointer;
+  }
+  .topbar .topbar-actions { display: none; }
+  .topbar.menu-open .topbar-actions { display: grid; }
+
+  .topbar .nav-tabs {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 60;
+    width: 100%; margin: 0; gap: 2px; overflow: visible;
+    padding: .35rem .3rem calc(.35rem + env(safe-area-inset-bottom));
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+  }
+  .topbar .nav-tab {
+    flex: 1 1 0; min-width: 0; min-height: 48px;
+    padding: .25rem .1rem; border-radius: 12px;
+    font-size: .68rem; line-height: 1.25;
+  }
+  .nav-tab .badge { padding: 0 .3rem; font-size: .62rem; }
+  body { padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
+  body.mq-focus-mode { padding-bottom: 0; }
+
+  /* modules: one swipeable row */
+  .modules-bar {
+    flex-wrap: nowrap; overflow-x: auto;
+    padding-bottom: .5rem; margin-bottom: .7rem;
+    scrollbar-width: none;
+  }
+  .modules-bar::-webkit-scrollbar { display: none; }
+  .modules-bar .module-chip { flex: 0 0 auto; }
+
+  /* sections: one row of equal tabs, visibly different from modules */
+  .module-switch {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px; padding: 4px; margin-bottom: .8rem;
+    background: var(--surface-2); border-radius: 14px;
+  }
+  .module-switch button { padding: .4rem .15rem; font-size: .76rem; white-space: nowrap; }
+  .module-switch .btn-outline-sm { background: transparent; border-color: transparent; }
+
+  .cat-toolbar { padding: .75rem .9rem; margin-bottom: .75rem; gap: .5rem; }
+  .cat-toolbar h2 { margin: 0; font-size: 1.05rem; }
+  .cat-controls, .cat-controls select { width: 100%; }
+  .cat-controls:has(select[style*="none"]) { display: none; }
+  .empty-state { padding: 1.4rem 1rem; }
+}
