@@ -995,6 +995,10 @@ function renderModuleChips() {
       </button>
     `;
   }).join("");
+
+  // keep the selected module visible in the swipeable row on phones
+  const current = bar.querySelector(".module-chip.active");
+  if (current) bar.scrollLeft = current.offsetLeft - bar.offsetLeft - 12;
 }
 
 function setSearchQuery(value) {
@@ -2416,6 +2420,8 @@ function renderCatView() {
 
   const items = getModuleCatItems();
 
+  if (selectEl) selectEl.style.display = items.length ? "" : "none";
+
   if (!items.length) {
     if (selectEl) {
       selectEl.innerHTML = `<option value="">Aucune fiche CAT</option>`;
@@ -2424,7 +2430,10 @@ function renderCatView() {
     contentEl.innerHTML = `
       ${flagsBanner}
       <div class="empty-state">
-        <h3>Aucune fiche CAT (ECOS) pour ${escapeAttr(modName)}</h3>
+        <h3>Fiches CAT (ECOS) ${escapeAttr(modName)} bientôt disponibles</h3>
+        <button type="button" class="btn-primary-sm" onclick="switchModuleSection('qcm')">
+          S’entraîner avec les QCM
+        </button>
       </div>
     `;
 
