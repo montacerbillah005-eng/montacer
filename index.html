@@ -4,6 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Moon Q — 4ème Année Médecine</title>
+  <meta name="description" content="Plateforme de révision pour la 4ème année de médecine : QCM corrigés, fiches CAT (ECOS), Mind Maps et suivi de progression." />
+  <meta name="theme-color" content="#121822" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23121822' stroke='%23f2c94c' stroke-width='4'/%3E%3Cpath d='M39 14a18 18 0 1 0 11 30 14 14 0 1 1-11-30z' fill='%23f2c94c'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
@@ -215,40 +218,64 @@
   </main>
 
   <!-- Profile / Firebase Auth Modal -->
-  <div id="profileModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="profileModalTitle" onclick="if(event.target===this)this.classList.remove('open')">
-    <div class="modal-card panel" onclick="event.stopPropagation()" style="max-width:460px;width:100%;">
-      <h3 id="profileModalTitle" style="margin-top:0;">Connexion — Moon Q</h3>
-      <p style="margin:0 0 10px;opacity:.75;font-size:.9rem;">4ème Année Médecine</p>
+  <div id="profileModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="profileModalTitle" onclick="if(event.target===this && !document.body.classList.contains('auth-locked'))this.classList.remove('open')">
+    <div class="modal-card panel" onclick="event.stopPropagation()">
+      <h3 id="profileModalTitle" class="mq-auth-title">Connexion — Moon Q</h3>
+      <p class="mq-auth-subtitle">4ème Année Médecine</p>
 
-      <div style="display:grid;gap:10px;">
-        <button type="button" id="google-login-btn" class="btn-primary-sm" style="width:100%;">
-          Continuer avec Google
+      <div class="mq-auth-stack">
+        <button type="button" id="google-login-btn" class="btn-google-auth">
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47a5.53 5.53 0 0 1-2.4 3.63v3h3.88c2.27-2.09 3.54-5.17 3.54-8.87z"/>
+            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.09A12 12 0 0 0 12 24z"/>
+            <path fill="#FBBC05" d="M5.28 14.29A7.2 7.2 0 0 1 4.9 12c0-.8.14-1.57.38-2.29V6.62H1.29A12 12 0 0 0 0 12c0 1.94.46 3.77 1.29 5.38l3.99-3.09z"/>
+            <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.29 6.62l3.99 3.09c.95-2.85 3.6-4.96 6.72-4.96z"/>
+          </svg>
+          <span>Continuer avec Google</span>
         </button>
 
-        <div style="text-align:center;font-size:.82rem;opacity:.7;">OU</div>
+        <div class="mq-auth-divider"><span>OU</span></div>
 
-        <input id="auth-email" type="email" placeholder="Email" autocomplete="email" />
-        <input id="auth-password" type="password" placeholder="Mot de passe" autocomplete="current-password" />
-
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-          <button type="button" id="reset-password-btn" class="btn-outline-sm">Mot de passe oublié ?</button>
-          <button type="button" id="toggle-signup-btn" class="btn-outline-sm">Créer un compte</button>
+        <div class="mq-auth-field">
+          <label for="auth-email" class="mq-auth-label">Email</label>
+          <input id="auth-email" type="email" placeholder="etudiant@univ.dz" autocomplete="email" />
         </div>
 
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button type="button" id="email-login-btn" class="btn-primary-sm" style="flex:1;">SE CONNECTER</button>
+        <div class="mq-auth-field">
+          <label for="auth-password" class="mq-auth-label">Mot de passe</label>
+          <div class="mq-password-wrap">
+            <input id="auth-password" type="password" placeholder="••••••••" autocomplete="current-password" />
+            <button type="button" id="toggle-password-btn" class="mq-password-toggle" aria-label="Afficher le mot de passe" aria-pressed="false">Afficher</button>
+          </div>
+        </div>
+
+        <div class="mq-auth-links">
+          <button type="button" id="reset-password-btn" class="mq-auth-link">Mot de passe oublié ?</button>
+          <button type="button" id="toggle-signup-btn" class="mq-auth-link">Créer un compte</button>
+        </div>
+
+        <div class="mq-auth-submit-row">
+          <button type="button" id="email-login-btn" class="btn-primary-sm" style="flex:1;">Se connecter</button>
           <button type="button" id="logout-btn" class="btn-outline-sm">Déconnexion</button>
         </div>
 
-        <p id="auth-status" style="margin:0;font-size:.88rem;min-height:18px;">Connecte-toi pour accéder à Moon Q.</p>
+        <p id="auth-status" class="mq-auth-status" data-tone="neutral" role="status" aria-live="polite">Connecte-toi pour accéder à Moon Q.</p>
 
-        <hr style="border:none;border-top:1px solid rgba(128,128,128,.2);margin:4px 0;" />
+        <hr class="mq-auth-sep" />
 
-        <input id="profName" type="text" placeholder="Nom complet" />
-        <input id="profFaculty" type="text" placeholder="Faculté / Université" />
-        <input id="profYear" type="text" placeholder="Année d'études (ex: 4ème Année Médecine)" />
-        <input id="profEmail" type="email" placeholder="Email" />
+        <input id="profName" type="text" placeholder="Nom complet" aria-label="Nom complet" />
+        <input id="profFaculty" type="text" placeholder="Faculté / Université" aria-label="Faculté ou Université" />
+        <input id="profYear" type="text" placeholder="Année d'études (ex: 4ème Année Médecine)" aria-label="Année d'études" />
+        <input id="profEmail" type="email" placeholder="Email" aria-label="Email du profil" />
         <select id="profSwitchSelect" aria-label="Comptes enregistrés" onchange="switchUserProfile(this.value)"></select>
+
+        <div class="mq-auth-backup-row">
+          <button type="button" class="btn-outline-sm" onclick="exportMoonQBackup()">Exporter sauvegarde</button>
+          <label class="btn-outline-sm" style="margin:0;">
+            Importer JSON
+            <input type="file" accept="application/json,.json" hidden onchange="importMoonQBackup(this.files[0]); this.value='';" />
+          </label>
+        </div>
 
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">
           <button type="button" class="btn-primary-sm" onclick="saveProfileFromModal()">Enregistrer</button>
@@ -279,6 +306,7 @@
   <script src="js/data-bot-hemato.js"></script>
   <script src="js/data-bot-pneumo.js"></script>
   <script src="js/data-cardio-cat.js"></script>
+  <script src="js/data-infectieux-cat.js"></script>
   <script src="js/data-gastro-sommaire.js"></script>
   <script src="js/data-infectieux-sommaire.js"></script>
   <script src="js/data-cardio-sommaire.js"></script>

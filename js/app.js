@@ -56,7 +56,7 @@ const GRADING_META = {
 const SIMULATION_CONFIG = {
   defaultExamDate: "2027-01-15T08:30:00",
   examDatesByModule: {
-    Cardio: "2027-01-15T08:30:00",
+    Cardio: "2027-02-04T08:30:00",
     Pneumo: "2027-01-18T08:30:00",
     Infectieux: "2027-01-21T08:30:00",
     Neuro: "2027-01-24T08:30:00",
@@ -334,11 +334,25 @@ function importMoonQBackup(file) {
 }
 
 function renderProfileBadge() {
-  const el = document.getElementById("activeProfileBadge");
-  if (!el) return;
+  const outer = document.getElementById("activeProfileBadge");
+  if (!outer) return;
+
+  let inner = document.getElementById("auth-user-badge");
+  if (!inner) {
+    inner = document.createElement("span");
+    inner.id = "auth-user-badge";
+    outer.textContent = "";
+    outer.appendChild(inner);
+  }
+
+  const fb = window.MOON_Q_USER;
+  if (fb) {
+    inner.textContent = fb.email || fb.name || "Connecté";
+    return;
+  }
 
   const p = getActiveProfile();
-  el.textContent = `${p.name} • ${p.year || "Médecine"}`;
+  inner.textContent = `${p.name} • ${p.year || "Médecine"}`;
 }
 
 function toggleFocusMode() {
@@ -1353,13 +1367,7 @@ function renderSommaireView(containerId = "moduleLessonsContainer") {
               <tr>
                 <td
                   colspan="${cols.length + 1}"
-                  style="
-                    padding:8px;
-                    font-weight:700;
-                    font-size:12px;
-                    color:var(--accent);
-                    background:var(--accent-soft);
-                  ">
+                  class="sommaire-week-cell">
                   ${escapeAttr(item.week)}
                 </td>
               </tr>
@@ -1389,6 +1397,7 @@ function renderSommaireView(containerId = "moduleLessonsContainer") {
               <input
                 type="checkbox"
                 class="sommaire-check"
+                aria-label="${escapeAttr(titleText)} — ${escapeAttr(col)}"
                 ${checked ? "checked" : ""}
                 onchange="toggleSommaireCheck(
                   '${escapeJsArg(item.id)}',
@@ -1820,8 +1829,11 @@ function isQuestionCorrected(id) {
 }
 
 function updateMistake(q) {
+  const correctAns = Array.isArray(q.answers) ? q.answers : [];
+  if (!correctAns.length) return;
+
   const userAns = state.answers[q.id] || [];
-  const score = scoreQuestion(userAns, q.answers || [], state.gradingMode);
+  const score = scoreQuestion(userAns, correctAns, state.gradingMode);
 
   if (userAns.length > 0 && score < 1) {
     state.mistakes[q.id] = {
@@ -1832,7 +1844,7 @@ function updateMistake(q) {
       lesson: q.lesson,
       question: q.question,
       options: q.options,
-      answers: q.answers,
+      answers: correctAns,
       userAnswers: userAns
     };
   } else if (score === 1 && state.mistakes[q.id]) {
@@ -2129,8 +2141,11 @@ function renderQcmView(onlyId) {
                 font-size:13px;
                 color:var(--text-muted);
               ">
-                Corrigé :
-                <strong>${escapeAttr(correctAns.join(", "))}</strong>
+                ${
+                  correctAns.length
+                    ? `Corrigé : <strong>${escapeAttr(correctAns.join(", "))}</strong>`
+                    : `<strong>Corrigé non disponible</strong>`
+                }
               </div>
             `
             : ""
@@ -2321,6 +2336,29 @@ function renderMindMapsView() {
         ${current.content || escapeAttr(current.description || "")}
       </div>
     `;
+  } else if (Array.isArray(current.branches) && current.branches.length) {
+    const centerLabel = current.center || title;
+    const branchesHtml = current.branches.map((branch, index) => {
+      const bTitle = branch?.title || branch?.label || `Branche ${index + 1}`;
+      const bItems = Array.isArray(branch?.items) ? branch.items : [];
+      return `
+        <article class="mq-mindmap-branch">
+          <h4>${escapeAttr(bTitle)}</h4>
+          ${
+            bItems.length
+              ? `<ul>${bItems.map((it) => `<li>${escapeAttr(it)}</li>`).join("")}</ul>`
+              : ""
+          }
+        </article>
+      `;
+    }).join("");
+
+    contentHtml = `
+      <div class="mq-mindmap-hub">
+        <div class="mq-mindmap-center">${escapeAttr(centerLabel)}</div>
+        <div class="mq-mindmap-grid">${branchesHtml}</div>
+      </div>
+    `;
   } else if (Array.isArray(current.nodes) && current.nodes.length) {
     contentHtml = `
       <div class="mq-mindmap-nodes">
@@ -2367,38 +2405,6 @@ function renderMindMapsView() {
       margin-bottom:14px;
     ">
       <h3 style="margin:0;">${escapeAttr(title)}</h3>
-
-      <div style="
-        display:flex;
-        align-items:center;
-        gap:8px;
-        flex-wrap:wrap;
-      ">
-        <button
-          type="button"
-          class="btn-outline-sm"
-          onclick="zoomMindMap(-0.1)"
-          aria-label="Zoom arrière">
-          −
-        </button>
-
-        <span id="mindMapZoomLabel">100%</span>
-
-        <button
-          type="button"
-          class="btn-outline-sm"
-          onclick="zoomMindMap(0.1)"
-          aria-label="Zoom avant">
-          +
-        </button>
-
-        <button
-          type="button"
-          class="btn-outline-sm"
-          onclick="resetMindMapZoom()">
-          Réinitialiser
-        </button>
-      </div>
     </div>
 
     <div style="
@@ -2932,6 +2938,7 @@ window.selectSommaireModule = selectSommaireModule;
 window.renderSommaireTabView = renderSommaireTabView;
 
 window.openProfileModal = openProfileModal;
+window.renderProfileBadge = renderProfileBadge;
 window.saveProfileFromModal = saveProfileFromModal;
 window.switchUserProfile = switchUserProfile;
 
@@ -2966,6 +2973,18 @@ function bootApp() {
     updateScrollProgress,
     { passive: true }
   );
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    if (document.body.classList.contains("mq-focus-mode")) {
+      document.body.classList.remove("mq-focus-mode");
+      return;
+    }
+    document.getElementById("helpModal")?.classList.remove("open");
+    if (!document.body.classList.contains("auth-locked")) {
+      document.getElementById("profileModal")?.classList.remove("open");
+    }
+  });
 
   renderModuleChips();
   renderDashboard();

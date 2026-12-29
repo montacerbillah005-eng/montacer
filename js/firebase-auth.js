@@ -28,25 +28,73 @@ const googleProvider = new GoogleAuthProvider();
 let isSignupMode = false;
 const $ = (id) => document.getElementById(id);
 
-function setAuthStatus(msg, isError = false) {
+function setAuthStatus(msg, tone = "neutral") {
   const el = $("auth-status");
   if (!el) return;
   el.textContent = msg;
-  el.style.color = isError ? "#f87171" : "#34d399";
+  if (tone === true || tone === "error") {
+    el.dataset.tone = "error";
+  } else if (tone === "success") {
+    el.dataset.tone = "success";
+  } else {
+    el.dataset.tone = "neutral";
+  }
+}
+
+function formatAuthError(err) {
+  const code = err?.code || "";
+  const map = {
+    "auth/invalid-email": "Adresse email invalide.",
+    "auth/missing-password": "Veuillez saisir votre mot de passe.",
+    "auth/invalid-credential": "Email ou mot de passe incorrect.",
+    "auth/user-not-found": "Aucun compte trouvé avec cet email.",
+    "auth/wrong-password": "Mot de passe incorrect.",
+    "auth/email-already-in-use": "Un compte existe déjà avec cet email.",
+    "auth/weak-password": "Mot de passe trop faible (minimum 6 caractères).",
+    "auth/too-many-requests": "Trop de tentatives. Réessaie dans quelques minutes.",
+    "auth/network-request-failed": "Erreur réseau. Vérifie ta connexion internet.",
+    "auth/popup-closed-by-user": "Fenêtre Google fermée avant la fin de la connexion.",
+    "auth/popup-blocked": "La fenêtre pop-up a été bloquée par le navigateur."
+  };
+  return map[code] || err?.message || "Erreur d'authentification.";
 }
 
 function closeAuthModal() {
   $("profileModal")?.classList.remove("open");
 }
 
+function submitEmailAuth() {
+  $("email-login-btn")?.click();
+}
+
+$("toggle-password-btn")?.addEventListener("click", () => {
+  const input = $("auth-password");
+  const btn = $("toggle-password-btn");
+  if (!input || !btn) return;
+  const show = input.type === "password";
+  input.type = show ? "text" : "password";
+  btn.textContent = show ? "Masquer" : "Afficher";
+  btn.setAttribute("aria-pressed", String(show));
+  btn.setAttribute("aria-label", show ? "Masquer le mot de passe" : "Afficher le mot de passe");
+});
+
+[$("auth-email"), $("auth-password")].forEach((input) => {
+  input?.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      submitEmailAuth();
+    }
+  });
+});
+
 $("google-login-btn")?.addEventListener("click", async () => {
   try {
-    setAuthStatus("Connexion avec Google...");
+    setAuthStatus("Connexion avec Google...", "neutral");
     await signInWithPopup(auth, googleProvider);
-    setAuthStatus("Connecté avec succès.");
+    setAuthStatus("Connecté avec succès.", "success");
     closeAuthModal();
   } catch (err) {
-    setAuthStatus(err.message || "Erreur Google", true);
+    setAuthStatus(formatAuthError(err), "error");
   }
 });
 
@@ -54,65 +102,79 @@ $("email-login-btn")?.addEventListener("click", async () => {
   const email = $("auth-email")?.value?.trim();
   const password = $("auth-password")?.value || "";
   if (!email || !password) {
-    setAuthStatus("Veuillez saisir l'email et le mot de passe.", true);
+    setAuthStatus("Veuillez saisir l'email et le mot de passe.", "error");
     return;
   }
   try {
-    setAuthStatus(isSignupMode ? "Création du compte..." : "Connexion...");
+    setAuthStatus(isSignupMode ? "Création du compte..." : "Connexion...", "neutral");
     if (isSignupMode) {
       await createUserWithEmailAndPassword(auth, email, password);
     } else {
       await signInWithEmailAndPassword(auth, email, password);
     }
-    setAuthStatus("Connecté avec succès.");
+    setAuthStatus("Connecté avec succès.", "success");
     closeAuthModal();
   } catch (err) {
-    setAuthStatus(err.message || "Erreur de connexion", true);
+    setAuthStatus(formatAuthError(err), "error");
   }
 });
 
 $("reset-password-btn")?.addEventListener("click", async () => {
   const email = $("auth-email")?.value?.trim();
   if (!email) {
-    setAuthStatus("Entrez votre email pour réinitialiser le mot de passe.", true);
+    setAuthStatus("Entrez votre email pour réinitialiser le mot de passe.", "error");
     return;
   }
   try {
     await sendPasswordResetEmail(auth, email);
-    setAuthStatus("Email de réinitialisation envoyé.");
+    setAuthStatus("Email de réinitialisation envoyé.", "success");
   } catch (err) {
-    setAuthStatus(err.message || "Erreur d'envoi", true);
+    setAuthStatus(formatAuthError(err), "error");
   }
 });
 
 $("toggle-signup-btn")?.addEventListener("click", () => {
   isSignupMode = !isSignupMode;
-  if ($("email-login-btn")) {
-    $("email-login-btn").textContent = isSignupMode ? "CRÉER UN COMPTE" : "SE CONNECTER";
+  const submitBtn = $("email-login-btn");
+  const toggleBtn = $("toggle-signup-btn");
+  const titleEl = $("profileModalTitle");
+  const pwInput = $("auth-password");
+  if (submitBtn) {
+    submitBtn.textContent = isSignupMode ? "Créer mon compte" : "Se connecter";
   }
-  if ($("toggle-signup-btn")) {
-    $("toggle-signup-btn").textContent = isSignupMode ? "se connecter" : "créez un compte";
+  if (toggleBtn) {
+    toggleBtn.textContent = isSignupMode ? "J'ai déjà un compte" : "Créer un compte";
   }
-  setAuthStatus("");
+  if (titleEl && document.body.classList.contains("auth-locked")) {
+    titleEl.textContent = isSignupMode ? "Inscription — Moon Q" : "Connexion — Moon Q";
+  }
+  if (pwInput) {
+    pwInput.setAttribute("autocomplete", isSignupMode ? "new-password" : "current-password");
+  }
+  setAuthStatus("", "neutral");
 });
 
 $("logout-btn")?.addEventListener("click", async () => {
   await signOut(auth);
-  setAuthStatus("Déconnecté.");
+  setAuthStatus("Déconnecté.", "neutral");
 });
 
 onAuthStateChanged(auth, (user) => {
   // the site stays hidden until a student is signed in
   if (user && document.body.classList.contains("auth-locked")) closeAuthModal();
   document.body.classList.toggle("auth-locked", !user);
-  if (!user) setAuthStatus("Connecte-toi pour accéder à Moon Q.");
+  if (!user) setAuthStatus("Connecte-toi pour accéder à Moon Q.", "neutral");
 
   window.MOON_Q_USER = user
     ? { uid: user.uid, email: user.email || "", name: user.displayName || "Étudiant" }
     : null;
 
-  const badge = $("auth-user-badge");
-  if (badge) {
-    badge.textContent = user ? (user.email || user.displayName || "Connecté") : "Compte étudiant";
+  if (typeof window.renderProfileBadge === "function") {
+    window.renderProfileBadge();
+  } else {
+    const badge = $("auth-user-badge");
+    if (badge) {
+      badge.textContent = user ? (user.email || user.displayName || "Connecté") : "Compte étudiant";
+    }
   }
 });
