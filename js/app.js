@@ -1282,18 +1282,30 @@ function renderDashboard() {
     renderYearBar("dashExamsList");
 
     dashboardExams.innerHTML = getActiveModules().map((mod) => {
-      const count = getFlattenedQuestions(mod).length;
+      const moduleQuestions = getFlattenedQuestions(mod);
+      const count = moduleQuestions.length;
+      const answered = moduleQuestions.reduce((total, question) => {
+        return total + (Array.isArray(state.answers?.[question.id]) && state.answers[question.id].length ? 1 : 0);
+      }, 0);
+      const progress = count ? Math.round((answered / count) * 100) : 0;
 
       return `
         <button
           type="button"
-          class="mini-item"
+          class="mini-item module-qcm-progress"
           onclick="openModule('${escapeJsArg(mod)}', 'qcm')">
-          <span>
-            ${getModuleIconHtml(mod)}
-            <strong>${escapeAttr(mod)}</strong>
+          <span class="module-qcm-progress-heading">
+            <span>
+              ${getModuleIconHtml(mod)}
+              <strong>${escapeAttr(mod)}</strong>
+            </span>
+            <span class="module-qcm-progress-count">${answered} / ${count} سؤال • ${progress}%</span>
           </span>
-          <span>${count} QCM →</span>
+          <span class="module-qcm-progress-track" role="progressbar"
+            aria-label="تقدم ${escapeAttr(mod)}"
+            aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progress}">
+            <span style="width:${progress}%;"></span>
+          </span>
         </button>
       `;
     }).join("");
