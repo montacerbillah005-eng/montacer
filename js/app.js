@@ -1907,18 +1907,21 @@ function getFilteredQcmQuestions() {
 }
 
 function setQcmYearFilter(year) {
+  qcmPage = 1;
   state.yearFilter = year || "all";
   saveState();
   renderQcmView();
 }
 
 function setQcmLessonFilter(lesson) {
+  qcmPage = 1;
   state.lessonFilter = lesson || "all";
   saveState();
   renderQcmView();
 }
 
 function setQcmFilter(filterVal) {
+  qcmPage = 1;
   state.questionFilter = filterVal || "all";
   saveState();
   renderQcmView();
@@ -1949,6 +1952,15 @@ function toggleQcmOption(questionId, optionKey, isMulti) {
 // questions touched in the current view stay visible even if the filter would now hide them
 const touchedQuestions = new Set();
 let touchedViewKey = "";
+
+// Keep long question lists readable without changing the underlying question bank.
+const QCM_PAGE_SIZE = 20;
+let qcmPage = 1;
+
+function changeQcmPage(nextPage) {
+  qcmPage = Math.max(1, Number(nextPage) || 1);
+  renderQcmView();
+}
 
 function isQuestionCorrected(id) {
   return state.qcmCorrected || Boolean(state.correctedQ?.[id]);
@@ -2150,6 +2162,25 @@ function renderQcmView(onlyId) {
     return;
   }
 
+  const pageCount = Math.max(1, Math.ceil(questions.length / QCM_PAGE_SIZE));
+  qcmPage = Math.min(Math.max(1, qcmPage), pageCount);
+  const pageStart = (qcmPage - 1) * QCM_PAGE_SIZE;
+  const visibleQuestions = questions.slice(pageStart, pageStart + QCM_PAGE_SIZE);
+
+  const paginationHtml = pageCount > 1 ? `
+    <nav class="qcm-pagination" aria-label="Navigation des questions"
+      style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:14px 0;padding:10px;border:1px solid var(--border);border-radius:12px;">
+      <button type="button" class="btn-outline-sm" onclick="changeQcmPage(${qcmPage - 1})"
+        ${qcmPage === 1 ? "disabled" : ""}>Précédent</button>
+      <span style="font-size:13px;color:var(--text-muted);text-align:center;">
+        Page <strong>${qcmPage}</strong> / ${pageCount}
+        · Questions ${pageStart + 1}–${Math.min(pageStart + QCM_PAGE_SIZE, questions.length)} sur ${questions.length}
+      </span>
+      <button type="button" class="btn-outline-sm" onclick="changeQcmPage(${qcmPage + 1})"
+        ${qcmPage === pageCount ? "disabled" : ""}>Suivant</button>
+    </nav>
+  ` : "";
+
   const cardHtml = (q, idx) => {
     const userAns = Array.isArray(state.answers[q.id])
       ? state.answers[q.id]
@@ -2307,7 +2338,10 @@ function renderQcmView(onlyId) {
     }
   }
 
-  listEl.innerHTML = questions.map(cardHtml).join("");
+  listEl.innerHTML =
+    paginationHtml +
+    visibleQuestions.map((q, index) => cardHtml(q, pageStart + index)).join("") +
+    paginationHtml;
 
   observeReveals(listEl);
 }
@@ -3033,6 +3067,7 @@ window.jumpToCatStep = jumpToCatStep;
 
 window.clearSavedMistakes = clearSavedMistakes;
 
+window.changeQcmPage = changeQcmPage;
 window.toggleQcmOption = toggleQcmOption;
 window.correctQcmSeries = correctQcmSeries;
 window.correctOneQuestion = correctOneQuestion;
