@@ -2934,34 +2934,84 @@ function renderReviewView() {
     return;
   }
 
-  el.innerHTML = mistakes.map((mistake, index) => `
-    <article class="qcm-card panel mq-reveal">
-      <div style="
-        font-size:12px;
-        color:var(--text-muted);
-        margin-bottom:4px;
-      ">
-        #${index + 1}
-        • ${escapeAttr(mistake.module || "")}
-        • ${escapeAttr(mistake.year || "")}
-        • ${escapeAttr(mistake.lesson || "")}
-      </div>
+  el.innerHTML = mistakes.map((mistake, index) => {
+    const userAnswers = Array.isArray(mistake.userAnswers) ? mistake.userAnswers : [];
+    const correctAnswers = Array.isArray(mistake.answers) ? mistake.answers : [];
+    const optionsHtml = Object.entries(mistake.options || {}).map(([key, value]) => {
+      const isCorrect = correctAnswers.includes(key);
+      const isUserAnswer = userAnswers.includes(key);
+      const style = isCorrect
+        ? "border-color:var(--success);background:rgba(34,197,94,.08);"
+        : isUserAnswer
+          ? "border-color:var(--danger);background:rgba(239,68,68,.08);"
+          : "border-color:var(--border);";
+      const marker = isCorrect ? "✓ Réponse correcte" : isUserAnswer ? "✕ Votre réponse" : "";
+      return `
+        <div style="display:flex;align-items:flex-start;gap:8px;padding:9px 10px;margin-top:6px;border:1px solid;border-radius:9px;${style}">
+          <strong>${escapeAttr(key)})</strong>
+          <span style="flex:1;">${escapeAttr(value)}</span>
+          ${marker ? `<small style="font-weight:600;white-space:nowrap;">${marker}</small>` : ""}
+        </div>
+      `;
+    }).join("");
 
-      <p style="margin:6px 0;font-weight:600;">
-        ${escapeAttr(mistake.question || "")}
-      </p>
-
-      <div style="font-size:13px;">
-        Votre réponse :
-        <strong>${escapeAttr((mistake.userAnswers || []).join(", ") || "—")}</strong>
-
-        | Corrigé :
-        <strong>${escapeAttr((mistake.answers || []).join(", "))}</strong>
-      </div>
-    </article>
-  `).join("");
+    return `
+      <article class="qcm-card panel mq-reveal">
+        <div style="font-size:12px;color:var(--text-muted);margin-bottom:6px;">
+          #${index + 1}
+          • ${escapeAttr(mistake.module || "")}
+          • ${escapeAttr(mistake.year || "")}
+          • ${escapeAttr(mistake.lesson || "")}
+        </div>
+        <p style="margin:6px 0 10px;font-weight:600;">
+          ${escapeAttr(mistake.question || "Question indisponible dans la banque actuelle.")}
+        </p>
+        <div style="font-size:13px;">
+          ${optionsHtml || "<p>Les choix de réponse ne sont pas disponibles.</p>"}
+        </div>
+        <div style="display:flex;justify-content:flex-end;margin-top:12px;">
+          <button type="button" class="btn-primary-sm"
+            onclick="retryMistakeQuestion('${escapeJsArg(mistake.id)}','${escapeJsArg(mistake.module || state.selectedModule)}')">
+            Réessayer la question
+          </button>
+        </div>
+      </article>
+    `;
+  }).join("");
 
   observeReveals(el);
+}
+
+function retryMistakeQuestion(questionId, moduleName) {
+  const mod = normalizeModuleName(moduleName);
+  state.selectedModule = ALL_MODULES.includes(mod) ? mod : state.selectedModule;
+  state.yearFilter = "all";
+  state.lessonFilter = "all";
+  state.questionFilter = "all";
+  state.qcmCorrected = false;
+
+  const questions = getFilteredQcmQuestions();
+  const index = questions.findIndex((q) => String(q.id) === String(questionId));
+  if (index < 0) return;
+
+  qcmPage = Math.floor(index / QCM_PAGE_SIZE) + 1;
+  state.qcmResume = state.qcmResume || {};
+  state.qcmResume[state.selectedModule] = {
+    questionId: String(questionId),
+    page: qcmPage,
+    yearFilter: "all",
+    lessonFilter: "all",
+    questionFilter: "all"
+  };
+
+  saveState();
+  navigateTo("lessons");
+  state.section = "qcm";
+  switchModuleSection("qcm");
+  requestAnimationFrame(() => {
+    document.querySelector(`.qcm-card[data-qid="${CSS.escape(String(questionId))}"]`)
+      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
 }
 
 function clearSavedMistakes() {
