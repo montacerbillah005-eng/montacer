@@ -734,6 +734,16 @@ function registerMoonQBatch(kind, items) {
 const state = loadSavedState();
 window.state = state;
 
+// Refresh the visible interface after cloud data has been restored.
+window.addEventListener("moonq:cloud-restored", () => {
+  try {
+    renderDashboard();
+    navigateTo(state.currentView || "dashboard");
+  } catch (error) {
+    console.error("Moon Q cloud restore UI refresh failed:", error);
+  }
+});
+
 function saveState() {
   try {
     localStorage.setItem(
