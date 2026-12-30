@@ -740,6 +740,9 @@ function saveState() {
       getScopedStateKey(),
       JSON.stringify(state)
     );
+    window.dispatchEvent(new CustomEvent("moonq:data-changed", {
+      detail: { kind: "state" }
+    }));
   } catch {}
 }
 
@@ -1300,6 +1303,9 @@ function saveSommaireProgress(progress) {
       getScopedSommaireKey(),
       JSON.stringify(progress)
     );
+    window.dispatchEvent(new CustomEvent("moonq:data-changed", {
+      detail: { kind: "sommaire" }
+    }));
   } catch {}
 }
 
