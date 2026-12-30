@@ -45,7 +45,7 @@
     [2025,3,6,"Les méningites aiguës virales sont définies par :",["Début aigu dont le diagnostic est souvent orienté par les symptômes accompagnateurs","Syndrome infectieux associé à un syndrome méningé","LCS clair lymphocytaire hyperprotéinorachique normoglycorachique","Syndrome méningé avec un syndrome encéphalique"],"C"],
     [2025,3,5,"Le Neisseria meningitidis est un :",["Coctobacille gram negatif en grain de café sensible","Cocci gram positif en flamme de bougie","L'atteinte méningée se fait par bactériémie à l'occasion d'une pharyngite","Sensible à l'amoxicilline et résistant au céfotaxime"],"AC"],
     [2025,3,2,"Le choc septique est défini par l'association des 3 critères suivants sauf un :",["Présence d'un sepsis","Nécessite d'introduire des drogues vaso-pressives pour maintenir une PAM >= 65 mmHg, malgré un remplissage vasculaire","Lactatémie >= 2 mmol/L","La procalcitonine > 0.25 ng/mL"],"A"],
-    [2025,3,7,"Le diagnostic du RAA repose sur :",["Les critères de Jones : 2 critères majeurs ou 1 critère majeur + 2 critères mineurs.","Preuve d'une infection récente à streptocoque","Uniquement Clinique","Augmentation des transaminases."],"X"]
+    [2025,3,7,"Le diagnostic du RAA repose sur :",["Les critères de Jones : 2 critères majeurs ou 1 critère majeur + 2 critères mineurs.","Preuve d'une infection récente à streptocoque","Uniquement Clinique","Augmentation des transaminases."],"AB"]
   ];
 
   function buildExamsFromRaw(rawRows) {
