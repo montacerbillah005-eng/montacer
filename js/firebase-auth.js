@@ -159,8 +159,10 @@ $("logout-btn")?.addEventListener("click", async () => {
   setAuthStatus("Déconnecté.", "neutral");
 });
 
-onAuthStateChanged(auth, (user) => {
-  // the site stays hidden until a student is signed in
+let moonQCloudSync = null;
+
+onAuthStateChanged(auth, async (user) => {
+  // Keep authentication and the core app independent from cloud sync.
   if (user && document.body.classList.contains("auth-locked")) closeAuthModal();
   document.body.classList.toggle("auth-locked", !user);
   if (!user) setAuthStatus("Connecte-toi pour accéder à Moon Q.", "neutral");
@@ -176,5 +178,22 @@ onAuthStateChanged(auth, (user) => {
     if (badge) {
       badge.textContent = user ? (user.email || user.displayName || "Connecté") : "Compte étudiant";
     }
+  }
+
+  // Load cloud sync only after auth has completed; failures must never block sign-in.
+  try {
+    if (user) {
+      if (!moonQCloudSync) {
+        moonQCloudSync = await import("./firestore-sync.js");
+      }
+      await moonQCloudSync.syncMoonQUser(user);
+    } else if (moonQCloudSync) {
+      await moonQCloudSync.syncMoonQUser(null);
+    }
+  } catch (error) {
+    console.error("Moon Q cloud sync unavailable:", error);
+    window.dispatchEvent(new CustomEvent("moonq:sync-error", {
+      detail: { message: error?.message || "Cloud sync unavailable" }
+    }));
   }
 });
