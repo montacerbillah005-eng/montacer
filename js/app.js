@@ -711,6 +711,8 @@ function registerMoonQBatch(kind, items) {
     return {
       ...fallback,
       ...p,
+      // Search is intentionally session-only: never reopen the app with a hidden filter.
+      searchQuery: "",
       selectedModule: normalizeModuleName(
         p.selectedModule || fallback.selectedModule
       ),
