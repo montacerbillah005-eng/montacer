@@ -699,7 +699,8 @@ function registerMoonQBatch(kind, items) {
     qcmCorrected: false,
     correctedQ: {},
     answers: {},
-    mistakes: {}
+    mistakes: {},
+    qcmResume: {}
   };
 
   try {
@@ -723,6 +724,10 @@ function registerMoonQBatch(kind, items) {
       mistakes:
         p.mistakes && typeof p.mistakes === "object"
           ? p.mistakes
+          : {},
+      qcmResume:
+        p.qcmResume && typeof p.qcmResume === "object"
+          ? p.qcmResume
           : {},
       mindMapZoom: Number.isFinite(Number(p.mindMapZoom))
         ? Math.min(2.5, Math.max(0.5, Number(p.mindMapZoom)))
@@ -1927,7 +1932,48 @@ function setQcmFilter(filterVal) {
   renderQcmView();
 }
 
+function saveQcmResume(questionId) {
+  const questions = getFilteredQcmQuestions();
+  const index = questions.findIndex((q) => String(q.id) === String(questionId));
+  if (index < 0) return;
+
+  state.qcmResume = state.qcmResume || {};
+  state.qcmResume[normalizeModuleName(state.selectedModule)] = {
+    questionId: String(questionId),
+    page: Math.floor(index / QCM_PAGE_SIZE) + 1,
+    yearFilter: state.yearFilter || "all",
+    lessonFilter: state.lessonFilter || "all",
+    questionFilter: state.questionFilter || "all"
+  };
+  saveState();
+}
+
+function resumeQcm() {
+  const saved = state.qcmResume?.[normalizeModuleName(state.selectedModule)];
+  if (!saved?.questionId) return;
+
+  state.yearFilter = saved.yearFilter || "all";
+  state.lessonFilter = saved.lessonFilter || "all";
+  state.questionFilter = saved.questionFilter || "all";
+
+  const questions = getFilteredQcmQuestions();
+  const index = questions.findIndex((q) => String(q.id) === String(saved.questionId));
+  if (index < 0) {
+    qcmPage = 1;
+    renderQcmView();
+    return;
+  }
+
+  qcmPage = Math.floor(index / QCM_PAGE_SIZE) + 1;
+  renderQcmView();
+  requestAnimationFrame(() => {
+    document.querySelector(`.qcm-card[data-qid="${CSS.escape(String(saved.questionId))}"]`)
+      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+}
+
 function toggleQcmOption(questionId, optionKey, isMulti) {
+  saveQcmResume(questionId);
   touchedQuestions.add(questionId);
 
   const current = Array.isArray(state.answers[questionId])
@@ -1985,6 +2031,7 @@ function updateMistake(q) {
 }
 
 function correctOneQuestion(questionId) {
+  saveQcmResume(questionId);
   const q = getFilteredQcmQuestions().find((item) => String(item.id) === String(questionId));
   if (!q || !(state.answers[q.id] || []).length) return;
 
@@ -1999,6 +2046,7 @@ function correctOneQuestion(questionId) {
 }
 
 function retryOneQuestion(questionId) {
+  saveQcmResume(questionId);
   const q = getFilteredQcmQuestions().find((item) => String(item.id) === String(questionId));
   if (!q) return;
 
@@ -2160,6 +2208,18 @@ function renderQcmView(onlyId) {
       </div>
     `;
     return;
+  }
+
+  const savedResume = state.qcmResume?.[mod];
+  if (onlyId === undefined && savedResume?.questionId) {
+    const resumeIndex = questions.findIndex((q) => String(q.id) === String(savedResume.questionId));
+    const filtersMatch =
+      (savedResume.yearFilter || "all") === (state.yearFilter || "all") &&
+      (savedResume.lessonFilter || "all") === (state.lessonFilter || "all") &&
+      (savedResume.questionFilter || "all") === (state.questionFilter || "all");
+    if (resumeIndex >= 0 && filtersMatch && qcmPage === 1) {
+      qcmPage = Math.floor(resumeIndex / QCM_PAGE_SIZE) + 1;
+    }
   }
 
   const pageCount = Math.max(1, Math.ceil(questions.length / QCM_PAGE_SIZE));
@@ -2338,7 +2398,16 @@ function renderQcmView(onlyId) {
     }
   }
 
+  const hasResume = Boolean(savedResume?.questionId);
+  const resumeBar = hasResume ? `
+    <div class="qcm-resume-bar" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 14px;padding:12px;border:1px solid var(--border);border-radius:12px;">
+      <span style="font-size:13px;color:var(--text-muted);">لديك مراجعة سابقة في هذه المادة</span>
+      <button type="button" class="btn-primary-sm" onclick="resumeQcm()">كمّل من وين حبست</button>
+    </div>
+  ` : "";
+
   listEl.innerHTML =
+    resumeBar +
     paginationHtml +
     visibleQuestions.map((q, index) => cardHtml(q, pageStart + index)).join("") +
     paginationHtml;
@@ -3067,6 +3136,7 @@ window.jumpToCatStep = jumpToCatStep;
 
 window.clearSavedMistakes = clearSavedMistakes;
 
+window.resumeQcm = resumeQcm;
 window.changeQcmPage = changeQcmPage;
 window.toggleQcmOption = toggleQcmOption;
 window.correctQcmSeries = correctQcmSeries;
