@@ -1,5 +1,4 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { syncMoonQUser } from "./firestore-sync.js";
 import {
   getAuth,
   GoogleAuthProvider,
@@ -169,10 +168,6 @@ onAuthStateChanged(auth, (user) => {
   window.MOON_Q_USER = user
     ? { uid: user.uid, email: user.email || "", name: user.displayName || "Étudiant" }
     : null;
-
-  syncMoonQUser(user).catch((error) => {
-    console.error("Moon Q sync initialization failed:", error);
-  });
 
   if (typeof window.renderProfileBadge === "function") {
     window.renderProfileBadge();
