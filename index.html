@@ -47,14 +47,6 @@
       onclick="this.setAttribute('aria-expanded', this.closest('.topbar').classList.toggle('menu-open'))">☰</button>
 
     <div class="topbar-actions">
-      <input
-        type="search"
-        id="globalSearch"
-        class="search-input"
-        placeholder="Rechercher..."
-        aria-label="Rechercher dans Moon Q"
-        oninput="setSearchQuery(this.value)"
-      />
       <span id="activeProfileBadge" class="badge" role="status">
         <span id="auth-user-badge">Étudiant • Médecine</span>
       </span>
@@ -137,6 +129,14 @@
 
       <section id="view-qcm" class="qcm-section" style="display: none;">
         <div class="qcm-toolbar">
+          <input
+            type="search"
+            id="globalSearch"
+            class="search-input qcm-search-input"
+            placeholder="Rechercher dans les questions..."
+            aria-label="Rechercher dans les questions"
+            oninput="setSearchQuery(this.value)"
+          />
           <h2 id="moduleQcmTitle">Banque QCM</h2>
           <div class="qcm-controls">
             <select id="examSelect" aria-label="Choisir une série ou un cours" onchange="selectExam(this.value)"></select>
