@@ -1962,15 +1962,9 @@ function updateMistake(q) {
   const score = scoreQuestion(userAns, correctAns, state.gradingMode);
 
   if (userAns.length > 0 && score < 1) {
+    // Store only compact review metadata. Question text/options already live in the question bank.
     state.mistakes[q.id] = {
       id: q.id,
-      module: q.module,
-      year: q.year,
-      session: q.session,
-      lesson: q.lesson,
-      question: q.question,
-      options: q.options,
-      answers: correctAns,
       userAnswers: userAns
     };
   } else if (score === 1 && state.mistakes[q.id]) {
@@ -2822,7 +2816,11 @@ function renderReviewView() {
   const el = document.getElementById("reviewList");
   if (!el) return;
 
-  const mistakes = Object.values(state.mistakes || {});
+  const questionById = new Map(getFlattenedQuestions().map((q) => [String(q.id), q]));
+  const mistakes = Object.values(state.mistakes || {}).map((mistake) => {
+    const question = questionById.get(String(mistake?.id || ""));
+    return question ? { ...question, ...mistake } : mistake;
+  });
 
   if (!mistakes.length) {
     el.innerHTML = `
