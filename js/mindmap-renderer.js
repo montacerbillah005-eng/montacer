@@ -23,7 +23,7 @@ tool(zg,"minus","−");const zoomLabel=make("span","mq-zoom-value","100%");zg.ap
 [["fit","Ajuster"],["quiz","Quiz me"],["fullscreen","Plein écran"],["png","PNG"],["pdf","PDF"],["svg","SVG"]].forEach(x=>tool(ag,x[0],x[1],x[0]==="quiz"));
 toolbar.append(zg,ag);canvas.append(toolbar);
 const links=make("div","mq-map-links");
-[["cat","Ouvrir la CAT"],["qcm","Aller au QCM"]].forEach(([section,label])=>{const b=make("button","mq-map-link",label);b.type="button";b.addEventListener("click",()=>{if(typeof window.switchModuleSection==="function")window.switchModuleSection(section);});links.append(b);});
+[["cat","Ouvrir la CAT"],["qcm","Aller au QCM"]].forEach(([section,label])=>{const b=make("button","mq-map-link",label);b.type="button";b.addEventListener("click",()=>{if(section==="cat"&&map.sourceCatId&&typeof window.selectCatItem==="function")window.selectCatItem(map.sourceCatId);if(typeof window.switchModuleSection==="function")window.switchModuleSection(section);});links.append(b);});
 canvas.append(links);
 const tree=make("div","mq-vertical-tree"),root=make("div","mq-tree-root",map.center||map.title||"Sujet principal"),list=make("div","mq-tree-branches");tree.append(root,list);
 branches.forEach((branch,i)=>{
