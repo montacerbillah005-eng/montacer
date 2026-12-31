@@ -1,48 +1,5 @@
 /* Moon Q — Cas cliniques Hématologie : deux cas par CAT, plusieurs questions par cas */
-(function(){window.MOON_Q_DATA=window.MOON_Q_DATA||{};window.MOON_Q_DATA.cases=(window.MOON_Q_DATA.cases||[]).concat([
-  {
-    "id": "hemato-case-01",
-    "module": "Hémato",
-    "catId": "hemato-cat-01-fbm",
-    "catTitle": "FBM",
-    "title": "Fièvre estivale après morsure de tique",
-    "level": "ECOS",
-    "scenario": "Fièvre élevée, escarre noire et exanthème après exposition aux tiques.",
-    "questions": [
-      "Quel diagnostic principal évoquez-vous et quels arguments le soutiennent ?",
-      "Quels éléments de l’interrogatoire et de l’examen clinique faut-il rechercher ?",
-      "Quels examens complémentaires permettent de confirmer le diagnostic et d’évaluer la gravité ?",
-      "Quelle prise en charge initiale et quelle surveillance proposez-vous ?"
-    ],
-    "correction": [
-      "Fièvre, escarre, éruption et exposition orientent vers une rickettsiose. Rechercher les atteintes neurologique, rénale, respiratoire et hémorragique. NFS, plaquettes, bilan rénal/hépatique et prélèvements ciblés (PCR/IFD escarre, sérologie selon délai). Doxycycline précoce si forte suspicion, sans attendre la confirmation, et support adapté.",
-      "Préciser chronologie, antécédents, traitements, expositions, symptômes associés et facteurs de risque ; rechercher les signes cliniques spécifiques et les signes de mauvaise tolérance.",
-      "NFS-frottis et bilan orienté selon l’hypothèse ; compléter par examens spécialisés pour confirmer et rechercher complications ou étiologie.",
-      "Prioriser les urgences, demander avis spécialisé si nécessaire, traiter la cause et organiser surveillance clinique et biologique adaptée."
-    ]
-  },
-  {
-    "id": "hemato-case-02",
-    "module": "Hémato",
-    "catId": "hemato-cat-01-fbm",
-    "catTitle": "FBM",
-    "title": "Forme grave avec atteinte systémique",
-    "level": "Urgence",
-    "scenario": "Patiente âgée immunodéprimée, fièvre élevée, purpura extensif, confusion et hypotension après séjour en zone rurale.",
-    "questions": [
-      "Quelle complication ou situation urgente devez-vous éliminer ?",
-      "Quels diagnostics différentiels sont à discuter ?",
-      "Quels examens biologiques ou morphologiques complètent le bilan ?",
-      "Quels critères guident le traitement et le suivi ?"
-    ],
-    "correction": [
-      "Forme grave de FBM et sepsis à prendre en charge en urgence. Évaluer conscience, PA, SpO₂, diurèse et lactate. Faire NFS, coagulation, bilan rénal/hépatique, hémocultures et prélèvements ciblés sans retarder les soins. Antibiothérapie anti-rickettsienne précoce, support hémodynamique et avis réanimation.",
-      "Éliminer les diagnostics différentiels graves et les causes secondaires, en s’appuyant sur le terrain, l’examen, le frottis et les examens ciblés.",
-      "Réaliser les examens de confirmation et de retentissement ; interpréter les résultats avec le contexte clinique et leur évolution.",
-      "Décision individualisée selon gravité, terrain et recommandations ; surveillance rapprochée de la réponse, des complications et de la tolérance."
-    ]
-  },
-  {
+(function(){window.MOON_Q_DATA=window.MOON_Q_DATA||{};window.MOON_Q_DATA.cases=(window.MOON_Q_DATA.cases||[]).concat([{
     "id": "hemato-case-03",
     "module": "Hémato",
     "catId": "hemato-cat-02-anemie-ferriprive",
