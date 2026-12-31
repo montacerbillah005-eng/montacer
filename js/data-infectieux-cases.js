@@ -56,7 +56,7 @@
     const [catId,catTitle,topic,scenario,qs,correction]=cases[i];
     const pair=Math.floor(i/2)+1;
     const n=i%2+1;
-    out.push({id:"infectieux-case-"+String(pair).padStart(2,"0")+"-"+n,module:"Infectieux",catId,catTitle:"CAT — "+catTitle,title:topic,level:/choc|purpura|grave|apnées|ophtalmique|perforation|obstruction/i.test(topic)?"Urgence":"ECOS",scenario,questions:qs.split("|"),correction:correction.split("|")});
+    out.push({id:"infectieux-case-"+String(pair).padStart(2,"0")+"-"+n,module:"Infectieux",catId,catTitle:"CAT — "+catTitle,title:topic,level:/choc|purpura|grave|apnées|ophtalmique|perforation|obstruction/i.test(topic)?"Urgence":"ECOS",scenario,questions:qs.split("? ").map((q,j,arr)=>q+(j<arr.length-1?"?":"")),correction:[correction]});
   }
   window.MOON_Q_DATA.cases=(window.MOON_Q_DATA.cases||[]).concat(out);
 })();
