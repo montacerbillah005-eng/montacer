@@ -4,50 +4,7 @@
    ========================================================================== */
 
 (function initHematoDataset() {
-  const HEMATO_CAT_BATCH = [
-    {
-      id: "hemato-cat-01-fbm",
-      module: "Hémato",
-      title: "CAT N° 01 — Fièvre Boutonneuse Méditerranéenne (FBM)",
-      redFlags: "Forme grave ataxo-adynamique/hémorragique (sujet âgé), purpura des membres inférieurs, immunodépression, déficit en G6PD, éthylisme, retard diagnostique (mortalité jusqu'à 32% dans les formes graves).",
-      steps: [
-        {
-          label: "1. Interrogatoire",
-          points: [
-            "État civil : adulte 20-40 ans (forme commune), sujet âgé (forme grave ataxo-adynamique et hémorragique), enfant (forme bénigne, ADP et SPM+++, tache noire au cuir chevelu), homme +++, profession (élevage de chien, travail/activité forestière), vie ou voyage en zone endémique.",
-            "Habitudes toxiques : éthylisme (facteur de gravité). ATCD : immunodépression, déficit en G6PD.",
-            "Histoire de la maladie : mai à octobre, tique brune du chien (Rhipicephalus sanguineus), incubation 3-16 j (20 h de transmission), début brutal, fièvre 39°C-40°C, frissons, myalgies, céphalées violentes, rachialgies, asthénie, tache noire de Pieri (escarre)."
-          ]
-        },
-        {
-          label: "2. Examen clinique",
-          points: [
-            "Triade caractéristique : fièvre (39°C-40°C), escarre (tache noire de Pieri), éruption.",
-            "Signes généraux : syndrome algique fébrile, anorexie, asthénie, dissociation pouls/T°, AEG.",
-            "Examen cutané systématique : exanthème maculo-papuleux puis purpurique, paumes des mains et plantes des pieds, épargne la face, aspect de peau de léopard, éléments d'âge différent, énanthème.",
-            "Autres : ADP satellites, atteintes systémiques (digestive, neurologique, cardio-vasculaire, pulmonaire, rénale, oculaire, thrombopénie fréquente)."
-          ]
-        },
-        {
-          label: "3. Examens complémentaires et bilans",
-          points: [
-            "Orientation/retentissement : NFS (normoleucocytose, leuconeutropénie, anémie, thrombopénie, hyperleucocytose si compliquée), VS/CRP peu élevées, LDH/transaminases parfois élevés, bilans viscéraux.",
-            "Indirects : sérologie (ELISA, Western blot, hémagglutination). Directs : biopsie de l'escarre + IFD, culture, PCR.",
-            "Diagnostic différentiel : avant éruption (infections fébriles aiguës) ; après éruption (rubéole, rougeole, syphilis, primo-infection VIH)."
-          ]
-        },
-        {
-          label: "4. Prise en charge (PEC)",
-          points: [
-            "Symptomatique : antalgiques, réhydratation, réanimation si forme grave.",
-            "Curatif : Doxycycline (adulte 200 mg/j ; enfant > 8 ans 4 mg/kg/j max 100 mg/j ; CI < 8 ans et grossesse ; prise unique si simple, 5-7 j ou 2 j après apyrexie si grave), Azithromycine (500 mg/j ou 10 mg/kg/j pendant 3 j), Josamicine (3 g/j ou 50 mg/kg/j pendant 8 j).",
-            "Préventif : sensibilisation, inspection cutanée, répulsifs, vêtements longs, pas de chimioprophylaxie systématique."
-          ]
-        }
-      ],
-      rawText: "CAT N° 01 Fièvre Boutonneuse Méditerranéenne (FBM) — Interrogatoire, Examen clinique, Examens complémentaires, PEC (Doxycycline / Azithromycine / Josamicine)."
-    },
-    {
+  const HEMATO_CAT_BATCH = [{
       id: "hemato-cat-02-anemie-ferriprive",
       module: "Hémato",
       title: "CAT N° 02 — Anémie Ferriprive",
