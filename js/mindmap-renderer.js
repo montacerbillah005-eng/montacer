@@ -102,10 +102,23 @@
     lines.slice(0,3).forEach((value,i)=>{const t=svgEl("tspan",{x:cx,dy:i===0?0:29},centerText);t.textContent=value;});
     const brand=svgEl("text",{x:cx,y:cy+65,"text-anchor":"middle",fill:"#9edbd5","font-size":13,"font-weight":700,"letter-spacing":2},svg); brand.textContent="MOON Q";
 
-    let scale=Math.max(.35,Math.min(2.2,Number(state.mindMapZoom)||.65)), tx=0, ty=0, drag=null;
+    let scale=Math.max(.35,Math.min(2.2,Number(state.mindMapZoom)||.65)), tx=0, ty=0;
+    const pointers=new Map();
+    let drag=null, pinch=null;
     const apply=()=>{stage.style.transform="translate("+tx+"px,"+ty+"px) scale("+scale+")";const label=document.getElementById("mindMapZoomLabel");if(label)label.textContent=Math.round(scale*100)+"%";};
-    const zoom=delta=>{scale=Math.max(.35,Math.min(2.2,scale+Number(delta||.1)));state.mindMapZoom=scale;apply();};
+    const localPoint=(clientX,clientY)=>{const rect=viewport.getBoundingClientRect();return {x:clientX-rect.left,y:clientY-rect.top};};
+    const zoomAt=(delta,clientX,clientY)=>{
+      const point=localPoint(clientX,clientY);
+      const next=Math.max(.35,Math.min(2.2,scale+Number(delta||.1)));
+      if(next===scale)return;
+      const worldX=(point.x-tx)/scale, worldY=(point.y-ty)/scale;
+      scale=next; tx=point.x-worldX*scale; ty=point.y-worldY*scale;
+      state.mindMapZoom=scale;apply();
+    };
+    const zoom=delta=>{const rect=viewport.getBoundingClientRect();zoomAt(delta,rect.left+rect.width/2,rect.top+rect.height/2);};
     const fit=()=>{const w=viewport.clientWidth,h=viewport.clientHeight;scale=Math.min((w-24)/W,(h-24)/H,.85);tx=(w-W*scale)/2;ty=(h-H*scale)/2;state.mindMapZoom=scale;apply();};
+    const pointerCenter=()=>{const values=Array.from(pointers.values());return {x:(values[0].x+values[1].x)/2,y:(values[0].y+values[1].y)/2};};
+    const pointerDistance=()=>{const values=Array.from(pointers.values());return Math.hypot(values[0].x-values[1].x,values[0].y-values[1].y);};
     activeController={zoom,fit};
     requestAnimationFrame(fit);
     toolbar.addEventListener("click",event=>{
@@ -120,10 +133,43 @@
         else {const img=new Image();img.onload=()=>{const c=document.createElement("canvas");c.width=2400;c.height=1867;const ctx=c.getContext("2d");ctx.fillStyle="#f4f7fb";ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);const a=document.createElement("a");a.href=c.toDataURL("image/png");a.download="MOON-Q-mind-map.png";a.click();};img.onerror=()=>URL.revokeObjectURL(url);img.src=url;}
       }
     });
-    viewport.addEventListener("wheel",event=>{event.preventDefault();zoom(event.deltaY<0?.08:-.08);},{passive:false});
-    viewport.addEventListener("pointerdown",event=>{if(event.target.closest("foreignObject"))return;drag={x:event.clientX-tx,y:event.clientY-ty};viewport.setPointerCapture(event.pointerId);});
-    viewport.addEventListener("pointermove",event=>{if(drag){tx=event.clientX-drag.x;ty=event.clientY-drag.y;apply();}});
-    ["pointerup","pointercancel"].forEach(type=>viewport.addEventListener(type,()=>drag=null));
+    viewport.addEventListener("wheel",event=>{
+      event.preventDefault();
+      zoomAt(event.deltaY<0?.08:-.08,event.clientX,event.clientY);
+    },{passive:false});
+    viewport.addEventListener("pointerdown",event=>{
+      pointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
+      viewport.setPointerCapture(event.pointerId);
+      if(pointers.size===1){
+        if(!event.target.closest("foreignObject"))drag={x:event.clientX-tx,y:event.clientY-ty};
+      }else if(pointers.size===2){
+        drag=null;
+        const center=pointerCenter(), point=localPoint(center.x,center.y);
+        pinch={distance:Math.max(1,pointerDistance()),scale,worldX:(point.x-tx)/scale,worldY:(point.y-ty)/scale};
+      }
+    });
+    viewport.addEventListener("pointermove",event=>{
+      if(!pointers.has(event.pointerId))return;
+      pointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
+      if(pointers.size>=2 && pinch){
+        const center=pointerCenter(), point=localPoint(center.x,center.y);
+        const next=Math.max(.35,Math.min(2.2,pinch.scale*pointerDistance()/pinch.distance));
+        scale=next;tx=point.x-pinch.worldX*scale;ty=point.y-pinch.worldY*scale;
+        state.mindMapZoom=scale;apply();
+      }else if(drag && pointers.size===1){
+        tx=event.clientX-drag.x;ty=event.clientY-drag.y;apply();
+      }
+    });
+    const endPointer=event=>{
+      pointers.delete(event.pointerId);
+      if(pointers.size<2)pinch=null;
+      if(pointers.size===1){
+        const remaining=Array.from(pointers.values())[0];
+        drag={x:remaining.x-tx,y:remaining.y-ty};
+      }else drag=null;
+      if(typeof saveState==="function")saveState();
+    };
+    ["pointerup","pointercancel","lostpointercapture"].forEach(type=>viewport.addEventListener(type,endPointer));
     window.zoomMindMap=delta=>{if(activeController){activeController.zoom(delta);state.mindMapZoom=scaleValue();saveState();}};
     window.resetMindMapZoom=()=>{if(activeController){activeController.fit();saveState();}};
     function scaleValue(){return Number(state.mindMapZoom)||1;}
