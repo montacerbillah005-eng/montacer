@@ -22,8 +22,27 @@
     }));
     return [];
   }
+  function nodeSize(title, detail, kind) {
+    const probe=document.createElement("canvas").getContext("2d");
+    const fontSize=kind==="branch"?17:15;
+    probe.font="800 "+fontSize+"px Inter,Arial,sans-serif";
+    const maxWidth=kind==="branch"?300:280, minWidth=kind==="branch"?170:150;
+    const words=String(title||"").split(/\\s+/);
+    let lines=1, line="", widest=0;
+    words.forEach(word=>{
+      const next=line?line+" "+word:word;
+      if(line && probe.measureText(next).width>maxWidth-30){widest=Math.max(widest,probe.measureText(line).width);lines++;line=word;}
+      else line=next;
+    });
+    widest=Math.max(widest,probe.measureText(line).width);
+    const width=Math.ceil(Math.max(minWidth,Math.min(maxWidth,widest+34)));
+    const detailHeight=detail?19:0;
+    const height=Math.max(kind==="branch"?76:62,Math.ceil(lines*(fontSize*1.35)+detailHeight+24));
+    return {width,height};
+  }
   function makeNode(svg, x, y, w, h, title, detail, color, kind, branchIndex) {
-    const fo = svgEl("foreignObject", {x:x-w/2,y:y-h/2,width:w,height:h,"data-branch":branchIndex}, svg);
+    const size=nodeSize(title,detail,kind);
+    const fo = svgEl("foreignObject", {x:x-size.width/2,y:y-size.height/2,width:size.width,height:size.height,"data-branch":branchIndex,"data-kind":kind}, svg);
     const div = document.createElementNS("http://www.w3.org/1999/xhtml","div");
     div.className = "mq-radial-node mq-node-" + kind;
     div.style.setProperty("--node-color",color);
@@ -46,8 +65,8 @@
     const n=Math.max(1,branches.length);
     const maxRows=Math.max(1,...branches.map(branch=>Math.ceil((branch.items||[]).length/2)));
     const rootRadius=n>1?Math.max(340,150+230/(2*Math.sin(Math.PI/n))):340;
-    const leafRadius=rootRadius+300;
-    const outerRadius=leafRadius+(maxRows-1)*132+150;
+    const leafRadius=rootRadius+360;
+    const outerRadius=leafRadius+(maxRows-1)*230+210;
     const W=Math.ceil(outerRadius*2), H=Math.ceil(outerRadius*2), cx=W/2, cy=H/2;
     canvas.innerHTML="";
     const heading=document.createElement("div"); heading.className="mq-map-heading";
@@ -73,11 +92,11 @@
       items.forEach((item,j)=>{
         const row=Math.floor(j/2), column=j%2;
         const offset=items.length===1?0:(column===0?-leafOffset:leafOffset);
-        const a=angle+offset, radius=leafRadius+row*132;
+        const a=angle+offset, radius=leafRadius+row*230;
         const q={x:cx+Math.cos(a)*radius,y:cy+Math.sin(a)*radius};
         const start={x:cx+Math.cos(angle)*145,y:cy+Math.sin(angle)*95};
         connect(svg,start,q,color,i,3.5);
-        svgEl("circle",{cx:q.x-Math.cos(a)*96,cy:q.y-Math.sin(a)*34,r:4,fill:color},svg);
+        svgEl("circle",{cx:q.x-Math.cos(a)*96,cy:q.y-Math.sin(a)*34,r:4,fill:color,"data-branch":i},svg);
         makeNode(svg,q.x,q.y,190,78,item,"",color,"leaf",i);
       });
       const start={x:cx+Math.cos(angle)*145,y:cy+Math.sin(angle)*95};
@@ -85,15 +104,32 @@
       connect(svg,start,end,color,i,7);
       const branchNode=makeNode(svg,p.x,p.y,220,88,branch.title,items.length+" notions",color,"branch",i);
       branchNode.style.cursor="pointer";
-      branchNode.addEventListener("click",()=>{
-        const collapse=branchNode.dataset.collapsed!=="true";
-        branchNode.dataset.collapsed=String(collapse);
-        svg.querySelectorAll('[data-branch="'+i+'"]').forEach(el=>{if(el!==branchNode)el.style.display=collapse?"none":"";});
-        const small=branchNode.querySelector("small");
-        if(small)small.textContent=collapse?"Branche réduite":items.length+" notions";
-      });
+      branchNode.setAttribute("role","button");
+      branchNode.setAttribute("tabindex","0");
+      branchNode.setAttribute("aria-expanded","true");
     });
 
+    const toggleBranch=branchNode=>{
+      const i=branchNode.getAttribute("data-branch");
+      const collapse=branchNode.dataset.collapsed!=="true";
+      branchNode.dataset.collapsed=String(collapse);
+      branchNode.setAttribute("aria-expanded",String(!collapse));
+      svg.querySelectorAll('[data-branch="'+i+'"]').forEach(el=>{
+        if(el!==branchNode)el.style.display=collapse?"none":"";
+      });
+      const branch=branches[Number(i)];
+      const small=branchNode.querySelector("small");
+      if(small)small.textContent=collapse?"Branche réduite":(branch?.items?.length||0)+" notions";
+    };
+    svg.addEventListener("click",event=>{
+      const node=event.target.closest?.('foreignObject[data-kind="branch"]');
+      if(node)toggleBranch(node);
+    });
+    svg.addEventListener("keydown",event=>{
+      if((event.key==="Enter"||event.key===" ") && event.target.matches?.('foreignObject[data-kind="branch"]')){
+        event.preventDefault();toggleBranch(event.target);
+      }
+    });
     svgEl("circle",{cx,cy,r:122,fill:"#14283b",stroke:"#64CCC5","stroke-width":5},svg);
     const centerText=svgEl("text",{x:cx,y:cy-12,"text-anchor":"middle",fill:"#fff","font-size":25,"font-weight":800,"font-family":"Inter,Arial,sans-serif"},svg);
     const words=String(map.center || map.title || "Mind Map").split(/\s+/); let line="", lines=[];
