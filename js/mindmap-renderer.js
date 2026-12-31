@@ -42,7 +42,13 @@
     svgEl("path",{d,fill:"none",stroke:color,"stroke-width":width || 4,"stroke-linecap":"round","data-branch":branchIndex},svg);
   }
   function render(map, canvas, state, saveState) {
-    const branches=getBranches(map), W=1800, H=1400, cx=900, cy=700, rootRadius=290, leafRadius=520;
+    const branches=getBranches(map);
+    const n=Math.max(1,branches.length);
+    const maxRows=Math.max(1,...branches.map(branch=>Math.ceil((branch.items||[]).length/2)));
+    const rootRadius=n>1?Math.max(340,150+230/(2*Math.sin(Math.PI/n))):340;
+    const leafRadius=rootRadius+300;
+    const outerRadius=leafRadius+(maxRows-1)*132+150;
+    const W=Math.ceil(outerRadius*2), H=Math.ceil(outerRadius*2), cx=W/2, cy=H/2;
     canvas.innerHTML="";
     const heading=document.createElement("div"); heading.className="mq-map-heading";
     const h=document.createElement("h3"); h.textContent=map.title || map.name || "Mind Map"; heading.appendChild(h);
@@ -53,27 +59,31 @@
     canvas.appendChild(toolbar);
     const viewport=document.createElement("div"); viewport.className="mq-map-viewport"; canvas.appendChild(viewport);
     const stage=document.createElement("div"); stage.className="mq-map-stage"; viewport.appendChild(stage);
-    const svg=svgEl("svg",{viewBox:"0 0 "+W+" "+H,role:"img","aria-label":"Carte mentale "+(map.title || "")},stage);
+    stage.style.width=W+"px"; stage.style.height=H+"px";
+    const svg=svgEl("svg",{viewBox:"0 0 "+W+" "+H,width:W,height:H,role:"img","aria-label":"Carte mentale "+(map.title || "")},stage);
     svg.classList.add("mq-radial-svg");
     svgEl("circle",{cx,cy,r:rootRadius+15,fill:"none",stroke:"#9eb1c0","stroke-width":1,"stroke-dasharray":"3 12",opacity:.35},svg);
 
-    const n=Math.max(1,branches.length);
     branches.forEach((branch,i)=>{
       const angle=-Math.PI/2+(Math.PI*2*i/n), color=COLORS[i%COLORS.length];
       const p={x:cx+Math.cos(angle)*rootRadius,y:cy+Math.sin(angle)*rootRadius};
-      const items=branch.items || [], spread=Math.min(.9,Math.max(.24,items.length*.12));
+      const items=branch.items||[];
+      const sector=Math.PI*2/n;
+      const leafOffset=Math.min(.25,sector*.32);
       items.forEach((item,j)=>{
-        const offset=items.length<2?0:((j-(items.length-1)/2)/(items.length-1))*spread;
-        const a=angle+offset, q={x:cx+Math.cos(a)*leafRadius,y:cy+Math.sin(a)*leafRadius};
+        const row=Math.floor(j/2), column=j%2;
+        const offset=items.length===1?0:(column===0?-leafOffset:leafOffset);
+        const a=angle+offset, radius=leafRadius+row*132;
+        const q={x:cx+Math.cos(a)*radius,y:cy+Math.sin(a)*radius};
         const start={x:cx+Math.cos(angle)*145,y:cy+Math.sin(angle)*95};
         connect(svg,start,q,color,i,3.5);
-        svgEl("circle",{cx:q.x-Math.cos(a)*100,cy:q.y-Math.sin(a)*30,r:4,fill:color},svg);
-        makeNode(svg,q.x,q.y,200,64,item,"",color,"leaf",i);
+        svgEl("circle",{cx:q.x-Math.cos(a)*96,cy:q.y-Math.sin(a)*34,r:4,fill:color},svg);
+        makeNode(svg,q.x,q.y,190,78,item,"",color,"leaf",i);
       });
       const start={x:cx+Math.cos(angle)*145,y:cy+Math.sin(angle)*95};
       const end={x:p.x-Math.cos(angle)*105,y:p.y-Math.sin(angle)*40};
       connect(svg,start,end,color,i,7);
-      const branchNode=makeNode(svg,p.x,p.y,230,88,branch.title,items.length+" notions",color,"branch",i);
+      const branchNode=makeNode(svg,p.x,p.y,220,88,branch.title,items.length+" notions",color,"branch",i);
       branchNode.style.cursor="pointer";
       branchNode.addEventListener("click",()=>{
         const collapse=branchNode.dataset.collapsed!=="true";
