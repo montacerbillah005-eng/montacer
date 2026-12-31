@@ -5,3 +5,52 @@
 .mq-map-viewport{position:relative;width:100%;height:min(74vh,790px);min-height:520px;overflow:hidden;border-radius:15px;cursor:grab;touch-action:none;background-image:radial-gradient(rgba(83,119,146,.15) 1px,transparent 1px);background-size:22px 22px}.mq-map-stage{position:absolute;left:0;top:0;transform-origin:top left;will-change:transform}.mq-radial-svg{display:block;width:100%;height:100%;overflow:visible;user-select:none}
 .mq-radial-node{box-sizing:border-box;width:100%;min-height:100%;height:auto;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;text-align:center;padding:11px 15px;border:2px solid var(--node-color);border-radius:15px;background:#fff;color:#1b3042;box-shadow:0 5px 14px rgba(15,35,55,.13);font-family:Inter,Arial,sans-serif;line-height:1.25;overflow:visible;white-space:normal}.mq-radial-node strong{display:block;width:100%;font-size:15px;font-weight:800;line-height:1.35;overflow-wrap:anywhere;word-break:normal;white-space:normal}.mq-radial-node small{display:block;max-width:100%;font-size:11px;font-weight:700;color:#6b8091;white-space:normal}.mq-node-branch{border-width:3px;border-radius:18px;background:#f2f8fc}.mq-node-branch strong{font-size:17px;color:#172f43}.mq-node-branch small{color:var(--node-color)}.mq-node-leaf{border-width:1.5px;border-radius:12px;background:#fff}
 @media(max-width:640px){.mindmap-toolbar{align-items:stretch}.mindmap-controls{width:100%}.mindmap-controls select{flex:1 1 100%}.mindmap-canvas{padding:.65rem;border-radius:14px}.mq-map-viewport{height:68vh;min-height:440px}.mq-map-inline-controls{justify-content:center}.mq-map-inline-controls span{flex-basis:100%;text-align:center;order:3}}
+
+/* MOON Q observatory theme: inherit the site's active palette. */
+.mindmap-canvas{
+  background-color:var(--bg);
+  background-image:
+    linear-gradient(135deg, color-mix(in srgb,var(--surface) 76%,transparent), color-mix(in srgb,var(--bg) 88%,transparent));
+  color:var(--text);
+  border-color:color-mix(in srgb,var(--accent) 42%,var(--border));
+  box-shadow:var(--shadow-md);
+}
+.mq-map-heading h3{color:var(--text);font-family:var(--font-display,Georgia,serif)}
+.mq-map-heading span,.mq-map-inline-controls{color:var(--text-muted)}
+.mq-map-viewport{
+  background-color:color-mix(in srgb,var(--surface) 76%,var(--bg));
+  background-image:
+    linear-gradient(to right,color-mix(in srgb,var(--text) 7%,transparent) 1px,transparent 1px),
+    linear-gradient(to bottom,color-mix(in srgb,var(--text) 7%,transparent) 1px,transparent 1px),
+    radial-gradient(circle at 85% 12%,var(--accent-soft),transparent 48%);
+  background-size:24px 24px,24px 24px,100% 100%;
+}
+.mq-map-inline-controls button{
+  border:2px solid var(--border);
+  border-radius:var(--radius-sm,10px);
+  background:var(--surface);
+  color:var(--text);
+  box-shadow:var(--shadow-sm);
+  font-family:var(--font-sans,system-ui,sans-serif);
+}
+.mq-map-inline-controls button:hover{
+  background:var(--accent);
+  color:var(--obs-ink,#2c3a47);
+  border-color:var(--border);
+}
+.mq-radial-node{
+  background:var(--surface);
+  color:var(--text);
+  border-color:var(--node-color);
+  box-shadow:var(--shadow-sm);
+  font-family:var(--font-sans,system-ui,sans-serif);
+}
+.mq-node-branch{background:color-mix(in srgb,var(--surface) 88%,var(--accent-soft));}
+.mq-node-branch strong{color:var(--text)}
+.mq-radial-node small{color:var(--text-muted)}
+.mq-node-branch small{color:var(--node-color)}
+.mq-node-leaf{background:var(--surface)}
+.mq-map-center{fill:var(--obs-navy,#1a2230);stroke:var(--accent)}
+.mq-map-brand{fill:var(--accent)}
+[data-theme="dark"] .mq-radial-node{background:var(--surface);color:var(--text)}
+[data-theme="dark"] .mq-node-branch{background:color-mix(in srgb,var(--surface) 90%,var(--accent) 10%)}
