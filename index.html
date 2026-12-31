@@ -179,11 +179,7 @@
           <h2 id="moduleMindMapTitle">Mind Maps</h2>
           <div class="mindmap-controls">
             <select id="mindMapSelect" aria-label="Choisir une Mind Map" onchange="selectMindMap(this.value)"></select>
-            <button type="button" class="btn-outline-sm" onclick="zoomMindMap(-0.15)">-</button>
-            <span id="mindMapZoomLabel" class="badge">100%</span>
-            <button type="button" class="btn-outline-sm" onclick="zoomMindMap(0.15)">+</button>
-            <button type="button" class="btn-outline-sm" onclick="resetMindMapZoom()">Reset</button>
-            <button type="button" class="btn-outline-sm" onclick="toggleFocusMode()">Focus</button>
+            <span class="badge">Carte interactive</span>
           </div>
         </div>
         <div id="mindMapCanvas" class="mindmap-canvas"></div>
