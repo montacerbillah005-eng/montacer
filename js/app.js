@@ -1045,7 +1045,8 @@ function switchModuleSection(section) {
   const next = [
     "qcm",
     "mindmaps",
-    "cat"
+    "cat",
+    "cases"
   ].includes(section)
     ? section
     : "qcm";
@@ -1060,6 +1061,7 @@ function switchModuleSection(section) {
   const qcmBox = document.getElementById("view-qcm");
   const mindMapsBox = document.getElementById("view-mindmaps");
   const catBox = document.getElementById("view-cat");
+  const casesBox = document.getElementById("view-cases");
 
   const setBtn = (id, active) => {
     const el = document.getElementById(id);
@@ -1073,6 +1075,7 @@ function switchModuleSection(section) {
   setBtn("btnModuleQcm", next === "qcm");
   setBtn("btnModuleMindMaps", next === "mindmaps");
   setBtn("btnModuleCat", next === "cat");
+  setBtn("btnModuleCases", next === "cases");
 
   if (lessonsBox) {
     lessonsBox.style.display =
@@ -1092,6 +1095,9 @@ function switchModuleSection(section) {
   if (catBox) {
     catBox.style.display =
       next === "cat" ? "block" : "none";
+  }
+  if (casesBox) {
+    casesBox.style.display = next === "cases" ? "block" : "none";
   }
 
   const modName = state.selectedModule || "Cardio";
@@ -1123,6 +1129,8 @@ function switchModuleSection(section) {
     }
 
     renderCatView();
+  } else if (next === "cases") {
+    renderCasesView();
   } else {
     renderLessonsView();
   }
@@ -2666,6 +2674,36 @@ function renderMindMapsView() {
   `;
 
   applyMindMapZoom();
+}
+
+function renderCasesView() {
+  const box = document.getElementById("casesContent");
+  if (!box) return;
+  const mod = normalizeModuleName(state.selectedModule);
+  const items = (window.MOON_Q_DATA?.cases || []).filter(item =>
+    normalizeModuleName(item?.module) === mod
+  );
+  if (!items.length) {
+    box.innerHTML = '<div class="empty-state"><h3>Cas cliniques — ' + escapeAttr(mod) + '</h3><p>Les cas de ce module seront ajoutés progressivement.</p></div>';
+    return;
+  }
+  const groups = new Map();
+  items.forEach(item => {
+    const key = item.catId || item.catTitle || "Divers";
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(item);
+  });
+  box.innerHTML = '<div class="panel" style="margin-bottom:14px;"><h3>Cas cliniques — ' + escapeAttr(mod) + '</h3><p style="color:var(--text-muted);">Lis le scénario, réponds aux questions, puis affiche le corrigé raisonné.</p></div>' +
+    Array.from(groups.values()).map(group =>
+      '<section class="panel" style="margin:0 0 16px;"><h3>' + escapeAttr(group[0].catTitle || "Cas clinique") + '</h3>' +
+      group.map((item, index) =>
+        '<article class="panel" style="margin:12px 0;padding:14px;"><h4>Cas ' + (index + 1) + ' — ' + escapeAttr(item.title) + '</h4>' +
+        '<p style="line-height:1.7;"><strong>Présentation :</strong> ' + escapeAttr(item.scenario) + '</p>' +
+        '<h5>Questions</h5><ol style="padding-left:22px;line-height:1.7;">' + (item.questions || []).map(q => '<li>' + escapeAttr(q) + '</li>').join("") + '</ol>' +
+        '<details style="margin-top:12px;border-top:1px solid var(--border);padding-top:12px;"><summary style="cursor:pointer;font-weight:700;color:var(--accent);">Afficher le corrigé raisonné</summary><ol style="padding-left:22px;line-height:1.75;margin-top:12px;">' + (item.correction || []).map(answer => '<li style="margin-bottom:8px;">' + escapeAttr(answer) + '</li>').join("") + '</ol></details></article>'
+      ).join("") + '</section>'
+    ).join("") +
+    '<p style="font-size:12px;color:var(--text-muted);">Support pédagogique : les décisions réelles dépendent de l’évaluation clinique, des recommandations actualisées et des protocoles locaux.</p>';
 }
 
 /* ==========================================================================
