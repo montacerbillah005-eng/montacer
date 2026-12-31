@@ -120,7 +120,7 @@
   }
   window.renderProfessionalMindMapsView=function(allMaps,moduleName,state,saveState){
     const canvas=document.getElementById("mindMapCanvas"); if(!canvas)return;
-    const maps=(Array.isArray(allMaps)?allMaps:[]).filter(m=>String(m?.module||"").toLowerCase()===String(moduleName||"").toLowerCase());
+    const maps=Array.isArray(allMaps)?allMaps:[];
     const select=document.getElementById("mindMapSelect");
     if(!maps.length){if(select)select.innerHTML='<option value="">Aucune Mind Map</option>';canvas.innerHTML='<div class="empty-state"><h3>Aucune Mind Map pour '+esc(moduleName)+'</h3></div>';return;}
     const id=(m,i)=>String(m?.id??"mindmap-"+i);
