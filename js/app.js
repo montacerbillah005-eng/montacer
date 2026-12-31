@@ -2494,6 +2494,10 @@ function applyMindMapZoom() {
 }
 
 function renderMindMapsView() {
+  if (typeof window.renderProfessionalMindMapsView === "function") {
+    window.renderProfessionalMindMapsView(getMindMapsData(), normalizeModuleName(state.selectedModule), state, saveState);
+    return;
+  }
   const canvasEl = document.getElementById("mindMapCanvas");
   if (!canvasEl) return;
 
