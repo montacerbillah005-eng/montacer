@@ -1022,7 +1022,8 @@ function openModule(moduleName, section = "qcm") {
   state.section = [
     "qcm",
     "mindmaps",
-    "cat"
+    "cat",
+    "cases"
   ].includes(section)
     ? section
     : "qcm";
