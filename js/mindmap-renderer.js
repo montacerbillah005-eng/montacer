@@ -27,7 +27,7 @@
     const fontSize=kind==="branch"?17:15;
     probe.font="800 "+fontSize+"px Inter,Arial,sans-serif";
     const maxWidth=kind==="branch"?300:280, minWidth=kind==="branch"?170:150;
-    const words=String(title||"").split(/\\s+/);
+    const words=String(title||"").split(/\s+/);
     let lines=1, line="", widest=0;
     words.forEach(word=>{
       const next=line?line+" "+word:word;
@@ -121,14 +121,17 @@
       const small=branchNode.querySelector("small");
       if(small)small.textContent=collapse?"Branche réduite":(branch?.items?.length||0)+" notions";
     };
-    svg.addEventListener("click",event=>{
-      const node=event.target.closest?.('foreignObject[data-kind="branch"]');
-      if(node)toggleBranch(node);
-    });
-    svg.addEventListener("keydown",event=>{
-      if((event.key==="Enter"||event.key===" ") && event.target.matches?.('foreignObject[data-kind="branch"]')){
-        event.preventDefault();toggleBranch(event.target);
-      }
+    svg.querySelectorAll('foreignObject[data-kind="branch"]').forEach(branchNode=>{
+      branchNode.addEventListener("click",event=>{
+        event.stopPropagation();
+        toggleBranch(branchNode);
+      });
+      branchNode.addEventListener("keydown",event=>{
+        if(event.key==="Enter"||event.key===" "){
+          event.preventDefault();
+          toggleBranch(branchNode);
+        }
+      });
     });
     svgEl("circle",{cx,cy,r:122,fill:"#14283b",stroke:"#64CCC5","stroke-width":5},svg);
     const centerText=svgEl("text",{x:cx,y:cy-12,"text-anchor":"middle",fill:"#fff","font-size":25,"font-weight":800,"font-family":"Inter,Arial,sans-serif"},svg);
