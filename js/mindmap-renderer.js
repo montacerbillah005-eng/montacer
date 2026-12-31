@@ -94,15 +94,20 @@
         const offset=items.length===1?0:(column===0?-leafOffset:leafOffset);
         const a=angle+offset, radius=leafRadius+row*230;
         const q={x:cx+Math.cos(a)*radius,y:cy+Math.sin(a)*radius};
-        const start={x:cx+Math.cos(angle)*145,y:cy+Math.sin(angle)*95};
-        connect(svg,start,q,color,i,3.5);
-        svgEl("circle",{cx:q.x-Math.cos(a)*96,cy:q.y-Math.sin(a)*34,r:4,fill:color,"data-branch":i},svg);
-        makeNode(svg,q.x,q.y,190,78,item,"",color,"leaf",i);
+        const branchBox=nodeSize(branch.title,items.length+" notions","branch");
+        const leafBox=nodeSize(item,"","leaf");
+        // Each child connector starts at the outer edge of its own parent branch.
+        const start={x:p.x+Math.cos(a)*(branchBox.width/2-5),y:p.y+Math.sin(a)*(branchBox.width/2-5)};
+        const end={x:q.x-Math.cos(a)*(leafBox.width/2-5),y:q.y-Math.sin(a)*(leafBox.width/2-5)};
+        connect(svg,start,end,color,i,3.5);
+        svgEl("circle",{cx:start.x,cy:start.y,r:3.5,fill:color,"data-branch":i},svg);
+        makeNode(svg,q.x,q.y,leafBox.width,leafBox.height,item,"",color,"leaf",i);
       });
-      const start={x:cx+Math.cos(angle)*145,y:cy+Math.sin(angle)*95};
-      const end={x:p.x-Math.cos(angle)*105,y:p.y-Math.sin(angle)*40};
+      const branchBox=nodeSize(branch.title,items.length+" notions","branch");
+      const start={x:cx+Math.cos(angle)*122,y:cy+Math.sin(angle)*122};
+      const end={x:p.x-Math.cos(angle)*(branchBox.width/2-5),y:p.y-Math.sin(angle)*(branchBox.width/2-5)};
       connect(svg,start,end,color,i,7);
-      const branchNode=makeNode(svg,p.x,p.y,220,88,branch.title,items.length+" notions",color,"branch",i);
+      const branchNode=makeNode(svg,p.x,p.y,branchBox.width,branchBox.height,branch.title,items.length+" notions",color,"branch",i);
       branchNode.style.cursor="pointer";
       branchNode.setAttribute("role","button");
       branchNode.setAttribute("tabindex","0");
@@ -133,13 +138,13 @@
         }
       });
     });
-    svgEl("circle",{cx,cy,r:122,fill:"#14283b",stroke:"#64CCC5","stroke-width":5},svg);
+    const centerCircle=svgEl("circle",{cx,cy,r:122,"stroke-width":5},svg); centerCircle.classList.add("mq-map-center");
     const centerText=svgEl("text",{x:cx,y:cy-12,"text-anchor":"middle",fill:"#fff","font-size":25,"font-weight":800,"font-family":"Inter,Arial,sans-serif"},svg);
     const words=String(map.center || map.title || "Mind Map").split(/\s+/); let line="", lines=[];
     words.forEach(word=>{const next=line?line+" "+word:word;if(next.length>17 && line){lines.push(line);line=word;}else line=next;});
     if(line)lines.push(line);
     lines.slice(0,3).forEach((value,i)=>{const t=svgEl("tspan",{x:cx,dy:i===0?0:29},centerText);t.textContent=value;});
-    const brand=svgEl("text",{x:cx,y:cy+65,"text-anchor":"middle",fill:"#9edbd5","font-size":13,"font-weight":700,"letter-spacing":2},svg); brand.textContent="MOON Q";
+    const brand=svgEl("text",{x:cx,y:cy+65,"text-anchor":"middle","font-size":13,"font-weight":700,"letter-spacing":2},svg); brand.classList.add("mq-map-brand"); brand.textContent="MOON Q";
 
     let scale=Math.max(.35,Math.min(2.2,Number(state.mindMapZoom)||.65)), tx=0, ty=0;
     const pointers=new Map();
