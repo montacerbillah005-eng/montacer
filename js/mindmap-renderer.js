@@ -55,9 +55,17 @@
     fo.appendChild(div);
     return fo;
   }
+  function edgePoint(from, to, box, inset) {
+    const dx=to.x-from.x, dy=to.y-from.y;
+    const hw=Math.max(1,box.width/2-(inset||0)), hh=Math.max(1,box.height/2-(inset||0));
+    const scale=1/Math.max(Math.abs(dx)/hw,Math.abs(dy)/hh,0.0001);
+    return {x:from.x+dx*scale,y:from.y+dy*scale};
+  }
   function connect(svg, a, b, color, branchIndex, width) {
     const dx=b.x-a.x, dy=b.y-a.y;
-    const d="M"+a.x+" "+a.y+" C"+(a.x+dx*.4-dy*.035)+" "+(a.y+dy*.4+dx*.035)+" "+(a.x+dx*.7-dy*.035)+" "+(a.y+dy*.7+dx*.035)+" "+b.x+" "+b.y;
+    const bend=Math.min(90,Math.hypot(dx,dy)*.12);
+    const nx=-dy/(Math.hypot(dx,dy)||1), ny=dx/(Math.hypot(dx,dy)||1);
+    const d="M"+a.x+" "+a.y+" C"+(a.x+dx*.38+nx*bend)+" "+(a.y+dy*.38+ny*bend)+" "+(a.x+dx*.72+nx*bend)+" "+(a.y+dy*.72+ny*bend)+" "+b.x+" "+b.y;
     svgEl("path",{d,fill:"none",stroke:color,"stroke-width":width || 4,"stroke-linecap":"round","data-branch":branchIndex},svg);
   }
   function render(map, canvas, state, saveState) {
@@ -97,16 +105,17 @@
         const branchBox=nodeSize(branch.title,items.length+" notions","branch");
         const leafBox=nodeSize(item,"","leaf");
         // Each child connector starts at the outer edge of its own parent branch.
-        const start={x:p.x+Math.cos(a)*(branchBox.width/2-5),y:p.y+Math.sin(a)*(branchBox.width/2-5)};
-        const end={x:q.x-Math.cos(a)*(leafBox.width/2-5),y:q.y-Math.sin(a)*(leafBox.width/2-5)};
-        connect(svg,start,end,color,i,3.5);
+        const start=edgePoint(p,q,branchBox,5);
+        const end=edgePoint(q,p,leafBox,5);
+        connect(svg,start,end,color,i,2.5);
         svgEl("circle",{cx:start.x,cy:start.y,r:3.5,fill:color,"data-branch":i},svg);
         makeNode(svg,q.x,q.y,leafBox.width,leafBox.height,item,"",color,"leaf",i);
       });
       const branchBox=nodeSize(branch.title,items.length+" notions","branch");
+      const center={x:cx,y:cy};
       const start={x:cx+Math.cos(angle)*122,y:cy+Math.sin(angle)*122};
-      const end={x:p.x-Math.cos(angle)*(branchBox.width/2-5),y:p.y-Math.sin(angle)*(branchBox.width/2-5)};
-      connect(svg,start,end,color,i,7);
+      const end=edgePoint(p,center,branchBox,5);
+      connect(svg,start,end,color,i,5);
       const branchNode=makeNode(svg,p.x,p.y,branchBox.width,branchBox.height,branch.title,items.length+" notions",color,"branch",i);
       branchNode.style.cursor="pointer";
       branchNode.setAttribute("role","button");
@@ -127,13 +136,17 @@
       if(small)small.textContent=collapse?"Branche réduite":(branch?.items?.length||0)+" notions";
     };
     svg.querySelectorAll('foreignObject[data-kind="branch"]').forEach(branchNode=>{
+      // Keep branch interaction out of the viewport's pan/pointer-capture handler.
+      branchNode.addEventListener("pointerdown",event=>event.stopPropagation());
       branchNode.addEventListener("click",event=>{
+        event.preventDefault();
         event.stopPropagation();
         toggleBranch(branchNode);
       });
       branchNode.addEventListener("keydown",event=>{
         if(event.key==="Enter"||event.key===" "){
           event.preventDefault();
+          event.stopPropagation();
           toggleBranch(branchNode);
         }
       });
