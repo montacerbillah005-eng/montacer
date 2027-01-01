@@ -111,3 +111,25 @@
  .mq-tree-leaf{padding:9px}
  .mq-leaf-full{font-size:.82em}
 }
+
+
+/* MOON Q — strict separation for dense CAT mind maps */
+.mq-mindmap-v2,
+.mq-mindmap-v2 *{box-sizing:border-box}
+.mq-mindmap-v2 .mq-vertical-tree{width:100%;max-width:980px;min-width:0}
+.mq-mindmap-v2 .mq-tree-root{width:100%;max-width:680px;overflow-wrap:anywhere}
+.mq-mindmap-v2 .mq-tree-branches{display:flex;flex-direction:column;align-items:stretch;gap:18px}
+.mq-mindmap-v2 .mq-tree-branch{width:100%;min-width:0;margin:0;isolation:isolate}
+.mq-mindmap-v2 .mq-tree-toggle{min-width:0;align-items:center}
+.mq-mindmap-v2 .mq-tree-title{overflow-wrap:anywhere;word-break:normal}
+.mq-mindmap-v2 .mq-tree-items{display:flex;flex-direction:column;align-items:stretch;gap:10px;width:100%;min-width:0;padding:12px 14px 16px 42px}
+.mq-mindmap-v2 .mq-tree-items[hidden]{display:none}
+.mq-mindmap-v2 .mq-tree-leaf{display:block;width:100%;min-width:0;margin:0;overflow:hidden}
+.mq-mindmap-v2 .mq-tree-leaf-button{min-width:0}
+.mq-mindmap-v2 .mq-leaf-label,.mq-mindmap-v2 .mq-leaf-full{min-width:0;overflow-wrap:anywhere;word-break:normal}
+.mq-mindmap-v2 .mq-leaf-full{white-space:pre-wrap;line-height:1.65}
+@media(max-width:640px){
+ .mq-mindmap-v2 .mq-tree-branches{gap:13px}
+ .mq-mindmap-v2 .mq-tree-items{padding:10px 9px 13px 22px;gap:9px}
+ .mq-mindmap-v2 .mq-tree-leaf{padding:10px}
+}
