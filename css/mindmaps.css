@@ -133,3 +133,46 @@
  .mq-mindmap-v2 .mq-tree-items{padding:10px 9px 13px 22px;gap:9px}
  .mq-mindmap-v2 .mq-tree-leaf{padding:10px}
 }
+
+
+/* MOON Q — readable opened points and grouped CAT content */
+.mq-mindmap-v2 .mq-tree-leaf{
+  background:#fff1d6!important;
+  color:#202b38!important;
+  border:1px solid #dfcda9!important;
+  box-shadow:0 2px 7px rgba(30,35,45,.08);
+}
+.mq-mindmap-v2 .mq-leaf-full,
+.mq-mindmap-v2 .mq-leaf-label{
+  color:#202b38!important;
+}
+.mq-mindmap-v2 .mq-leaf-full{margin:0;font-size:.9em;line-height:1.65;white-space:pre-wrap}
+.mq-mindmap-v2 .mq-leaf-long{-webkit-line-clamp:4}
+.mq-mindmap-v2 .mq-leaf-group{
+  display:block;width:100%;margin:0 0 12px;padding:10px;
+  border:1px solid #dfcda9;border-radius:11px;background:#fff8e9;
+}
+.mq-mindmap-v2 .mq-leaf-group-title{
+  margin:0 0 8px;color:#172638;font-size:.9em;font-weight:850;line-height:1.4;
+}
+.mq-mindmap-v2 .mq-leaf-group .mq-tree-leaf{
+  margin-top:7px;background:#fff1d6!important;
+}
+.mq-mindmap-v2 .mq-tree-leaf.is-hidden-answer{
+  background:#fff8e9!important;border-style:dashed;
+}
+.mq-mindmap-v2 .mq-tree-leaf.is-hidden-answer .mq-tree-leaf-button{
+  color:#263547!important;font-weight:800;
+}
+.mq-mindmap-v2 .mq-tool.is-active,
+.mq-mindmap-v2 .mq-tool-primary.is-active{
+  background:#f2cf83!important;color:#172638!important;border-color:#b78b35!important;
+}
+.mq-mindmap-v2 .mq-tool.is-active:hover{
+  background:#e9bd62!important;color:#172638!important;
+}
+.mq-mindmap-v2 .mq-leaf-empty{color:#334155;margin:0;padding:8px}
+@media(max-width:640px){
+  .mq-mindmap-v2 .mq-leaf-group{padding:8px}
+  .mq-mindmap-v2 .mq-leaf-full{font-size:.86em}
+}
