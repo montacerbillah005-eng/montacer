@@ -9,7 +9,7 @@ const cats=Array.isArray(window.MOON_Q_DATA?.cat)?window.MOON_Q_DATA.cat:[];
 const normalize=s=>String(s||"").toLowerCase().replace(/^cat\s*/,"").replace(/[^a-z0-9]+/g," ").trim();
 const mapNames=[map?.center,map?.title,map?.name].map(normalize).filter(Boolean);
 const source=cats.find(c=>c&&map?.sourceCatId&&String(c.id)===String(map.sourceCatId))
-||cats.find(c=>c&&mapNames.includes(normalize(c.title)));
+||cats.find(c=>c&&mapNames.some(n=>n.includes(normalize(c.title))||normalize(c.title).includes(n)));
 if(source&&Array.isArray(source.steps)&&source.steps.length){
 return source.steps.map((step,i)=>({title:String(step?.label||step?.title||step?.name||"Section "+(i+1)),items:(Array.isArray(step?.points)?step.points:[]).map(textOf).filter(Boolean)}));
 }
