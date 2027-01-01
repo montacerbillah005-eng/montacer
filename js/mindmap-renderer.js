@@ -20,7 +20,7 @@ heading.append(copy,make("span","mq-map-count",branches.length+" idées principa
 const toolbar=make("div","mq-map-toolbar"),zg=make("div","mq-map-toolgroup"),ag=make("div","mq-map-toolgroup");
 function tool(group,action,label,primary){const b=make("button",primary?"mq-tool mq-tool-primary":"mq-tool",label);b.type="button";b.dataset.action=action;b.setAttribute("aria-label",label);group.append(b);}
 tool(zg,"minus","−");const zoomLabel=make("span","mq-zoom-value","100%");zg.append(zoomLabel);tool(zg,"plus","+");
-[["fit","Ajuster"],["quiz","Quiz me"],["fullscreen","Plein écran"],["png","PNG"],["pdf","PDF"],["svg","SVG"]].forEach(x=>tool(ag,x[0],x[1],x[0]==="quiz"));
+[["fit","Ajuster"],["quiz","Quiz me"],["fullscreen","Plein écran"]].forEach(x=>tool(ag,x[0],x[1],x[0]==="quiz"));
 toolbar.append(zg,ag);canvas.append(toolbar);
 const links=make("div","mq-map-links");
 [["cat","Ouvrir la CAT"],["qcm","Aller au QCM"]].forEach(([section,label])=>{const b=make("button","mq-map-link",label);b.type="button";b.addEventListener("click",()=>{if(section==="cat"&&map.sourceCatId&&typeof window.selectCatItem==="function")window.selectCatItem(map.sourceCatId);if(typeof window.switchModuleSection==="function")window.switchModuleSection(section);});links.append(b);});
@@ -56,27 +56,7 @@ const b=e.target.closest("button[data-action]");if(!b)return;const a=b.dataset.a
 if(a==="plus")applyZoom(state.mindMapZoom+.1);if(a==="minus")applyZoom(state.mindMapZoom-.1);if(a==="fit")applyZoom(1);
 if(a==="quiz"){quiz=!quiz;state.mindMapQuiz[key]=quiz;state.mindMapRevealed[key]={};saveState();render(map,canvas,state,saveState);}
 if(a==="fullscreen"){try{if(!document.fullscreenElement)await canvas.requestFullscreen();else await document.exitFullscreen();}catch(err){console.warn("Fullscreen unavailable",err);}}
-if(["svg","png","pdf"].includes(a))exportMap(map,branches,a);
 });
-}
-function wrapLines(text,max){const words=String(text||"").split(/\s+/),lines=[];let line="";words.forEach(w=>{if(line&&(line+" "+w).length>max){lines.push(line);line=w;}else line+=(line?" ":"")+w;});if(line)lines.push(line);return lines;}
-function exportSvg(map,branches){
-const width=1100,pad=64,rootH=90,gap=28,headH=64,leafGap=12;
-const hs=branches.map(b=>18+headH+b.items.reduce((n,item)=>n+Math.max(58,wrapLines(item,92).length*22+24)+leafGap,0)+18);
-const height=pad*2+rootH+36+hs.reduce((a,b)=>a+b,0)+Math.max(0,branches.length-1)*gap;
-let y=pad,out='<svg xmlns="http://www.w3.org/2000/svg" width="'+width+'" height="'+height+'" viewBox="0 0 '+width+' '+height+'"><rect width="100%" height="100%" fill="#f4f7fb"/><style>text{font-family:Arial,sans-serif;fill:#183044}.root{fill:#172f43}.rootText{fill:#fff;font-size:27px;font-weight:700}.branchText{font-size:22px;font-weight:700}.leaf{fill:#fff;stroke:#d4e0e9;stroke-width:1.5}.leafText{font-size:16px}.brand{fill:#2878b8;font-size:13px;font-weight:700;letter-spacing:2px}</style>';
-out+='<rect x="80" y="'+y+'" width="940" height="'+rootH+'" rx="24" class="root"/><text x="550" y="'+(y+55)+'" text-anchor="middle" class="rootText">'+esc(map.center||map.title||"Mind Map")+'</text>';y+=rootH+36;
-branches.forEach((branch,i)=>{const color=COLORS[i%COLORS.length],h=hs[i];out+='<rect x="80" y="'+y+'" width="940" height="'+h+'" rx="20" fill="#fff" stroke="'+color+'" stroke-width="3"/><text x="112" y="'+(y+57)+'" class="branchText" fill="'+color+'">'+esc(branch.title)+'</text>';let ly=y+18+headH;
-branch.items.forEach(item=>{const lines=wrapLines(item,92),bh=Math.max(58,lines.length*22+24);out+='<rect x="112" y="'+ly+'" width="876" height="'+bh+'" rx="12" class="leaf"/>';lines.forEach((line,k)=>{out+='<text x="136" y="'+(ly+34+k*22)+'" class="leafText">'+esc(line)+'</text>';});ly+=bh+leafGap;});y+=h+gap;});
-out+='<text x="550" y="'+(height-24)+'" text-anchor="middle" class="brand">MOON Q</text></svg>';return out;
-}
-function download(blob,name){const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);}
-async function exportMap(map,branches,kind){
-const svg=exportSvg(map,branches),name=(String(map.title||"mind-map").replace(/[^\w\-]+/g,"-").slice(0,70)||"mind-map");
-if(kind==="svg"){download(new Blob([svg],{type:"image/svg+xml;charset=utf-8"}),name+".svg");return;}
-if(kind==="pdf"){const url=URL.createObjectURL(new Blob([svg],{type:"image/svg+xml;charset=utf-8"})),win=window.open("","_blank");if(!win){URL.revokeObjectURL(url);alert("Autorisez les fenêtres contextuelles pour exporter en PDF.");return;}win.document.write('<!doctype html><html><head><title>'+esc(map.title||"Mind Map")+'</title><style>@page{size:A4;margin:10mm}body{margin:0}img{width:100%;height:auto}</style></head><body><img src="'+url+'" onload="setTimeout(()=>window.print(),300)"></body></html>');win.document.close();setTimeout(()=>URL.revokeObjectURL(url),60000);return;}
-const url=URL.createObjectURL(new Blob([svg],{type:"image/svg+xml;charset=utf-8"}));
-try{const img=new Image();img.src=url;await new Promise((res,rej)=>{img.onload=res;img.onerror=rej;});const parser=new DOMParser(),doc=parser.parseFromString(svg,"image/svg+xml"),root=doc.documentElement,w=Number(root.getAttribute("width")),h=Number(root.getAttribute("height")),scale=Math.min(2,3000/w),c=document.createElement("canvas");c.width=Math.round(w*scale);c.height=Math.round(h*scale);const ctx=c.getContext("2d");ctx.fillStyle="#f4f7fb";ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height);const blob=await new Promise(res=>c.toBlob(res,"image/png"));if(!blob)throw Error("PNG conversion failed");download(blob,name+".png");}catch(err){console.error("PNG export failed",err);alert("تعذر إنشاء PNG. جرّب SVG أو PDF.");}finally{URL.revokeObjectURL(url);}
 }
 window.renderProfessionalMindMapsView=function(maps,moduleName,state,saveState){
 const canvas=document.getElementById("mindMapCanvas");if(!canvas)return;maps=Array.isArray(maps)?maps:[];const select=document.getElementById("mindMapSelect");
