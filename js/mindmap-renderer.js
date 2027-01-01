@@ -4,7 +4,29 @@
 const COLORS=["#2878B8","#159A8C","#8B68C8","#D27B35","#C65370","#638B42","#B28A24","#477E91"];
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const textOf=v=>typeof v==="string"?v:String(v?.title||v?.label||v?.text||v?.content||v?.description||"");
-function getBranches(map){const raw=Array.isArray(map?.branches)?map.branches:Array.isArray(map?.nodes)?map.nodes:[];return raw.map((b,i)=>({title:String(typeof b==="string"?b:(b?.title||b?.label||b?.name||"Concept "+(i+1))),items:(Array.isArray(b?.items)?b.items:(Array.isArray(b?.children)?b.children:[])).map(textOf).filter(Boolean)}));}
+function getBranches(map){
+const cats=Array.isArray(window.MOON_Q_DATA?.cat)?window.MOON_Q_DATA.cat:[];
+const normalize=s=>String(s||"").toLowerCase().replace(/^cat\\s*/,"").replace(/[^a-z0-9]+/g," ").trim();
+const mapNames=[map?.center,map?.title,map?.name].map(normalize).filter(Boolean);
+const source=cats.find(c=>c&&map?.sourceCatId&&String(c.id)===String(map.sourceCatId))
+||cats.find(c=>c&&mapNames.includes(normalize(c.title)));
+if(source&&Array.isArray(source.steps)&&source.steps.length){
+return source.steps.map((step,i)=>({title:String(step?.label||step?.title||step?.name||"Section "+(i+1)),items:(Array.isArray(step?.points)?step.points:[]).map(textOf).filter(Boolean)}));
+}
+const raw=Array.isArray(map?.branches)?map.branches:Array.isArray(map?.nodes)?map.nodes:[];
+return raw.map((b,i)=>({title:String(typeof b==="string"?b:(b?.title||b?.label||b?.name||b?.step||b?.heading||b?.category||"Section "+(i+1))),items:(Array.isArray(b?.items)?b.items:(Array.isArray(b?.children)?b.children:(Array.isArray(b?.points)?b.points:[]))).map(textOf).filter(Boolean)}));
+}
+function groupBranchItems(items){
+const intro=[],groups=[];let current=null;
+items.forEach((raw,index)=>{
+const value=String(raw||"").trim();if(!value)return;
+if(/^•\\s*/.test(value)){current={title:value.replace(/^•\\s*/,""),items:[]};groups.push(current);}
+else if(current&&/^[–—-·]\\s*/.test(value)){current.items.push({text:value.replace(/^[–—-·]\\s*/,""),index});}
+else if(current){current.items.push({text:value,index});}
+else intro.push({text:value,index});
+});
+return {intro,groups};
+}
 function shortLabel(value,max){let s=String(value||"").replace(/\s+/g," ").trim().split(/\n|[؛;]\s|(?<=[.!?])\s/)[0].trim().replace(/^[•\-–—\d.)\s]+/,"");if(s.length>max)s=s.slice(0,max-1).replace(/\s+\S*$/,"")+"…";return s||"Concept";}
 function mapKey(map){return String(map?.id??map?.title??map?.name??"mindmap");}
 function make(tag,cls,txt){const el=document.createElement(tag);if(cls)el.className=cls;if(txt!==undefined)el.textContent=txt;return el;}
@@ -33,18 +55,34 @@ const head=make("div","mq-tree-branch-head"),toggle=make("button","mq-tree-toggl
 toggle.type="button";toggle.setAttribute("aria-expanded",String(!closed));toggle.setAttribute("aria-controls","mq-branch-items-"+i);
 toggle.append(marker,make("span","mq-tree-title",shortLabel(branch.title,86)),make("span","mq-tree-item-count",branch.items.length+" points"));head.append(toggle);
 const children=make("div","mq-tree-items");children.id="mq-branch-items-"+i;children.hidden=closed;
-branch.items.forEach((item,j)=>{
-const card=make("article","mq-tree-leaf"),reveal=make("button","mq-tree-leaf-button"),shown=Boolean(revealed[i+"-"+j]);
-reveal.type="button";reveal.setAttribute("aria-expanded",String(!quiz||shown));reveal.append(make("span","mq-leaf-dot"),make("span","mq-leaf-label",quiz&&!shown?"اضغط لإظهار الإجابة":shortLabel(item,104)));
-if(quiz&&!shown){card.classList.add("is-hidden-answer");card.append(reveal);}
-else{
-const full=make("p","mq-leaf-full",item);if(item.length>130)full.classList.add("mq-leaf-long");
-card.append(reveal,full);
-reveal.addEventListener("click",()=>{if(quiz){revealed[i+"-"+j]=!revealed[i+"-"+j];state.mindMapRevealed[key]=revealed;saveState();render(map,canvas,state,saveState);}else{full.classList.toggle("is-expanded");}});
+const grouped=groupBranchItems(branch.items);
+const renderPoint=(item,index)=>{
+const card=make("article","mq-tree-leaf"),shown=Boolean(revealed[i+"-"+index]);
+if(quiz&&!shown){
+card.classList.add("is-hidden-answer");
+const reveal=make("button","mq-tree-leaf-button","اضغط لإظهار الإجابة");
+reveal.type="button";reveal.setAttribute("aria-expanded","false");
+reveal.addEventListener("click",()=>{revealed[i+"-"+index]=true;state.mindMapRevealed[key]=revealed;saveState();render(map,canvas,state,saveState);});
+card.append(reveal);
+}else{
+const full=make("p","mq-leaf-full",item);
+if(item.length>130)full.classList.add("mq-leaf-long");
+if(quiz)full.classList.add("mq-leaf-answer");
+full.addEventListener("click",()=>{if(full.classList.contains("mq-leaf-long"))full.classList.toggle("is-expanded");});
+card.append(full);
 }
-if(quiz&&!shown)reveal.addEventListener("click",()=>{revealed[i+"-"+j]=true;state.mindMapRevealed[key]=revealed;saveState();render(map,canvas,state,saveState);});
 children.append(card);
+};
+grouped.intro.forEach(entry=>renderPoint(entry.text,entry.index));
+grouped.groups.forEach((group,g)=>{
+const wrap=make("section","mq-leaf-group");
+wrap.append(make("h4","mq-leaf-group-title",group.title));
+group.items.forEach(entry=>renderPoint(entry.text,entry.index));
+children.append(wrap);
 });
+if(!grouped.intro.length&&!grouped.groups.length&&branch.items.length===0){
+children.append(make("p","mq-leaf-empty","Aucun point disponible dans cette section."));
+};
 toggle.addEventListener("click",()=>{const next=section.classList.toggle("is-collapsed");children.hidden=next;marker.textContent=next?"+":"−";toggle.setAttribute("aria-expanded",String(!next));collapsed[id]=next;state.mindMapCollapsed[key]=collapsed;saveState();});
 section.append(head,children);list.append(section);
 });
