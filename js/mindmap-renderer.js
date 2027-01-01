@@ -11,7 +11,9 @@ const mapNames=[map?.center,map?.title,map?.name].map(normalize).filter(Boolean)
 const source=cats.find(c=>c&&map?.sourceCatId&&String(c.id)===String(map.sourceCatId))
 ||cats.find(c=>c&&mapNames.some(n=>n.includes(normalize(c.title))||normalize(c.title).includes(n)));
 if(source&&Array.isArray(source.steps)&&source.steps.length){
-return source.steps.map((step,i)=>({title:String(step?.label||step?.title||step?.name||"Section "+(i+1)),items:(Array.isArray(step?.points)?step.points:[]).map(textOf).filter(Boolean)}));
+const result=source.steps.map((step,i)=>({title:String(step?.label||step?.title||step?.name||"Section "+(i+1)),items:(Array.isArray(step?.points)?step.points:[]).map(textOf).filter(Boolean)}));
+if(String(source.id)==="neuro-cat-cephalees"&&source.redFlags){const details=String(source.redFlags).split(":").slice(1).join(":").split(",").map(s=>s.trim()).filter(Boolean);if(details.length)result.unshift({title:"Diagnostics à évoquer devant une céphalée douteuse",items:details});}
+return result;
 }
 const raw=Array.isArray(map?.branches)?map.branches:Array.isArray(map?.nodes)?map.nodes:[];
 return raw.map((b,i)=>({title:String(typeof b==="string"?b:(b?.title||b?.label||b?.name||b?.step||b?.heading||b?.category||"Section "+(i+1))),items:(Array.isArray(b?.items)?b.items:(Array.isArray(b?.children)?b.children:(Array.isArray(b?.points)?b.points:[]))).map(textOf).filter(Boolean)}));
