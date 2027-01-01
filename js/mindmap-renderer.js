@@ -6,7 +6,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const textOf=v=>typeof v==="string"?v:String(v?.title||v?.label||v?.text||v?.content||v?.description||"");
 function getBranches(map){
 const cats=Array.isArray(window.MOON_Q_DATA?.cat)?window.MOON_Q_DATA.cat:[];
-const normalize=s=>String(s||"").toLowerCase().replace(/^cat\s*/,"").replace(/[^a-z0-9]+/g," ").trim();
+const normalize=s=>String(s||"").toLowerCase().replace(/^cat\s*/,"").replace(/^\d+\.?\s*/,"").replace(/[^a-z0-9À-ÿ]+/g," ").trim();
 const mapNames=[map?.center,map?.title,map?.name].map(normalize).filter(Boolean);
 const source=cats.find(c=>c&&map?.sourceCatId&&String(c.id)===String(map.sourceCatId))
 ||cats.find(c=>c&&mapNames.some(n=>n.includes(normalize(c.title))||normalize(c.title).includes(n)));
@@ -21,7 +21,7 @@ const intro=[],groups=[];let current=null;
 items.forEach((raw,index)=>{
 const value=String(raw||"").trim();if(!value)return;
 if(/^•\s*/.test(value)){current={title:value.replace(/^•\s*/,""),items:[]};groups.push(current);}
-else if(current&&/^[–—-·]\s*/.test(value)){current.items.push({text:value.replace(/^[–—-·]\s*/,""),index});}
+else if(current&&/^[–—·-]\s*/.test(value)){current.items.push({text:value.replace(/^[–—·-]\s*/,""),index});}
 else if(current){current.items.push({text:value,index});}
 else intro.push({text:value,index});
 });
