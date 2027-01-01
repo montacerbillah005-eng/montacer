@@ -58,7 +58,6 @@ if(a==="quiz"){quiz=!quiz;state.mindMapQuiz[key]=quiz;state.mindMapRevealed[key]
 if(a==="fullscreen"){try{if(!document.fullscreenElement)await canvas.requestFullscreen();else await document.exitFullscreen();}catch(err){console.warn("Fullscreen unavailable",err);}}
 });
 }
-function wrapLines(text,max){const words=String(text||"").split(/\s+/),lines=[];let line="";words.forEach(w=>{if(line&&(line+" "+w).length>max){lines.push(line);line=w;}else line+=(line?" ":"")+w;});if(line)lines.push(line);return lines;}
 window.renderProfessionalMindMapsView=function(maps,moduleName,state,saveState){
 const canvas=document.getElementById("mindMapCanvas");if(!canvas)return;maps=Array.isArray(maps)?maps:[];const select=document.getElementById("mindMapSelect");
 if(!maps.length){if(select)select.innerHTML='<option value="">Aucune Mind Map</option>';canvas.innerHTML='<div class="empty-state"><h3>Aucune Mind Map pour '+esc(moduleName)+'</h3><p>Les cartes seront ajoutées depuis les fiches CAT de ce module.</p></div>';return;}
