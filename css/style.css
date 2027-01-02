@@ -1541,3 +1541,7 @@ body.auth-locked #logout-btn { display: none !important; }
     white-space: normal;
   }
 }
+
+
+/* Availability labels for modules with content still in preparation. */
+.module-status-soon{display:inline-block;margin-inline-start:5px;font-size:.72em;font-weight:800;color:var(--accent,#f2c94c);white-space:nowrap}.module-coming-soon{display:inline-flex;align-items:center;justify-content:center;margin:10px auto;padding:6px 13px;border:1px solid rgba(242,201,76,.35);border-radius:999px;background:rgba(242,201,76,.10);color:var(--accent,#f2c94c);font-weight:800;letter-spacing:.02em}
