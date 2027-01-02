@@ -2516,8 +2516,6 @@ function renderMindMapsView() {
   const canvasEl = document.getElementById("mindMapCanvas");
   if (!canvasEl) return;
 
-  const mod = normalizeModuleName(state.selectedModule);
-
   const maps = getMindMapsData().filter(
     (map) => normalizeModuleName(map?.module) === mod
   );
