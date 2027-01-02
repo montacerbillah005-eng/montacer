@@ -1,9 +1,6 @@
 /* Moon Q mascot. Add after app.js in index.html: <script src="js/mascot.js"></script> */
 (function () {
   "use strict";
-  // Welcome messages shown when a student enters the site
-  const HELLO = ["أهلا! واش نراجعو اليوم؟ 📚", "مرحبا بيك في Moon Q 🌙"];
-
   // The doctor, drawn with soft shading. pose: idle | happy | oops
   const LINE = "#3a2430";
   const DEFS = `<defs>
@@ -80,21 +77,19 @@
       o.start(t);
       o.stop(t + dur + 0.02);
     };
-    if (name === "right") [659, 831, 988, 1319].forEach((f, i) => { tone(f, i * 0.09, 0.32, "triangle", 0.22); tone(f * 2, i * 0.09, 0.2, "sine", 0.05); });
-    else if (name === "wrong") { tone(330, 0, 0.22, "sawtooth", 0.09, 300); tone(277, 0.24, 0.22, "sawtooth", 0.09, 250); tone(233, 0.48, 0.55, "sawtooth", 0.1, 150); }
-    else if (name === "select") tone(520, 0, 0.09, "sine", 0.18, 880);
-    else if (name === "move") tone(260, 0, 0.2, "sine", 0.14, 720);
-    else if (name === "tap") tone(420, 0, 0.07, "triangle", 0.13, 300);
-    else if (name === "hello") { tone(523, 0, 0.16, "triangle", 0.18, 784); tone(784, 0.18, 0.24, "triangle", 0.18, 1047); }
-    else if (name === "series") [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, i * 0.11, i === 5 ? 0.6 : 0.16, "square", 0.07));
+    if (name === "right") [659, 784, 988].forEach((f, i) => tone(f, i * 0.10, 0.20, "sine", 0.09));
+    else if (name === "wrong") { tone(330, 0, 0.16, "sine", 0.045, 294); tone(294, 0.17, 0.18, "sine", 0.04, 262); }
+    else if (name === "select") tone(520, 0, 0.07, "sine", 0.055, 720);
+    else if (name === "move") tone(390, 0, 0.08, "sine", 0.045, 520);
+    else if (name === "tap") tone(420, 0, 0.055, "sine", 0.04, 360);
+    else if (name === "hello") tone(659, 0, 0.12, "sine", 0.05, 784);
+    else if (name === "series") [523, 659, 784].forEach((f, i) => tone(f, i * 0.10, 0.18, "sine", 0.07));
   }
 
   const css = `
   .mq-mascot{position:fixed;left:4px;bottom:calc(80px + env(safe-area-inset-bottom));z-index:55;display:flex;flex-direction:column;align-items:flex-start;pointer-events:none}
   body.auth-locked .mq-mascot{display:none}
   .mq-mascot button{pointer-events:auto;cursor:pointer;border:0;font-family:inherit}
-  .mq-mascot-say{max-width:220px;margin-bottom:6px;padding:9px 13px;border:2px solid #2a2040;border-radius:16px 16px 16px 4px;background:#f5eedc;color:#2a2040;font-weight:700;font-size:14px;line-height:1.6;box-shadow:3px 3px 0 #f2c94c;visibility:hidden;opacity:0;transform:translateY(8px) scale(.9);transition:.25s}
-  .mq-mascot-say.on{visibility:visible;opacity:1;transform:none}
   .mq-mascot-row{position:relative}
   .mq-mascot-body{width:68px;height:90px;padding:0;background:none;display:block}
   .mq-mascot-body svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 5px 6px rgba(0,0,0,.45));animation:mq-float 3s ease-in-out infinite}
@@ -104,7 +99,7 @@
   .mq-mascot .mq-mascot-mini{position:absolute;z-index:2;right:-18px;width:26px;height:26px;border-radius:50%;background:#2a2040;color:#f5eedc;font-size:13px;line-height:26px;padding:0}
   .mq-mascot-x{top:2px}
   .mq-mascot-snd{top:32px}
-  .mq-mascot.mini .mq-mascot-say,.mq-mascot.mini .mq-mascot-mini{display:none}
+  .mq-mascot.mini .mq-mascot-mini{display:none}
   .mq-mascot.mini .mq-mascot-body{width:42px;height:56px;opacity:.75}
   @keyframes mq-float{50%{transform:translateY(-5px)}}
   @keyframes mq-jump{40%{transform:translateY(-20px) scale(1.06)}}
@@ -124,10 +119,9 @@
 
     const root = document.createElement("div");
     root.className = "mq-mascot";
-    root.innerHTML = '<div class="mq-mascot-say" dir="rtl" role="status"></div><div class="mq-mascot-row"><button type="button" class="mq-mascot-mini mq-mascot-x" aria-label="Masquer">×</button><button type="button" class="mq-mascot-mini mq-mascot-snd"></button><button type="button" class="mq-mascot-body" aria-label="Moon Q"></button></div>';
+    root.innerHTML = '<div class="mq-mascot-row"><button type="button" class="mq-mascot-mini mq-mascot-x" aria-label="Masquer">×</button><button type="button" class="mq-mascot-mini mq-mascot-snd"></button><button type="button" class="mq-mascot-body" aria-label="Moon Q"></button></div>';
     document.body.appendChild(root);
 
-    const say = root.querySelector(".mq-mascot-say");
     const body = root.querySelector(".mq-mascot-body");
     const snd = root.querySelector(".mq-mascot-snd");
     let pose = "idle", blink = false, lookX = 0, lookY = 0, muted = load("mq_mascot_muted"), ctx, poseTimer, lookTimer, animTimer;
@@ -156,17 +150,10 @@
       poseTimer = setTimeout(() => { pose = "idle"; draw(); }, 2600);
     }
 
-    function greet() {
-      say.textContent = HELLO[Math.floor(Math.random() * HELLO.length)];
-      say.classList.add("on");
-      react("happy", "hello", "jump");
-      setTimeout(() => say.classList.remove("on"), 4500);
-    }
-
     const label = () => { snd.textContent = muted ? "🔇" : "🔊"; snd.setAttribute("aria-label", muted ? "Activer le son" : "Couper le son"); };
     snd.addEventListener("click", () => { muted = !muted; save("mq_mascot_muted", muted); label(); play("select"); });
     root.querySelector(".mq-mascot-x").addEventListener("click", () => {
-      root.classList.add("mini"); say.classList.remove("on"); save("mq_mascot_mini", true);
+      root.classList.add("mini"); save("mq_mascot_mini", true);
     });
     body.addEventListener("click", () => {
       if (root.classList.contains("mini")) { root.classList.remove("mini"); save("mq_mascot_mini", false); }
@@ -188,26 +175,32 @@
       if (/correctOneQuestion|correctQcmSeries/.test(action)) return;
       if (el.matches("input[type=checkbox], input[type=radio]") || el.querySelector?.("input[type=checkbox], input[type=radio]") || /toggle|select.*Option/i.test(action)) { play("select"); animate("nod"); }
       else if (/navigateTo|openModule|switchModuleSection|changeQcmPage|selectYear/i.test(action) || el.closest("nav")) { play("move"); animate("nod"); }
-      else play("tap");
     }, true);
 
     // Correct answer / mistake
     const one = window.correctOneQuestion;
     if (typeof one === "function") {
       window.correctOneQuestion = function (id) {
-        const done = Boolean(window.state?.correctedQ?.[id]);
-        one.apply(this, arguments);
         const s = window.state;
-        if (done || !s?.correctedQ?.[id]) return;
-        const q = (window.getFlattenedQuestions?.(s.selectedModule) || []).find((item) => String(item.id) === String(id));
-        if (!q?.answers?.length) return;
-        if (s.mistakes?.[q.id]) react("oops", "wrong", "shake");
+        const wasDone = Boolean(s?.correctedQ?.[id]);
+        const q = (window.getFlattenedQuestions?.(s?.selectedModule) || []).find((item) => String(item.id) === String(id));
+        const hadAnswer = Boolean(s?.answers?.[id]?.length);
+        one.apply(this, arguments);
+        if (wasDone || !hadAnswer || !q?.answers?.length || !window.state?.correctedQ?.[id]) return;
+        if (window.state.mistakes?.[q.id]) react("oops", "wrong", "shake");
         else react("happy", "right", "jump");
       };
     }
     const all = window.correctQcmSeries;
     if (typeof all === "function") {
-      window.correctQcmSeries = function () { all.apply(this, arguments); react("happy", "series", "jump"); };
+      window.correctQcmSeries = function () {
+        all.apply(this, arguments);
+        const questions = window.getFilteredQcmQuestions?.() || [];
+        const answered = questions.filter((q) => (window.state?.answers?.[q.id] || []).length);
+        if (!answered.length) return;
+        const hasMistakes = answered.some((q) => Boolean(window.state?.mistakes?.[q.id]));
+        react(hasMistakes ? "oops" : "happy", hasMistakes ? "wrong" : "series", hasMistakes ? "shake" : "jump");
+      };
     }
 
     if (load("mq_mascot_mini")) root.classList.add("mini");
@@ -215,16 +208,7 @@
     draw();
     setInterval(() => { blink = true; draw(); setTimeout(() => { blink = false; draw(); }, 130); }, 3200);
 
-    // Welcome the student once the site is unlocked
-    const enter = () => {
-      if (document.body.classList.contains("auth-locked")) return false;
-      setTimeout(greet, 900);
-      return true;
-    };
-    if (!enter()) {
-      const watch = new MutationObserver(() => { if (enter()) watch.disconnect(); });
-      watch.observe(document.body, { attributes: true, attributeFilter: ["class"] });
-    }
+    // Start silently: sound is only played after an explicit student interaction.
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
