@@ -2494,6 +2494,21 @@ function applyMindMapZoom() {
 }
 
 function renderMindMapsView() {
+  const mod = normalizeModuleName(state.selectedModule);
+  const availableMaps = getMindMapsData().filter((map) => normalizeModuleName(map?.module) === mod);
+  if (!availableMaps.length) {
+    const canvas = document.getElementById('mindMapCanvas');
+    const select = document.getElementById('mindMapSelect');
+    if (select) select.innerHTML = '<option value="">قريباً</option>';
+    if (canvas) canvas.innerHTML = `
+      <div class="empty-state">
+        <h3>Mind Maps — ${escapeAttr(mod)}</h3>
+        <p class="module-coming-soon">قريباً</p>
+        <p>Les cartes mentales de ce module seront ajoutées progressivement.</p>
+      </div>
+    `;
+    return;
+  }
   if (typeof window.renderProfessionalMindMapsView === "function") {
     window.renderProfessionalMindMapsView(getMindMapsData().filter((map) => normalizeModuleName(map?.module) === normalizeModuleName(state.selectedModule)), normalizeModuleName(state.selectedModule), state, saveState);
     return;
@@ -2689,7 +2704,7 @@ function renderCasesView() {
     normalizeModuleName(item?.module) === mod
   );
   if (!items.length) {
-    box.innerHTML = '<div class="empty-state"><h3>Cas cliniques — ' + escapeAttr(mod) + '</h3><p>Les cas de ce module seront ajoutés progressivement.</p></div>';
+    box.innerHTML = '<div class="empty-state"><h3>Cas cliniques — ' + escapeAttr(mod) + '</h3><p class="module-coming-soon">قريباً</p><p>Les cas cliniques de ce module seront ajoutés progressivement.</p></div>';
     return;
   }
   const groups = new Map();
